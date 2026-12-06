@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { emitAutomationEvent } from "@/lib/control/automation";
 import { getWorkspaceContext } from "@/lib/control/workspace";
 import { createClient } from "@/lib/supabase/server";
 import { parseCsv } from "./csv";
@@ -65,16 +66,42 @@ export async function createContact(formData: FormData) {
   // Try the full CRM-depth payload first; if the depth migration is not
   // live yet the insert errors on the unknown columns, so fall back to
   // the legacy fields only — creating a contact must keep working.
-  let { error } = await supabase
+  let { data, error } = await supabase
     .from("contacts")
-    .insert({ ...legacy, ...depthPayload(formData) });
+    .insert({ ...legacy, ...depthPayload(formData) })
+    .select("id")
+    .single();
 
   if (error) {
-    ({ error } = await supabase.from("contacts").insert(legacy));
+    ({ data, error } = await supabase
+      .from("contacts")
+      .insert(legacy)
+      .select("id")
+      .single());
   }
 
-  if (error) {
+  if (error || !data) {
     redirect("/control/crm/contacts?error=create-failed");
+  }
+
+  // Automation: a new contact (and a new lead, when it starts life in
+  // the lead stage). The engine never throws, so this cannot break
+  // contact creation.
+  await emitAutomationEvent(supabase, {
+    workspaceId: context.workspace.id,
+    userId: context.userId,
+    trigger: "contact_created",
+    entityType: "contact",
+    entityId: data.id,
+  });
+  if (legacy.lifecycle_stage === "lead") {
+    await emitAutomationEvent(supabase, {
+      workspaceId: context.workspace.id,
+      userId: context.userId,
+      trigger: "lead_created",
+      entityType: "contact",
+      entityId: data.id,
+    });
   }
 
   revalidatePath("/control/crm/contacts");

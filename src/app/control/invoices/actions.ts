@@ -7,6 +7,7 @@ import {
   dollarsToCents,
   formatMoney,
 } from "@/lib/control/invoicing";
+import { emitAutomationEvent } from "@/lib/control/automation";
 import { notify } from "@/lib/control/notify";
 import { getWorkspaceContext } from "@/lib/control/workspace";
 import { createClient } from "@/lib/supabase/server";
@@ -99,6 +100,15 @@ export async function createInvoice(formData: FormData) {
   if (error || !data) {
     redirect("/control/invoices?error=create-failed");
   }
+
+  // Automation: a new invoice was created.
+  await emitAutomationEvent(supabase, {
+    workspaceId: context.workspace.id,
+    userId: context.userId,
+    trigger: "invoice_created",
+    entityType: "invoice",
+    entityId: data.id,
+  });
 
   revalidatePath("/control/invoices");
   redirect(invoicePath(data.id));
@@ -319,6 +329,15 @@ export async function recordPayment(formData: FormData) {
         .eq("workspace_id", context.workspace.id);
     }
   }
+
+  // Automation: a payment was recorded against this invoice.
+  await emitAutomationEvent(supabase, {
+    workspaceId: context.workspace.id,
+    userId: context.userId,
+    trigger: "payment_received",
+    entityType: "invoice",
+    entityId: invoiceId,
+  });
 
   revalidatePath("/control/invoices");
   revalidatePath(invoicePath(invoiceId));

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { emitAutomationEvent } from "@/lib/control/automation";
 import { getWorkspaceContext } from "@/lib/control/workspace";
 import { createClient } from "@/lib/supabase/server";
 
@@ -67,25 +68,45 @@ export async function createLead(formData: FormData) {
     redirect("/control/crm/leads?error=missing-name");
   }
 
-  const { error } = await supabase.from("contacts").insert({
-    workspace_id: context.workspace.id,
-    first_name: firstName,
-    last_name: text(formData, "last_name"),
-    email: text(formData, "email"),
-    phone: text(formData, "phone"),
-    company_id: text(formData, "company_id"),
-    lifecycle_stage: "lead",
-    source: text(formData, "source"),
-    lead_status: parseStatus(text(formData, "lead_status")) ?? "new",
-    lead_score: parseScore(text(formData, "lead_score")),
-    budget: parseMoney(text(formData, "budget")),
-    requirements: text(formData, "requirements"),
-    expected_timeline: text(formData, "expected_timeline"),
-  });
+  const { data: createdLead, error } = await supabase
+    .from("contacts")
+    .insert({
+      workspace_id: context.workspace.id,
+      first_name: firstName,
+      last_name: text(formData, "last_name"),
+      email: text(formData, "email"),
+      phone: text(formData, "phone"),
+      company_id: text(formData, "company_id"),
+      lifecycle_stage: "lead",
+      source: text(formData, "source"),
+      lead_status: parseStatus(text(formData, "lead_status")) ?? "new",
+      lead_score: parseScore(text(formData, "lead_score")),
+      budget: parseMoney(text(formData, "budget")),
+      requirements: text(formData, "requirements"),
+      expected_timeline: text(formData, "expected_timeline"),
+    })
+    .select("id")
+    .single();
 
-  if (error) {
+  if (error || !createdLead) {
     redirect("/control/crm/leads?error=create-failed");
   }
+
+  // Automation: a lead created here is both a contact and a lead event.
+  await emitAutomationEvent(supabase, {
+    workspaceId: context.workspace.id,
+    userId: context.userId,
+    trigger: "contact_created",
+    entityType: "contact",
+    entityId: createdLead.id as string,
+  });
+  await emitAutomationEvent(supabase, {
+    workspaceId: context.workspace.id,
+    userId: context.userId,
+    trigger: "lead_created",
+    entityType: "contact",
+    entityId: createdLead.id as string,
+  });
 
   revalidatePath("/control/crm/leads");
   revalidatePath("/control/crm/contacts");
@@ -277,6 +298,15 @@ export async function convertLead(formData: FormData) {
     .update({ lead_status: "converted" })
     .eq("id", lead.id)
     .eq("workspace_id", workspaceId);
+
+  // Automation: converting a lead creates a deal.
+  await emitAutomationEvent(supabase, {
+    workspaceId,
+    userId: context.userId,
+    trigger: "deal_created",
+    entityType: "deal",
+    entityId: deal.id,
+  });
 
   revalidateLead(lead.id);
   revalidatePath("/control/pipeline");

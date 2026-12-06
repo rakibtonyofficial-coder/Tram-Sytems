@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { emitAutomationEvent } from "@/lib/control/automation";
 import { getWorkspaceContext } from "@/lib/control/workspace";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -434,6 +435,17 @@ export async function createProjectFromTemplate(formData: FormData) {
   }
 
   const projectId = project.id as string;
+
+  // Automation: a project created from a template is still a project
+  // creation. (Its blueprint tasks do not emit individually — that
+  // would flood workflows for a single user action.)
+  await emitAutomationEvent(supabase, {
+    workspaceId: context.workspace.id,
+    userId: context.userId,
+    trigger: "project_created",
+    entityType: "project",
+    entityId: projectId,
+  });
 
   // Tasks land in blueprint order; due dates are start + offset when a
   // start date was given (offset 0 therefore means "due on day one").

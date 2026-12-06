@@ -128,7 +128,16 @@ const navigation: NavEntry[] = [
       { name: "Social Accounts" },
     ],
   },
-  { name: "Automation", icon: Zap, soon: true },
+  {
+    name: "Automation",
+    icon: Zap,
+    children: [
+      { name: "Overview", href: "/control/automation" },
+      { name: "Workflows", href: "/control/automation/workflows" },
+      { name: "Templates", href: "/control/automation/templates" },
+      { name: "Execution Logs", href: "/control/automation/logs" },
+    ],
+  },
   {
     name: "Finance",
     icon: Receipt,

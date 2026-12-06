@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { emitAutomationEvent } from "@/lib/control/automation";
 import { getWorkspaceContext } from "@/lib/control/workspace";
 import { createClient } from "@/lib/supabase/server";
 
@@ -38,6 +39,15 @@ export async function createProject(formData: FormData) {
   if (error || !data) {
     redirect("/control/projects?error=create-failed");
   }
+
+  // Automation: a new project was created.
+  await emitAutomationEvent(supabase, {
+    workspaceId: context.workspace.id,
+    userId: context.userId,
+    trigger: "project_created",
+    entityType: "project",
+    entityId: data.id,
+  });
 
   revalidatePath("/control/projects");
   redirect(`/control/projects/${data.id}`);

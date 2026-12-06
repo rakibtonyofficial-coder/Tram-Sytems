@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { emitAutomationEvent } from "@/lib/control/automation";
 import { notify } from "@/lib/control/notify";
 import { getWorkspaceContext } from "@/lib/control/workspace";
 import { createClient } from "@/lib/supabase/server";
@@ -133,11 +134,32 @@ export async function updateDeal(formData: FormData) {
     redirect(`/control/pipeline/${id}?error=update-failed`);
   }
 
+  // Automation: stage change only when the stage actually moved, and
+  // won/lost only when the edit enters that state (same rule as the
+  // notification below).
+  if (previous && previous.stage_id !== stage.id) {
+    await emitAutomationEvent(supabase, {
+      workspaceId,
+      userId: context.userId,
+      trigger: "deal_stage_changed",
+      entityType: "deal",
+      entityId: id,
+    });
+  }
+
   if (
     previous &&
     (newStatus === "won" || newStatus === "lost") &&
     previous.status !== newStatus
   ) {
+    await emitAutomationEvent(supabase, {
+      workspaceId,
+      userId: context.userId,
+      trigger: newStatus === "won" ? "deal_won" : "deal_lost",
+      entityType: "deal",
+      entityId: id,
+    });
+
     await notify(supabase, {
       workspaceId,
       userIds: [
@@ -248,10 +270,32 @@ export async function markDealStatus(formData: FormData) {
     redirect(`/control/pipeline/${id}?error=update-failed`);
   }
 
+  // Automation: stage change only when the deal actually moved stage
+  // (Mark won/lost without a matching stage keeps the current one, and
+  // Reopen out of an open stage moves nothing), won/lost only when the
+  // action enters that state.
+  if (stageId !== (deal.stage_id as string)) {
+    await emitAutomationEvent(supabase, {
+      workspaceId,
+      userId: context.userId,
+      trigger: "deal_stage_changed",
+      entityType: "deal",
+      entityId: id,
+    });
+  }
+
   if (
     (target === "won" || target === "lost") &&
     deal.status !== target
   ) {
+    await emitAutomationEvent(supabase, {
+      workspaceId,
+      userId: context.userId,
+      trigger: target === "won" ? "deal_won" : "deal_lost",
+      entityType: "deal",
+      entityId: id,
+    });
+
     await notify(supabase, {
       workspaceId,
       userIds: [deal.assigned_to, deal.created_by].filter(

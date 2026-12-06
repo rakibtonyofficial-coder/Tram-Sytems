@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { emitAutomationEvent } from "@/lib/control/automation";
 import { dollarsToCents } from "@/lib/control/invoicing";
 import {
   computeProposalTotals,
@@ -491,6 +492,15 @@ export async function convertToDeal(formData: FormData) {
     .eq("id", id)
     .eq("workspace_id", workspaceId);
 
+  // Automation: converting the proposal created a deal.
+  await emitAutomationEvent(supabase, {
+    workspaceId,
+    userId: context.userId,
+    trigger: "deal_created",
+    entityType: "deal",
+    entityId: deal.id,
+  });
+
   revalidatePath(listPath());
   revalidatePath(proposalPath(id));
   revalidatePath("/control/pipeline");
@@ -547,6 +557,15 @@ export async function convertToProject(formData: FormData) {
   if (error || !project) {
     redirect(`${proposalPath(id)}?error=convert-failed`);
   }
+
+  // Automation: converting the proposal created a project.
+  await emitAutomationEvent(supabase, {
+    workspaceId,
+    userId: context.userId,
+    trigger: "project_created",
+    entityType: "project",
+    entityId: project.id,
+  });
 
   revalidatePath(listPath());
   revalidatePath(proposalPath(id));

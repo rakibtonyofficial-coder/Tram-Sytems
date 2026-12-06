@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { emitAutomationEvent } from "@/lib/control/automation";
 import { notify } from "@/lib/control/notify";
 import { getWorkspaceContext } from "@/lib/control/workspace";
 import { createClient } from "@/lib/supabase/server";
@@ -103,6 +104,24 @@ export async function updateProject(formData: FormData) {
 
   const submittedStatus = projectStatusValue(text(formData, "status"));
 
+  // Automation needs the BEFORE status; read it defensively so a
+  // failed read can never break the edit (it only skips the event).
+  let previousStatus: string | null = null;
+  try {
+    const { data: existing } = await supabase
+      .from("projects")
+      .select("status")
+      .eq("id", id)
+      .eq("workspace_id", workspaceId)
+      .maybeSingle();
+    previousStatus = (existing?.status as string | undefined) ?? null;
+  } catch {
+    previousStatus = null;
+  }
+  // The status the update actually writes (the pre-depth-migration
+  // fallback below may substitute the current status).
+  let writtenStatus = submittedStatus;
+
   const basePayload: Record<string, unknown> = {
     name: text(formData, "name"),
     description: text(formData, "description"),
@@ -144,6 +163,7 @@ export async function updateProject(formData: FormData) {
     )
       ? submittedStatus
       : ((current?.status as string | undefined) ?? "planning");
+    writtenStatus = legacyStatus;
 
     ({ error } = await supabase
       .from("projects")
@@ -154,6 +174,17 @@ export async function updateProject(formData: FormData) {
 
   if (error) {
     redirect(`${projectPath(id)}?error=update-failed`);
+  }
+
+  // Automation: the project's status actually changed.
+  if (previousStatus !== null && previousStatus !== writtenStatus) {
+    await emitAutomationEvent(supabase, {
+      workspaceId,
+      userId: context.userId,
+      trigger: "project_status_changed",
+      entityType: "project",
+      entityId: id,
+    });
   }
 
   revalidatePath("/control/projects");
@@ -203,6 +234,15 @@ export async function createTask(formData: FormData) {
     );
   }
 
+  // Automation: a new task was created.
+  await emitAutomationEvent(supabase, {
+    workspaceId: context.workspace.id,
+    userId: context.userId,
+    trigger: "task_created",
+    entityType: "task",
+    entityId: data.id as string,
+  });
+
   // Notify the assignee (never the actor themselves). Best-effort:
   // notify() swallows its own failures.
   if (assignedTo && assignedTo !== context.userId) {
@@ -231,12 +271,42 @@ export async function moveTask(formData: FormData) {
   const context = await getWorkspaceContext();
   const supabase = await createClient();
 
+  const nextStatus = taskStatus(status);
+
+  // Automation needs the BEFORE status; read it defensively so a
+  // failed read can never break the move (it only skips the event).
+  let previousStatus: string | null = null;
+  if (nextStatus === "done") {
+    try {
+      const { data: existing } = await supabase
+        .from("tasks")
+        .select("status")
+        .eq("id", taskId)
+        .eq("workspace_id", context.workspace.id)
+        .maybeSingle();
+      previousStatus = (existing?.status as string | undefined) ?? null;
+    } catch {
+      previousStatus = null;
+    }
+  }
+
   // The completed_at column is kept in sync by a database trigger.
   await supabase
     .from("tasks")
-    .update({ status: taskStatus(status) })
+    .update({ status: nextStatus })
     .eq("id", taskId)
     .eq("workspace_id", context.workspace.id);
+
+  // Automation: the move took the task into Done (not already there).
+  if (nextStatus === "done" && previousStatus !== null && previousStatus !== "done") {
+    await emitAutomationEvent(supabase, {
+      workspaceId: context.workspace.id,
+      userId: context.userId,
+      trigger: "task_completed",
+      entityType: "task",
+      entityId: taskId,
+    });
+  }
 
   if (projectId) {
     revalidatePath(projectPath(projectId));
@@ -261,22 +331,24 @@ export async function updateTask(formData: FormData) {
   }
 
   // Remember the current assignee so a reassignment can be detected
-  // (and notified) after the update succeeds.
+  // (and notified) after the update succeeds. The current status rides
+  // along so a transition into Done can be detected for automation.
   const { data: previous } = await supabase
     .from("tasks")
-    .select("assigned_to")
+    .select("assigned_to, status")
     .eq("id", id)
     .eq("workspace_id", context.workspace.id)
     .maybeSingle();
 
   const newAssignee = text(formData, "assigned_to");
+  const newStatus = taskStatus(text(formData, "status"));
 
   const { error } = await supabase
     .from("tasks")
     .update({
       title,
       description: text(formData, "description"),
-      status: taskStatus(text(formData, "status")),
+      status: newStatus,
       priority: taskPriority(text(formData, "priority")),
       assigned_to: newAssignee,
       start_date: text(formData, "start_date"),
@@ -288,6 +360,21 @@ export async function updateTask(formData: FormData) {
 
   if (error) {
     redirect(`${taskPath(projectId, id)}?error=update-failed`);
+  }
+
+  // Automation: this edit took the task into Done (not already there).
+  if (
+    newStatus === "done" &&
+    previous &&
+    (previous.status as string | undefined) !== "done"
+  ) {
+    await emitAutomationEvent(supabase, {
+      workspaceId: context.workspace.id,
+      userId: context.userId,
+      trigger: "task_completed",
+      entityType: "task",
+      entityId: id,
+    });
   }
 
   // Notify only on an actual change of assignee, and never the actor.

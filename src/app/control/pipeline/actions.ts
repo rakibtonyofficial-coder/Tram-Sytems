@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { emitAutomationEvent } from "@/lib/control/automation";
 import { notify } from "@/lib/control/notify";
 import { getWorkspaceContext } from "@/lib/control/workspace";
 import { createClient } from "@/lib/supabase/server";
@@ -54,7 +55,7 @@ export async function moveDeal(formData: FormData) {
   // (and notified) after the move succeeds.
   const { data: deal } = await supabase
     .from("deals")
-    .select("title, status, assigned_to, created_by")
+    .select("title, status, stage_id, assigned_to, created_by")
     .eq("workspace_id", workspaceId)
     .eq("id", dealId)
     .maybeSingle();
@@ -71,11 +72,31 @@ export async function moveDeal(formData: FormData) {
     .eq("workspace_id", workspaceId)
     .eq("id", dealId);
 
+  // Automation: a real stage change (a drop back into the same column
+  // is not one), plus won/lost when the move enters that state.
+  if (deal && deal.stage_id !== stage.id) {
+    await emitAutomationEvent(supabase, {
+      workspaceId,
+      userId: context.userId,
+      trigger: "deal_stage_changed",
+      entityType: "deal",
+      entityId: dealId,
+    });
+  }
+
   if (
     deal &&
     (newStatus === "won" || newStatus === "lost") &&
     deal.status !== newStatus
   ) {
+    await emitAutomationEvent(supabase, {
+      workspaceId,
+      userId: context.userId,
+      trigger: newStatus === "won" ? "deal_won" : "deal_lost",
+      entityType: "deal",
+      entityId: dealId,
+    });
+
     await notify(supabase, {
       workspaceId,
       userIds: [deal.assigned_to, deal.created_by].filter(
@@ -110,15 +131,29 @@ export async function createDeal(formData: FormData) {
     return;
   }
 
-  await supabase.from("deals").insert({
-    workspace_id: workspaceId,
-    pipeline_id: stage.pipeline_id,
-    stage_id: stage.id,
-    title,
-    value,
-    contact_id: contactId || null,
-    status: statusForStageName(stage.name),
-  });
+  const { data: created } = await supabase
+    .from("deals")
+    .insert({
+      workspace_id: workspaceId,
+      pipeline_id: stage.pipeline_id,
+      stage_id: stage.id,
+      title,
+      value,
+      contact_id: contactId || null,
+      status: statusForStageName(stage.name),
+    })
+    .select("id")
+    .single();
+
+  if (created) {
+    await emitAutomationEvent(supabase, {
+      workspaceId,
+      userId: context.userId,
+      trigger: "deal_created",
+      entityType: "deal",
+      entityId: created.id,
+    });
+  }
 
   revalidatePath("/control/pipeline");
 }
