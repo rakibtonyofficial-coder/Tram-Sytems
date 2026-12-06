@@ -1,24 +1,24 @@
 
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   Activity,
   ArrowDownRight,
   ArrowUpRight,
   Bell,
+  Blocks,
   BriefcaseBusiness,
   CalendarDays,
+  Check,
   CheckCircle2,
   ChevronDown,
-  ChevronLeft,
   ChevronRight,
-  CircleHelp,
-  Command,
   CreditCard,
   FolderKanban,
   LayoutDashboard,
+  LogOut,
   Menu,
   MessageSquare,
   MoreHorizontal,
@@ -34,12 +34,14 @@ import {
   CircleDot,
   ClipboardList,
   Receipt,
-  Package,
   Globe,
-  Filter,
   BellRing,
   UsersRound,
 } from "lucide-react";
+import {
+  signOutAction,
+  switchWorkspaceAction,
+} from "@/app/control/ui/account-actions";
 
 export type DashboardStats = {
   activeLeads: number;
@@ -50,43 +52,187 @@ export type DashboardStats = {
   activities: number;
 };
 
-const navigation: {
-  label: string;
-  items: {
-    name: string;
-    icon: typeof LayoutDashboard;
-    active?: boolean;
-    href?: string;
-    badge?: string;
-  }[];
-}[] = [
+type IconType = typeof LayoutDashboard;
+
+type NavChild = {
+  name: string;
+  href?: string;
+};
+
+type NavEntry = {
+  name: string;
+  icon: IconType;
+  href?: string;
+  soon?: boolean;
+  children?: NavChild[];
+};
+
+// Module navigation per the advanced spec (Part 1) — same model as the
+// app shell. Entries without an href and without children are modules
+// that do not exist yet: disabled "Soon" placeholders, never fake links.
+const navigation: NavEntry[] = [
+  { name: "Overview", icon: LayoutDashboard, href: "/control/dashboard" },
   {
-    label: "WORKSPACE",
-    items: [
-      { name: "Overview", icon: LayoutDashboard, active: true, href: "/control/dashboard" },
-      { name: "CRM & Contacts", icon: Users, href: "/control/crm/contacts" },
-      { name: "Sales Pipeline", icon: TrendingUp, href: "/control/pipeline" },
-      { name: "Follow-ups", icon: BellRing, href: "/control/follow-ups" },
-      { name: "Projects", icon: FolderKanban, href: "/control/projects" },
-      { name: "Tasks", icon: CheckCircle2, href: "/control/tasks" },
-      { name: "Forms", icon: ClipboardList, href: "/control/forms" },
-      { name: "Invoices", icon: Receipt, href: "/control/invoices" },
-      { name: "Products", icon: Package, href: "/control/products" },
-      { name: "Pages", icon: Globe, href: "/control/pages" },
-      { name: "Funnels", icon: Filter, href: "/control/funnels" },
-      { name: "Team", icon: UsersRound, href: "/control/team" },
+    name: "CRM",
+    icon: Users,
+    children: [
+      { name: "Contacts", href: "/control/crm/contacts" },
+      { name: "Companies", href: "/control/crm/companies" },
+      { name: "Leads" },
+      { name: "Segments" },
     ],
   },
   {
-    label: "GROWTH",
-    items: [
-      { name: "Conversations", icon: MessageSquare },
-      { name: "Automation", icon: Zap },
-      { name: "Marketing", icon: Sparkles },
-      { name: "Analytics", icon: Activity },
+    name: "Sales",
+    icon: TrendingUp,
+    children: [
+      { name: "Opportunities", href: "/control/pipeline" },
+      { name: "Pipelines", href: "/control/pipeline" },
+      { name: "Activities", href: "/control/follow-ups" },
+      { name: "Proposals" },
+      { name: "Products & Services", href: "/control/products" },
+      { name: "Forecasting" },
     ],
   },
+  {
+    name: "Projects",
+    icon: FolderKanban,
+    children: [
+      { name: "All Projects", href: "/control/projects" },
+      { name: "Templates" },
+      { name: "Milestones" },
+      { name: "Time Tracking" },
+    ],
+  },
+  {
+    name: "Tasks",
+    icon: CheckCircle2,
+    children: [
+      { name: "My Tasks", href: "/control/tasks" },
+      { name: "Team Tasks" },
+      { name: "Board" },
+      { name: "Calendar" },
+    ],
+  },
+  { name: "Conversations", icon: MessageSquare, soon: true },
+  {
+    name: "Marketing",
+    icon: Sparkles,
+    children: [
+      { name: "Forms", href: "/control/forms" },
+      { name: "Pages", href: "/control/pages" },
+      { name: "Funnels", href: "/control/funnels" },
+      { name: "Campaigns" },
+      { name: "Content Calendar" },
+      { name: "Social Accounts" },
+    ],
+  },
+  { name: "Automation", icon: Zap, soon: true },
+  {
+    name: "Finance",
+    icon: Receipt,
+    children: [
+      { name: "Invoices", href: "/control/invoices" },
+      { name: "Payments" },
+      { name: "Expenses" },
+      { name: "Recurring Billing" },
+      { name: "Reports" },
+    ],
+  },
+  { name: "Analytics", icon: Activity, soon: true },
+  {
+    name: "Team",
+    icon: UsersRound,
+    children: [
+      { name: "Members", href: "/control/team" },
+      { name: "Roles & Permissions" },
+      { name: "Departments" },
+    ],
+  },
+  { name: "Client Portal", icon: Globe, soon: true },
+  { name: "Integrations", icon: Blocks, soon: true },
+  { name: "Settings", icon: Settings2, href: "/control/settings" },
 ];
+
+const createItems: { name: string; href: string; icon: IconType }[] = [
+  { name: "Contact", href: "/control/crm/contacts", icon: Users },
+  { name: "Company", href: "/control/crm/companies", icon: BriefcaseBusiness },
+  { name: "Deal", href: "/control/pipeline", icon: TrendingUp },
+  { name: "Project", href: "/control/projects", icon: FolderKanban },
+  { name: "Task", href: "/control/tasks", icon: CheckCircle2 },
+  { name: "Follow-up", href: "/control/follow-ups", icon: BellRing },
+  { name: "Invoice", href: "/control/invoices", icon: Receipt },
+  { name: "Form", href: "/control/forms", icon: ClipboardList },
+  { name: "Page", href: "/control/pages", icon: Globe },
+];
+
+export type ShellWorkspace = {
+  id: string;
+  name: string;
+  role: string;
+};
+
+// The dashboard is always the Overview route, so its own href is the
+// active one and no module group contains it.
+const ACTIVE_HREF = "/control/dashboard";
+
+function isChildActive(href: string) {
+  return href === ACTIVE_HREF;
+}
+
+function groupsContainingActive() {
+  return navigation
+    .filter((entry) =>
+      entry.children?.some((child) => child.href && isChildActive(child.href)),
+    )
+    .map((entry) => entry.name);
+}
+
+// Close-on-outside-click behaviour for the topbar dropdown menus.
+function useMenu() {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    function onPointerDown(event: MouseEvent) {
+      if (ref.current && !ref.current.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", onPointerDown);
+    return () => document.removeEventListener("mousedown", onPointerDown);
+  }, [open ]);
+
+  return { open, setOpen, ref };
+}
+
+const menuPanelStyle: React.CSSProperties = {
+  position: "absolute",
+  top: "calc(100% + 10px)",
+  right: 0,
+  minWidth: 232,
+  background: "linear-gradient(145deg, #1c1628, #110d19)",
+  border: "1px solid var(--tc-border-bright)",
+  borderRadius: 12,
+  boxShadow: "0 18px 50px rgba(0,0,0,.55)",
+  padding: 6,
+  zIndex: 60,
+};
+
+const menuLabelStyle: React.CSSProperties = {
+  color: "#686071",
+  fontSize: 9,
+  fontWeight: 750,
+  letterSpacing: 1.7,
+  padding: "8px 11px 5px",
+  margin: 0,
+};
+
+const menuDividerStyle: React.CSSProperties = {
+  borderTop: "1px solid var(--tc-border)",
+  margin: "6px 0",
+};
 
 function buildMetrics(stats: DashboardStats) {
   const money = new Intl.NumberFormat("en-US", {
@@ -195,6 +341,7 @@ function Sidebar({
   collapsed,
   mobileOpen,
   onClose,
+  onExpandSidebar,
   workspaceName,
   userName,
   userRole,
@@ -203,11 +350,31 @@ function Sidebar({
   collapsed: boolean;
   mobileOpen: boolean;
   onClose: () => void;
+  onExpandSidebar: () => void;
   workspaceName: string;
   userName: string;
   userRole: string;
   userInitials: string;
 }) {
+  const [openGroups, setOpenGroups] = useState<string[]>(() =>
+    groupsContainingActive(),
+  );
+
+  function toggleGroup(name: string) {
+    if (collapsed) {
+      onExpandSidebar();
+      setOpenGroups((previous) =>
+        previous.includes(name) ? previous : [...previous, name],
+      );
+      return;
+    }
+    setOpenGroups((previous) =>
+      previous.includes(name)
+        ? previous.filter((group) => group !== name)
+        : [...previous, name],
+    );
+  }
+
   return (
     <>
       {mobileOpen && (
@@ -254,57 +421,107 @@ function Sidebar({
         </button>
 
         <div className="tc-nav-scroll">
-          {navigation.map((group) => (
-            <div className="tc-nav-group" key={group.label}>
-              {!collapsed && <p className="tc-nav-label">{group.label}</p>}
-              {group.items.map((item) => {
-                const Icon = item.icon;
-                const className = `tc-nav-item ${
-                  item.active ? "tc-nav-active" : ""
-                }`;
-                const content = (
-                  <>
+          <div className="tc-nav-group">
+            {navigation.map((entry) => {
+              const Icon = entry.icon;
+
+              if (entry.children) {
+                const expanded = openGroups.includes(entry.name);
+                return (
+                  <div key={entry.name}>
+                    <button
+                      className="tc-nav-item"
+                      title={collapsed ? entry.name : undefined}
+                      onClick={() => toggleGroup(entry.name)}
+                      aria-expanded={!collapsed && expanded}
+                    >
+                      <Icon size={18} strokeWidth={1.8} />
+                      {!collapsed && <span>{entry.name}</span>}
+                      {!collapsed && (
+                        <ChevronDown
+                          size={15}
+                          style={{
+                            transform: expanded
+                              ? "rotate(0deg)"
+                              : "rotate(-90deg)",
+                            transition: ".2s ease",
+                          }}
+                        />
+                      )}
+                    </button>
+                    {!collapsed &&
+                      expanded &&
+                      entry.children.map((child) =>
+                        child.href ? (
+                          <Link
+                            key={child.name}
+                            href={child.href}
+                            className={`tc-nav-item ${
+                              isChildActive(child.href) ? "tc-nav-active" : ""
+                            }`}
+                            style={{
+                              textDecoration: "none",
+                              paddingLeft: 42,
+                              height: 38,
+                            }}
+                          >
+                            <span>{child.name}</span>
+                          </Link>
+                        ) : (
+                          <span
+                            key={child.name}
+                            className="tc-nav-item"
+                            aria-disabled="true"
+                            style={{
+                              paddingLeft: 42,
+                              height: 38,
+                              cursor: "default",
+                              opacity: 0.75,
+                            }}
+                          >
+                            <span>{child.name}</span>
+                            <small>Soon</small>
+                          </span>
+                        ),
+                      )}
+                  </div>
+                );
+              }
+
+              if (entry.soon || !entry.href) {
+                return (
+                  <span
+                    key={entry.name}
+                    className="tc-nav-item"
+                    aria-disabled="true"
+                    title={collapsed ? entry.name : undefined}
+                    style={{ cursor: "default", opacity: 0.75 }}
+                  >
                     <Icon size={18} strokeWidth={1.8} />
-                    {!collapsed && <span>{item.name}</span>}
-                    {!collapsed && item.badge && (
-                      <small>{item.badge}</small>
-                    )}
-                  </>
+                    {!collapsed && <span>{entry.name}</span>}
+                    {!collapsed && <small>Soon</small>}
+                  </span>
                 );
-                return item.href ? (
-                  <Link
-                    key={item.name}
-                    href={item.href}
-                    className={className}
-                    title={collapsed ? item.name : undefined}
-                    style={{ textDecoration: "none" }}
-                  >
-                    {content}
-                  </Link>
-                ) : (
-                  <button
-                    key={item.name}
-                    className={className}
-                    title={collapsed ? item.name : undefined}
-                  >
-                    {content}
-                  </button>
-                );
-              })}
-            </div>
-          ))}
+              }
+
+              const active = isChildActive(entry.href);
+              return (
+                <Link
+                  key={entry.name}
+                  href={entry.href}
+                  className={`tc-nav-item ${active ? "tc-nav-active" : ""}`}
+                  title={collapsed ? entry.name : undefined}
+                  style={{ textDecoration: "none" }}
+                >
+                  <Icon size={18} strokeWidth={1.8} />
+                  {!collapsed && <span>{entry.name}</span>}
+                </Link>
+              );
+            })}
+          </div>
         </div>
 
         <div className="tc-sidebar-bottom">
-          <button className="tc-nav-item">
-            <Settings2 size={18} />
-            {!collapsed && <span>Settings</span>}
-          </button>
-          <button className="tc-nav-item">
-            <CircleHelp size={18} />
-            {!collapsed && <span>Help center</span>}
-          </button>
-
           {!collapsed && (
             <div className="tc-profile">
               <div className="tc-avatar tc-avatar-owner">{userInitials}</div>
@@ -379,6 +596,10 @@ type DashboardClientProps = {
   userName: string;
   userRole: string;
   stats: DashboardStats;
+  notificationCount?: number;
+  userEmail?: string | null;
+  workspaces?: ShellWorkspace[];
+  activeWorkspaceId?: string;
 };
 
 export default function ControlDashboard({
@@ -386,6 +607,10 @@ export default function ControlDashboard({
   userName,
   userRole,
   stats,
+  notificationCount = 0,
+  userEmail = null,
+  workspaces,
+  activeWorkspaceId,
 }: DashboardClientProps) {
   const metrics = buildMetrics(stats);
   const userInitials = userName
@@ -397,6 +622,16 @@ export default function ControlDashboard({
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [period, setPeriod] = useState("12 months");
+  const {
+    open: createOpen,
+    setOpen: setCreateOpen,
+    ref: createRef,
+  } = useMenu();
+  const {
+    open: profileOpen,
+    setOpen: setProfileOpen,
+    ref: profileRef,
+  } = useMenu();
 
   return (
     <div className="tc-app">
@@ -404,6 +639,7 @@ export default function ControlDashboard({
         collapsed={collapsed}
         mobileOpen={mobileOpen}
         onClose={() => setMobileOpen(false)}
+        onExpandSidebar={() => setCollapsed(false)}
         workspaceName={workspaceName}
         userName={userName}
         userRole={userRole}
@@ -435,16 +671,224 @@ export default function ControlDashboard({
           </div>
 
           <div className="tc-topbar-right">
-            <button className="tc-search">
+            <form
+              action="/control/search"
+              method="get"
+              role="search"
+              className="tc-search"
+              style={{ margin: 0 }}
+            >
               <Search size={16} />
-              <span>Search anything...</span>
-              <kbd><Command size={11} /> K</kbd>
-            </button>
-            <button className="tc-icon-button tc-notification" aria-label="Notifications">
+              <input
+                name="q"
+                type="text"
+                placeholder="Search contacts, deals, projects…"
+                aria-label="Search"
+                style={{
+                  flex: 1,
+                  minWidth: 0,
+                  background: "transparent",
+                  border: "none",
+                  outline: "none",
+                  color: "var(--tc-text)",
+                  fontSize: 12,
+                  fontFamily: "inherit",
+                }}
+              />
+            </form>
+
+            <div ref={createRef} style={{ position: "relative" }}>
+              <button
+                className="tc-icon-button"
+                aria-label="Create"
+                aria-expanded={createOpen}
+                onClick={() => {
+                  setProfileOpen(false);
+                  setCreateOpen(!createOpen);
+                }}
+              >
+                <Plus size={18} />
+              </button>
+              {createOpen && (
+                <div style={menuPanelStyle}>
+                  <p style={menuLabelStyle}>CREATE</p>
+                  {createItems.map((item) => {
+                    const ItemIcon = item.icon;
+                    return (
+                      <Link
+                        key={item.name}
+                        href={item.href}
+                        className="tc-nav-item"
+                        style={{ textDecoration: "none", height: 38 }}
+                        onClick={() => setCreateOpen(false)}
+                      >
+                        <ItemIcon size={16} strokeWidth={1.8} />
+                        <span>{item.name}</span>
+                      </Link>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            <Link
+              href="/control/notifications"
+              className="tc-icon-button tc-notification"
+              aria-label="Notifications"
+              style={{ textDecoration: "none" }}
+            >
               <Bell size={18} />
-              <i />
-            </button>
-            <div className="tc-top-avatar">{userInitials}</div>
+              {notificationCount > 0 && (
+                <span
+                  style={{
+                    position: "absolute",
+                    top: -5,
+                    right: -5,
+                    minWidth: 17,
+                    height: 17,
+                    padding: "0 5px",
+                    borderRadius: 9,
+                    background: "#ad80ff",
+                    color: "#fff",
+                    fontSize: 10,
+                    fontWeight: 700,
+                    display: "grid",
+                    placeItems: "center",
+                    boxShadow: "0 0 9px rgba(173,128,255,.8)",
+                  }}
+                >
+                  {notificationCount > 99 ? "99+" : notificationCount}
+                </span>
+              )}
+            </Link>
+
+            <div ref={profileRef} style={{ position: "relative" }}>
+              <button
+                className="tc-top-avatar"
+                aria-label="Account menu"
+                aria-expanded={profileOpen}
+                style={{ border: "none", cursor: "pointer", padding: 0 }}
+                onClick={() => {
+                  setCreateOpen(false);
+                  setProfileOpen(!profileOpen);
+                }}
+              >
+                {userInitials}
+              </button>
+              {profileOpen && (
+                <div style={{ ...menuPanelStyle, minWidth: 264 }}>
+                  <div style={{ padding: "10px 11px 6px" }}>
+                    <strong
+                      style={{ display: "block", fontSize: 13, color: "var(--tc-text)" }}
+                    >
+                      {userName}
+                    </strong>
+                    {userEmail && (
+                      <span
+                        style={{
+                          display: "block",
+                          fontSize: 11,
+                          color: "var(--tc-muted)",
+                          marginTop: 2,
+                        }}
+                      >
+                        {userEmail}
+                      </span>
+                    )}
+                    <span
+                      style={{
+                        display: "block",
+                        fontSize: 11,
+                        color: "var(--tc-muted)",
+                        marginTop: 2,
+                      }}
+                    >
+                      {userRole} · {workspaceName}
+                    </span>
+                  </div>
+
+                  <div style={menuDividerStyle} />
+                  <p style={menuLabelStyle}>WORKSPACES</p>
+                  {workspaces && workspaces.length > 0 ? (
+                    workspaces.map((workspace) => {
+                      const isCurrent = activeWorkspaceId
+                        ? workspace.id === activeWorkspaceId
+                        : workspace.name === workspaceName;
+                      return (
+                        <form
+                          key={workspace.id}
+                          action={switchWorkspaceAction}
+                          style={{ margin: 0 }}
+                        >
+                          <input
+                            type="hidden"
+                            name="workspace_id"
+                            value={workspace.id}
+                          />
+                          <button
+                            type="submit"
+                            className="tc-nav-item"
+                            style={{ height: 38 }}
+                          >
+                            <span>{workspace.name}</span>
+                            <small
+                              style={{
+                                background: "transparent",
+                                color: "var(--tc-muted)",
+                                padding: 0,
+                              }}
+                            >
+                              {workspace.role}
+                            </small>
+                            {isCurrent && (
+                              <Check size={15} style={{ color: "#ad80ff" }} />
+                            )}
+                          </button>
+                        </form>
+                      );
+                    })
+                  ) : (
+                    <div
+                      className="tc-nav-item"
+                      style={{ height: 38, cursor: "default" }}
+                    >
+                      <span>{workspaceName}</span>
+                      <Check size={15} style={{ color: "#ad80ff" }} />
+                    </div>
+                  )}
+
+                  <div style={menuDividerStyle} />
+                  <Link
+                    href="/control/team"
+                    className="tc-nav-item"
+                    style={{ textDecoration: "none", height: 38 }}
+                    onClick={() => setProfileOpen(false)}
+                  >
+                    <UsersRound size={16} strokeWidth={1.8} />
+                    <span>Team</span>
+                  </Link>
+                  <Link
+                    href="/control/settings"
+                    className="tc-nav-item"
+                    style={{ textDecoration: "none", height: 38 }}
+                    onClick={() => setProfileOpen(false)}
+                  >
+                    <Settings2 size={16} strokeWidth={1.8} />
+                    <span>Settings</span>
+                  </Link>
+                  <form action={signOutAction} style={{ margin: 0 }}>
+                    <button
+                      type="submit"
+                      className="tc-nav-item"
+                      style={{ height: 38 }}
+                    >
+                      <LogOut size={16} strokeWidth={1.8} />
+                      <span>Sign out</span>
+                    </button>
+                  </form>
+                </div>
+              )}
+            </div>
           </div>
         </header>
 

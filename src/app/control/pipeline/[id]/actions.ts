@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { notify } from "@/lib/control/notify";
 import { getWorkspaceContext } from "@/lib/control/workspace";
 import { createClient } from "@/lib/supabase/server";
 
@@ -65,6 +66,18 @@ export async function updateDeal(formData: FormData) {
   const rawValue = Number(formData.get("value") ?? 0);
   const value = Number.isFinite(rawValue) && rawValue > 0 ? rawValue : 0;
 
+  // Load the current deal so a transition into won/lost can be
+  // detected (and notified) after the update succeeds.
+  const { data: previous } = await supabase
+    .from("deals")
+    .select("status, assigned_to, created_by")
+    .eq("id", id)
+    .eq("workspace_id", workspaceId)
+    .maybeSingle();
+
+  const newStatus = statusForStageName(stage.name);
+  const submittedAssignee = text(formData, "assigned_to");
+
   const { error } = await supabase
     .from("deals")
     .update({
@@ -73,11 +86,11 @@ export async function updateDeal(formData: FormData) {
       currency: text(formData, "currency") ?? "BDT",
       stage_id: stage.id,
       pipeline_id: stage.pipeline_id,
-      status: statusForStageName(stage.name),
+      status: newStatus,
       expected_close_date: text(formData, "expected_close_date"),
       contact_id: text(formData, "contact_id"),
       company_id: text(formData, "company_id"),
-      assigned_to: text(formData, "assigned_to"),
+      assigned_to: submittedAssignee,
       description: text(formData, "description"),
     })
     .eq("id", id)
@@ -85,6 +98,23 @@ export async function updateDeal(formData: FormData) {
 
   if (error) {
     redirect(`/control/pipeline/${id}?error=update-failed`);
+  }
+
+  if (
+    previous &&
+    (newStatus === "won" || newStatus === "lost") &&
+    previous.status !== newStatus
+  ) {
+    await notify(supabase, {
+      workspaceId,
+      userIds: [
+        submittedAssignee ?? previous.assigned_to,
+        previous.created_by,
+      ].filter((userId) => userId !== context.userId),
+      type: newStatus === "won" ? "deal_won" : "deal_lost",
+      title: `Deal ${newStatus}: ${title}`,
+      link: `/control/pipeline/${id}`,
+    });
   }
 
   revalidatePath("/control/pipeline");

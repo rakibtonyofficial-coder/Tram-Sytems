@@ -1,5 +1,6 @@
 
 import { cache } from "react";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import type {
@@ -25,20 +26,39 @@ export const getWorkspaceContext = cache(
     redirect("/control/login");
   }
 
-  // 2. Find the user's workspace membership
-  const {
-    data: membership,
-    error: membershipError,
-  } = await supabase
-    .from("workspace_members")
-    .select("id, workspace_id, user_id, role, created_at")
-    .eq("user_id", user.id)
-    .order("created_at", { ascending: true })
-    .limit(1)
-    .maybeSingle();
+  // 2. Find the user's workspace membership. If the user picked a
+  // workspace via the profile-menu switcher, a cookie names it — honour
+  // it only when a membership for THIS user exists (never trust the
+  // cookie alone); otherwise fall back to their first membership.
+  const cookieStore = await cookies();
+  const preferredWorkspaceId = cookieStore.get("tc_active_workspace")?.value;
 
-  if (membershipError) {
-    throw new Error("Unable to verify workspace membership.");
+  let membership = null;
+
+  if (preferredWorkspaceId) {
+    const { data } = await supabase
+      .from("workspace_members")
+      .select("id, workspace_id, user_id, role, created_at")
+      .eq("user_id", user.id)
+      .eq("workspace_id", preferredWorkspaceId)
+      .maybeSingle();
+    membership = data;
+  }
+
+  if (!membership) {
+    const { data, error: membershipError } = await supabase
+      .from("workspace_members")
+      .select("id, workspace_id, user_id, role, created_at")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: true })
+      .limit(1)
+      .maybeSingle();
+
+    if (membershipError) {
+      throw new Error("Unable to verify workspace membership.");
+    }
+
+    membership = data;
   }
 
   if (!membership) {

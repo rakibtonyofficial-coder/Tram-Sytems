@@ -2,8 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import {
+  computeInvoiceTotals,
+  dollarsToCents,
+  formatMoney,
+} from "@/lib/control/invoicing";
+import { notify } from "@/lib/control/notify";
 import { getWorkspaceContext } from "@/lib/control/workspace";
-import { computeInvoiceTotals, dollarsToCents } from "@/lib/control/invoicing";
 import { createClient } from "@/lib/supabase/server";
 import {
   INVOICE_STATUSES,
@@ -226,7 +231,7 @@ export async function recordPayment(formData: FormData) {
     await Promise.all([
       supabase
         .from("invoices")
-        .select("status, tax_rate")
+        .select("status, tax_rate, number, created_by, currency")
         .eq("id", invoiceId)
         .eq("workspace_id", context.workspace.id)
         .maybeSingle(),
@@ -241,6 +246,18 @@ export async function recordPayment(formData: FormData) {
         .eq("invoice_id", invoiceId)
         .eq("workspace_id", context.workspace.id),
     ]);
+
+  // Notify the invoice's creator that money came in (never the person
+  // who recorded the payment). Best-effort: notify() never throws.
+  if (invoice && invoice.created_by && invoice.created_by !== context.userId) {
+    await notify(supabase, {
+      workspaceId: context.workspace.id,
+      userIds: [invoice.created_by as string],
+      type: "payment_received",
+      title: `Payment received: ${invoice.number as string} — ${formatMoney(amountCents, invoice.currency as string)}`,
+      link: invoicePath(invoiceId),
+    });
+  }
 
   if (invoice && (invoice.status === "sent" || invoice.status === "overdue")) {
     const paidCents = (payments ?? []).reduce(

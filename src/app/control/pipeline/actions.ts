@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { notify } from "@/lib/control/notify";
 import { getWorkspaceContext } from "@/lib/control/workspace";
 import { createClient } from "@/lib/supabase/server";
 
@@ -49,15 +50,42 @@ export async function moveDeal(formData: FormData) {
     return;
   }
 
+  // Load the deal first so a transition into Won/Lost can be detected
+  // (and notified) after the move succeeds.
+  const { data: deal } = await supabase
+    .from("deals")
+    .select("title, status, assigned_to, created_by")
+    .eq("workspace_id", workspaceId)
+    .eq("id", dealId)
+    .maybeSingle();
+
+  const newStatus = statusForStageName(stage.name);
+
   await supabase
     .from("deals")
     .update({
       stage_id: stage.id,
       pipeline_id: stage.pipeline_id,
-      status: statusForStageName(stage.name),
+      status: newStatus,
     })
     .eq("workspace_id", workspaceId)
     .eq("id", dealId);
+
+  if (
+    deal &&
+    (newStatus === "won" || newStatus === "lost") &&
+    deal.status !== newStatus
+  ) {
+    await notify(supabase, {
+      workspaceId,
+      userIds: [deal.assigned_to, deal.created_by].filter(
+        (userId) => userId !== context.userId,
+      ),
+      type: newStatus === "won" ? "deal_won" : "deal_lost",
+      title: `Deal ${newStatus}: ${deal.title}`,
+      link: `/control/pipeline/${dealId}`,
+    });
+  }
 
   revalidatePath("/control/pipeline");
 }

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { notify } from "@/lib/control/notify";
 import { getWorkspaceContext } from "@/lib/control/workspace";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -98,27 +99,44 @@ export async function createTask(formData: FormData) {
   }
 
   const parentId = text(formData, "parent_id");
+  const assignedTo = text(formData, "assigned_to");
 
-  const { error } = await supabase.from("tasks").insert({
-    workspace_id: context.workspace.id,
-    project_id: projectId,
-    parent_id: parentId,
-    title,
-    description: text(formData, "description"),
-    status: taskStatus(text(formData, "status")),
-    priority: taskPriority(text(formData, "priority")),
-    assigned_to: text(formData, "assigned_to"),
-    start_date: text(formData, "start_date"),
-    due_date: text(formData, "due_date"),
-    estimate_minutes: intOrNull(formData, "estimate_minutes"),
-  });
+  const { data, error } = await supabase
+    .from("tasks")
+    .insert({
+      workspace_id: context.workspace.id,
+      project_id: projectId,
+      parent_id: parentId,
+      title,
+      description: text(formData, "description"),
+      status: taskStatus(text(formData, "status")),
+      priority: taskPriority(text(formData, "priority")),
+      assigned_to: assignedTo,
+      start_date: text(formData, "start_date"),
+      due_date: text(formData, "due_date"),
+      estimate_minutes: intOrNull(formData, "estimate_minutes"),
+    })
+    .select("id")
+    .single();
 
-  if (error) {
+  if (error || !data) {
     redirect(
       parentId
         ? `${taskPath(projectId, parentId)}?error=create-failed`
         : `${projectPath(projectId)}?error=create-failed`
     );
+  }
+
+  // Notify the assignee (never the actor themselves). Best-effort:
+  // notify() swallows its own failures.
+  if (assignedTo && assignedTo !== context.userId) {
+    await notify(supabase, {
+      workspaceId: context.workspace.id,
+      userIds: [assignedTo],
+      type: "task_assigned",
+      title: `Task assigned: ${title}`,
+      link: taskPath(projectId, data.id as string),
+    });
   }
 
   revalidatePath(projectPath(projectId));
@@ -166,6 +184,17 @@ export async function updateTask(formData: FormData) {
     redirect(`${taskPath(projectId, id)}?error=missing-title`);
   }
 
+  // Remember the current assignee so a reassignment can be detected
+  // (and notified) after the update succeeds.
+  const { data: previous } = await supabase
+    .from("tasks")
+    .select("assigned_to")
+    .eq("id", id)
+    .eq("workspace_id", context.workspace.id)
+    .maybeSingle();
+
+  const newAssignee = text(formData, "assigned_to");
+
   const { error } = await supabase
     .from("tasks")
     .update({
@@ -173,7 +202,7 @@ export async function updateTask(formData: FormData) {
       description: text(formData, "description"),
       status: taskStatus(text(formData, "status")),
       priority: taskPriority(text(formData, "priority")),
-      assigned_to: text(formData, "assigned_to"),
+      assigned_to: newAssignee,
       start_date: text(formData, "start_date"),
       due_date: text(formData, "due_date"),
       estimate_minutes: intOrNull(formData, "estimate_minutes"),
@@ -183,6 +212,21 @@ export async function updateTask(formData: FormData) {
 
   if (error) {
     redirect(`${taskPath(projectId, id)}?error=update-failed`);
+  }
+
+  // Notify only on an actual change of assignee, and never the actor.
+  if (
+    newAssignee &&
+    newAssignee !== (previous?.assigned_to ?? null) &&
+    newAssignee !== context.userId
+  ) {
+    await notify(supabase, {
+      workspaceId: context.workspace.id,
+      userIds: [newAssignee],
+      type: "task_assigned",
+      title: `Task assigned: ${title}`,
+      link: taskPath(projectId, id),
+    });
   }
 
   revalidatePath(projectPath(projectId));

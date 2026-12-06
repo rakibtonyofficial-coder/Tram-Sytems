@@ -1,3 +1,4 @@
+import { getUnreadNotificationCount } from "@/lib/control/notify";
 import { getWorkspaceContext } from "@/lib/control/workspace";
 import { createClient } from "@/lib/supabase/server";
 import ControlShell from "./control-shell";
@@ -37,6 +38,46 @@ export default async function ShellLayout({
     .map((part: string) => part.charAt(0).toUpperCase())
     .join("");
 
+  // Shell extras: unread notification badge + profile-menu data
+  // (signed-in email and every workspace the user can switch to).
+  const notificationCount = await getUnreadNotificationCount(
+    supabase,
+    context.userId,
+  );
+
+  const { data: membershipRows } = await supabase
+    .from("workspace_members")
+    .select("workspace_id, role")
+    .eq("user_id", context.userId)
+    .order("created_at", { ascending: true });
+
+  const memberships = membershipRows ?? [];
+  const { data: workspaceRows } =
+    memberships.length > 0
+      ? await supabase
+          .from("workspaces")
+          .select("id, name")
+          .in(
+            "id",
+            memberships.map((membership) => membership.workspace_id),
+          )
+      : { data: [] as Array<{ id: string; name: string }> };
+
+  const workspaceNameById = new Map(
+    (workspaceRows ?? []).map((workspace) => [
+      workspace.id as string,
+      workspace.name as string,
+    ]),
+  );
+
+  const workspaces = memberships.map((membership) => ({
+    id: membership.workspace_id as string,
+    name:
+      workspaceNameById.get(membership.workspace_id as string) ??
+      "Workspace",
+    role: membership.role as string,
+  }));
+
   return (
     <ControlShell
       workspaceName={context.workspace.name}
@@ -44,6 +85,10 @@ export default async function ShellLayout({
       userRole={roleLabels[context.role] ?? "Team Member"}
       userInitials={initials || "T"}
       section={section}
+      notificationCount={notificationCount}
+      userEmail={context.email}
+      workspaces={workspaces}
+      activeWorkspaceId={context.workspace.id}
     >
       {children}
     </ControlShell>
