@@ -26,6 +26,9 @@ export default function CrmHeader({
         <Link href="/control/pipeline">Sales Pipeline</Link>
         <Link href="/control/projects">Projects</Link>
         <Link href="/control/tasks">My Work</Link>
+        <Link href="/control/forms">Forms</Link>
+        <Link href="/control/invoices">Invoices</Link>
+        <Link href="/control/products">Products</Link>
       </nav>
     </>
   );

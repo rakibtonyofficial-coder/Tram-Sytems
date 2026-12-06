@@ -32,6 +32,9 @@ import {
   Clock3,
   TrendingUp,
   CircleDot,
+  ClipboardList,
+  Receipt,
+  Package,
 } from "lucide-react";
 
 export type DashboardStats = {
@@ -61,6 +64,9 @@ const navigation: {
       { name: "Sales Pipeline", icon: TrendingUp, href: "/control/pipeline" },
       { name: "Projects", icon: FolderKanban, href: "/control/projects" },
       { name: "Tasks", icon: CheckCircle2, href: "/control/tasks" },
+      { name: "Forms", icon: ClipboardList, href: "/control/forms" },
+      { name: "Invoices", icon: Receipt, href: "/control/invoices" },
+      { name: "Products", icon: Package, href: "/control/products" },
     ],
   },
   {

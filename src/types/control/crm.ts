@@ -79,7 +79,14 @@ export type Activity = {
   contact_id: string | null;
   company_id: string | null;
   deal_id: string | null;
-  activity_type: "call" | "meeting" | "email" | "task" | "note" | "follow_up";
+  activity_type:
+    | "call"
+    | "meeting"
+    | "email"
+    | "task"
+    | "note"
+    | "follow_up"
+    | "form_submission";
   title: string;
   description: string | null;
   due_at: string | null;
