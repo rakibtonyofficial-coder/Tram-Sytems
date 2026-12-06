@@ -4,10 +4,9 @@ import { getWorkspaceContext } from "@/lib/control/workspace";
 import { createClient } from "@/lib/supabase/server";
 import { contactName } from "@/types/control/crm";
 import type { Form, FormSubmission } from "@/types/control/forms";
-import CrmHeader from "../../crm/crm-header";
 import { deleteForm, updateForm } from "../actions";
 import FieldBuilder from "./field-builder";
-import styles from "../../crm/crm.module.css";
+import ui from "../../ui/ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
 export const instant = false;
@@ -52,68 +51,76 @@ export default async function FormEditorPage({
   const labelByKey = new Map(fields.map((field) => [field.key, field.label]));
 
   return (
-    <main className={styles.shell}>
-      <CrmHeader
-        kicker="Tram Control / Lead Capture"
-        title={form.name}
-        subtitle={`Form in ${context.workspace.name} · ${submissions.length} submission${submissions.length === 1 ? "" : "s"}`}
-      />
+    <main className={ui.page}>
+      <header className={ui.header}>
+        <div>
+          <p className={ui.kicker}>Tram Control / Lead Capture</p>
+          <h1 className={ui.title}>{form.name}</h1>
+          <p className={ui.subtitle}>
+            Form in {context.workspace.name} · {submissions.length} submission{submissions.length === 1 ? "" : "s"}
+          </p>
+        </div>
+        <div className={ui.headerActions}>
+          <Link href="/control/forms" className={ui.btnGhost}>
+            ← All forms
+          </Link>
+        </div>
+      </header>
 
       {query.error && (
-        <div className={styles.notice}>
+        <div className={ui.error}>
           Something went wrong saving that form. Please check the fields and try again.
         </div>
       )}
       {query.saved && (
-        <div className={styles.notice} style={{ borderColor: "rgba(74, 222, 128, 0.35)", background: "rgba(74, 222, 128, 0.08)", color: "#bbf7d0" }}>
+        <div className={ui.notice} style={{ borderColor: "rgba(74, 222, 128, 0.35)", background: "rgba(74, 222, 128, 0.08)", color: "#bbf7d0" }}>
           Form saved.
         </div>
       )}
 
-      <section className={styles.panel}>
-        <div className={styles.toolbar}>
-          <span className={styles.badge}>{form.is_active ? "Active" : "Off"}</span>
-          <span className={styles.muted}>Public link:</span>
+      <section className={ui.panel}>
+        <div className={ui.linkRow} style={{ marginBottom: 18 }}>
+          <span className={`${ui.badge} ${form.is_active ? ui.badgeGreen : ""}`}>
+            {form.is_active ? "Active" : "Off"}
+          </span>
+          <span className={ui.cellMuted}>Public link:</span>
           <input
-            className={styles.input}
+            className={`${ui.input} ${ui.mono}`}
             readOnly
             value={`/f/${form.id}`}
             style={{ width: 220 }}
             aria-label="Public form link"
           />
-          <Link href="/control/forms" className={styles.muted} style={{ marginLeft: "auto" }}>
-            ← All forms
-          </Link>
         </div>
 
-        <form action={updateForm}>
+        <form action={updateForm} className={ui.form}>
           <input type="hidden" name="id" value={form.id} />
-          <div className={styles.formGrid}>
-            <label className={styles.field}>
-              Form name *
-              <input className={styles.input} name="name" defaultValue={form.name} required />
+          <div className={ui.formRow}>
+            <label className={ui.field}>
+              <span className={ui.label}>Form name *</span>
+              <input className={ui.input} name="name" defaultValue={form.name} required />
             </label>
-            <label className={styles.field}>
-              Description
+            <label className={ui.field}>
+              <span className={ui.label}>Description</span>
               <input
-                className={styles.input}
+                className={ui.input}
                 name="description"
                 defaultValue={form.description ?? ""}
               />
             </label>
-            <label className={styles.field}>
-              Success message
+            <label className={ui.field}>
+              <span className={ui.label}>Success message</span>
               <input
-                className={styles.input}
+                className={ui.input}
                 name="success_message"
                 defaultValue={settings.success_message ?? ""}
                 placeholder="Thanks — we will be in touch shortly."
               />
             </label>
-            <label className={styles.field}>
-              Redirect URL (optional)
+            <label className={ui.field}>
+              <span className={ui.label}>Redirect URL (optional)</span>
               <input
-                className={styles.input}
+                className={ui.input}
                 name="redirect_url"
                 defaultValue={settings.redirect_url ?? ""}
                 placeholder="https://…"
@@ -121,12 +128,12 @@ export default async function FormEditorPage({
             </label>
           </div>
 
-          <div className={styles.toolbar}>
-            <label className={styles.muted} style={{ display: "flex", gap: 6, alignItems: "center" }}>
+          <div className={ui.toolbar}>
+            <label className={ui.checkbox}>
               <input type="checkbox" name="is_active" defaultChecked={form.is_active} />
               Form is active (public link accepts submissions)
             </label>
-            <label className={styles.muted} style={{ display: "flex", gap: 6, alignItems: "center" }}>
+            <label className={ui.checkbox}>
               <input
                 type="checkbox"
                 name="create_contact"
@@ -136,70 +143,78 @@ export default async function FormEditorPage({
             </label>
           </div>
 
-          <h3 style={{ margin: "18px 0 10px" }}>Fields</h3>
+          <h3 className={ui.panelTitle} style={{ marginTop: 6 }}>Fields</h3>
           <FieldBuilder initialFields={fields} />
 
-          <div style={{ marginTop: 18 }}>
-            <button type="submit" className={styles.button}>
+          <div>
+            <button type="submit" className={ui.btnPrimary}>
               Save form
             </button>
           </div>
         </form>
       </section>
 
-      <section className={styles.panel}>
-        <h2 style={{ marginTop: 0 }}>Submissions</h2>
+      <section>
+        <h2 className={ui.panelTitle}>Submissions</h2>
+        <p className={ui.panelHint}>
+          Responses received through the public link, newest first.
+        </p>
         {submissions.length === 0 ? (
-          <div className={styles.empty}>
-            No submissions yet. Share the public link and responses will appear here.
+          <div className={ui.empty}>
+            <p className={ui.emptyTitle}>No submissions yet</p>
+            <p className={ui.emptyText}>
+              Share the public link and responses will appear here.
+            </p>
           </div>
         ) : (
-          <table className={styles.table}>
-            <thead>
-              <tr>
-                <th>Received</th>
-                <th>Contact</th>
-                <th>Answers</th>
-              </tr>
-            </thead>
-            <tbody>
-              {submissions.map((submission) => (
-                <tr key={submission.id}>
-                  <td className={styles.muted} style={{ whiteSpace: "nowrap" }}>
-                    {new Date(submission.created_at).toLocaleString()}
-                  </td>
-                  <td>
-                    {submission.contact_id && submission.contacts ? (
-                      <Link href={`/control/crm/contacts/${submission.contact_id}`}>
-                        {contactName(submission.contacts)}
-                      </Link>
-                    ) : (
-                      <span className={styles.muted}>—</span>
-                    )}
-                  </td>
-                  <td>
-                    {Object.entries(submission.data ?? {}).map(([key, value]) => (
-                      <div key={key} style={{ marginBottom: 4 }}>
-                        <span className={styles.muted}>{labelByKey.get(key) ?? key}: </span>
-                        {Array.isArray(value) ? value.join(", ") : String(value ?? "")}
-                      </div>
-                    ))}
-                  </td>
+          <div className={ui.tableWrap}>
+            <table className={ui.table}>
+              <thead>
+                <tr>
+                  <th>Received</th>
+                  <th>Contact</th>
+                  <th>Answers</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {submissions.map((submission) => (
+                  <tr key={submission.id}>
+                    <td className={ui.cellMuted} style={{ whiteSpace: "nowrap" }}>
+                      {new Date(submission.created_at).toLocaleString()}
+                    </td>
+                    <td>
+                      {submission.contact_id && submission.contacts ? (
+                        <Link href={`/control/crm/contacts/${submission.contact_id}`}>
+                          {contactName(submission.contacts)}
+                        </Link>
+                      ) : (
+                        <span className={ui.cellMuted}>—</span>
+                      )}
+                    </td>
+                    <td>
+                      {Object.entries(submission.data ?? {}).map(([key, value]) => (
+                        <div key={key} style={{ marginBottom: 4 }}>
+                          <span className={ui.cellMuted}>{labelByKey.get(key) ?? key}: </span>
+                          {Array.isArray(value) ? value.join(", ") : String(value ?? "")}
+                        </div>
+                      ))}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </section>
 
-      <section className={styles.panel}>
-        <h2 style={{ marginTop: 0 }}>Danger zone</h2>
-        <p className={styles.muted}>
+      <section className={ui.panel}>
+        <h2 className={ui.panelTitle}>Danger zone</h2>
+        <p className={ui.panelHint}>
           Deleting this form also deletes all of its submissions. Contacts already created stay in the CRM.
         </p>
         <form action={deleteForm}>
           <input type="hidden" name="id" value={form.id} />
-          <button type="submit" className={styles.buttonSecondary}>
+          <button type="submit" className={ui.btnDanger}>
             Delete form
           </button>
         </form>

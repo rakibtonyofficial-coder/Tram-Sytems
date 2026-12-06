@@ -2,9 +2,8 @@ import Link from "next/link";
 import { getWorkspaceContext } from "@/lib/control/workspace";
 import { createClient } from "@/lib/supabase/server";
 import type { Funnel } from "@/types/control/pages";
-import CrmHeader, { CrmNotReadyNotice } from "../crm/crm-header";
 import { createFunnel } from "./actions";
-import styles from "../crm/crm.module.css";
+import ui from "../ui/ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
 export const instant = false;
@@ -45,105 +44,128 @@ export default async function FunnelsPage({
   }
 
   return (
-    <main className={styles.shell}>
-      <CrmHeader
-        kicker="Tram Control / Websites"
-        title="Funnels"
-        subtitle={`${funnels.length} funnel${funnels.length === 1 ? "" : "s"} in ${context.workspace.name}`}
-      />
+    <main className={ui.page}>
+      <header className={ui.header}>
+        <div>
+          <p className={ui.kicker}>Tram Control / Websites</p>
+          <h1 className={ui.title}>
+            <em>Funnels</em>
+          </h1>
+          <p className={ui.subtitle}>
+            {`${funnels.length} funnel${funnels.length === 1 ? "" : "s"} in ${context.workspace.name}`}
+          </p>
+        </div>
+      </header>
 
-      {error && <CrmNotReadyNotice />}
+      {error && (
+        <div className={ui.notice}>
+          The CRM tables are not live on Supabase yet. Run the CRM foundation
+          migration (supabase/migrations) in the Supabase SQL Editor, then reload
+          this page.
+        </div>
+      )}
       {params.error && (
-        <div className={styles.notice}>
+        <div className={ui.error}>
           {ERROR_MESSAGES[params.error] ??
             "Something went wrong saving that funnel. Please check the fields and try again."}
         </div>
       )}
 
-      <section className={styles.panel}>
+      <section className={ui.panel}>
+        <h2 className={ui.panelTitle}>All funnels</h2>
+        <p className={ui.panelHint}>
+          Multi-step journeys — publish a funnel to get its public link.
+        </p>
         {funnels.length === 0 && !error ? (
-          <div className={styles.empty}>
-            No funnels yet. Create the first one below — it starts with a Landing
-            step and a Thank you step, ready to customise.
+          <div className={ui.empty}>
+            <p className={ui.emptyTitle}>No funnels yet</p>
+            <p className={ui.emptyText}>
+              Create the first one below — it starts with a Landing step and a
+              Thank you step, ready to customise.
+            </p>
           </div>
         ) : (
-          <table className={styles.table}>
-            <thead>
-              <tr>
-                <th>Name</th>
-                <th>Status</th>
-                <th>Steps</th>
-                <th>Created</th>
-                <th>Public link</th>
-              </tr>
-            </thead>
-            <tbody>
-              {funnels.map((funnel) => (
-                <tr key={funnel.id}>
-                  <td>
-                    <Link href={`/control/funnels/${funnel.id}`}>{funnel.name}</Link>
-                    <div className={styles.muted}>/{funnel.slug}</div>
-                  </td>
-                  <td>
-                    <span className={styles.badge}>
-                      {funnel.is_published ? "Published" : "Draft"}
-                    </span>
-                  </td>
-                  <td>{counts.get(funnel.id) ?? 0}</td>
-                  <td className={styles.muted}>
-                    {new Date(funnel.created_at).toLocaleDateString()}
-                  </td>
-                  <td>
-                    {funnel.is_published ? (
-                      <input
-                        className={styles.input}
-                        readOnly
-                        value={`/go/${funnel.slug}`}
-                        style={{ width: 190 }}
-                        aria-label={`Public link for ${funnel.name}`}
-                      />
-                    ) : (
-                      <span className={styles.muted}>—</span>
-                    )}
-                  </td>
+          <div className={ui.tableWrap}>
+            <table className={ui.table}>
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Status</th>
+                  <th>Steps</th>
+                  <th>Created</th>
+                  <th>Public link</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {funnels.map((funnel) => (
+                  <tr key={funnel.id}>
+                    <td>
+                      <Link href={`/control/funnels/${funnel.id}`}>
+                        {funnel.name}
+                      </Link>
+                      <div className={ui.cellMuted}>/{funnel.slug}</div>
+                    </td>
+                    <td>
+                      {funnel.is_published ? (
+                        <span className={`${ui.badge} ${ui.badgeGreen}`}>
+                          Published
+                        </span>
+                      ) : (
+                        <span className={ui.badge}>Draft</span>
+                      )}
+                    </td>
+                    <td>{counts.get(funnel.id) ?? 0}</td>
+                    <td className={ui.cellMuted}>
+                      {new Date(funnel.created_at).toLocaleDateString()}
+                    </td>
+                    <td>
+                      {funnel.is_published ? (
+                        <span className={ui.mono}>/go/{funnel.slug}</span>
+                      ) : (
+                        <span className={ui.cellMuted}>—</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </section>
 
-      <section className={styles.panel}>
-        <h2 style={{ marginTop: 0 }}>Create a funnel</h2>
-        <form action={createFunnel}>
-          <div className={styles.formGrid}>
-            <label className={styles.field}>
-              Funnel name *
-              <input className={styles.input} name="name" required />
+      <section className={ui.panel}>
+        <h2 className={ui.panelTitle}>Create a funnel</h2>
+        <p className={ui.panelHint}>
+          You will land on the funnel editor to build out the steps.
+        </p>
+        <form action={createFunnel} className={ui.form}>
+          <div className={ui.formRow}>
+            <label className={ui.field}>
+              <span className={ui.label}>Funnel name *</span>
+              <input className={ui.input} name="name" required />
             </label>
-            <label className={styles.field}>
-              Slug (optional)
+            <label className={ui.field}>
+              <span className={ui.label}>Slug (optional)</span>
               <input
-                className={styles.input}
+                className={ui.input}
                 name="slug"
                 placeholder="auto from name"
               />
             </label>
-            <label className={styles.field}>
-              Primary colour
+            <label className={ui.field}>
+              <span className={ui.label}>Primary colour</span>
               <input
-                className={styles.input}
+                className={ui.input}
                 name="primary_color"
                 placeholder="#8b5cf6"
               />
             </label>
           </div>
-          <button type="submit" className={styles.button}>
-            Create funnel
-          </button>
-          <p className={styles.muted} style={{ margin: "10px 0 0" }}>
-            You will land on the funnel editor to build out the steps.
-          </p>
+          <div>
+            <button type="submit" className={ui.btnPrimary}>
+              Create funnel
+            </button>
+          </div>
         </form>
       </section>
     </main>

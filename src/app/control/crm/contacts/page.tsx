@@ -2,9 +2,9 @@ import Link from "next/link";
 import { getWorkspaceContext } from "@/lib/control/workspace";
 import { createClient } from "@/lib/supabase/server";
 import { contactName, type Contact } from "@/types/control/crm";
-import CrmHeader, { CrmNotReadyNotice } from "../crm-header";
+import { CrmNotReadyNotice } from "../crm-header";
 import { createContact } from "./actions";
-import styles from "../crm.module.css";
+import styles from "../../ui/ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
 export const instant = false;
@@ -14,6 +14,20 @@ const STAGES = ["lead", "prospect", "customer", "partner", "inactive"] as const;
 type ContactRow = Contact & {
   companies: { name: string } | null;
 };
+
+function stageBadgeClass(stage: string): string {
+  switch (stage) {
+    case "customer":
+      return `${styles.badge} ${styles.badgeGreen}`;
+    case "prospect":
+      return `${styles.badge} ${styles.badgeAmber}`;
+    case "lead":
+    case "partner":
+      return `${styles.badge} ${styles.badgePurple}`;
+    default:
+      return styles.badge;
+  }
+}
 
 export default async function ContactsPage({
   searchParams,
@@ -51,31 +65,71 @@ export default async function ContactsPage({
     .eq("workspace_id", context.workspace.id)
     .order("name");
 
+  const leadCount = contacts.filter((c) => c.lifecycle_stage === "lead").length;
+  const customerCount = contacts.filter(
+    (c) => c.lifecycle_stage === "customer"
+  ).length;
+
   return (
-    <main className={styles.shell}>
-      <CrmHeader
-        kicker="Tram Control / CRM"
-        title="Contacts"
-        subtitle={`${contacts.length} contact${contacts.length === 1 ? "" : "s"} in ${context.workspace.name}`}
-      />
+    <main className={styles.page}>
+      <div className={styles.header}>
+        <div>
+          <p className={styles.kicker}>Tram Control / CRM</p>
+          <h1 className={styles.title}>
+            Contacts, <em>connected.</em>
+          </h1>
+          <p className={styles.subtitle}>
+            {contacts.length} contact{contacts.length === 1 ? "" : "s"} in{" "}
+            {context.workspace.name} — every lead, prospect and client in one
+            place.
+          </p>
+        </div>
+      </div>
 
       {error && <CrmNotReadyNotice />}
       {params.error && (
-        <div className={styles.notice}>
-          Something went wrong saving that contact. Please check the fields and try again.
+        <div className={styles.error}>
+          Something went wrong saving that contact. Please check the fields and
+          try again.
         </div>
       )}
+
+      <div className={styles.stats}>
+        <div className={styles.stat}>
+          <p className={styles.statLabel}>Contacts in view</p>
+          <p className={styles.statValue}>{contacts.length}</p>
+          <p className={styles.statHint}>in {context.workspace.name}</p>
+        </div>
+        <div className={styles.stat}>
+          <p className={styles.statLabel}>Leads</p>
+          <p className={styles.statValue}>{leadCount}</p>
+          <p className={styles.statHint}>waiting for a first touch</p>
+        </div>
+        <div className={styles.stat}>
+          <p className={styles.statLabel}>Customers</p>
+          <p className={styles.statValue}>{customerCount}</p>
+          <p className={styles.statHint}>converted and active</p>
+        </div>
+        <div className={styles.stat}>
+          <p className={styles.statLabel}>Companies</p>
+          <p className={styles.statValue}>{(companies ?? []).length}</p>
+          <p className={styles.statHint}>available to link</p>
+        </div>
+      </div>
 
       <section className={styles.panel}>
         <form method="get" className={styles.toolbar}>
           <input
-            className={styles.input}
+            className={`${styles.input} ${styles.grow}`}
             name="q"
             placeholder="Search name, email, phone..."
             defaultValue={params.q ?? ""}
-            style={{ flex: "1 1 240px" }}
           />
-          <select className={styles.select} name="stage" defaultValue={params.stage ?? ""}>
+          <select
+            className={styles.select}
+            name="stage"
+            defaultValue={params.stage ?? ""}
+          >
             <option value="">All stages</option>
             {STAGES.map((stage) => (
               <option key={stage} value={stage}>
@@ -83,17 +137,26 @@ export default async function ContactsPage({
               </option>
             ))}
           </select>
-          <button type="submit" className={styles.buttonSecondary}>
+          <button
+            type="submit"
+            className={`${styles.btnGhost} ${styles.btnSmall}`}
+          >
             Filter
           </button>
         </form>
 
+        <div style={{ height: 18 }} />
+
         {contacts.length === 0 && !error ? (
           <div className={styles.empty}>
-            No contacts yet. Add your first contact below — every lead, prospect and client lives here.
+            <p className={styles.emptyTitle}>No contacts yet</p>
+            <p className={styles.emptyText}>
+              Add your first contact below — every lead, prospect and client
+              lives here.
+            </p>
           </div>
         ) : (
-          <div style={{ overflowX: "auto" }}>
+          <div className={styles.tableWrap}>
             <table className={styles.table}>
               <thead>
                 <tr>
@@ -113,16 +176,22 @@ export default async function ContactsPage({
                         {contactName(contact)}
                       </Link>
                       {contact.job_title && (
-                        <div className={styles.muted}>{contact.job_title}</div>
+                        <div className={styles.cellMuted}>
+                          {contact.job_title}
+                        </div>
                       )}
                     </td>
                     <td>{contact.companies?.name ?? "—"}</td>
                     <td>
-                      <span className={styles.badge}>{contact.lifecycle_stage}</span>
+                      <span className={stageBadgeClass(contact.lifecycle_stage)}>
+                        {contact.lifecycle_stage}
+                      </span>
                     </td>
-                    <td>{contact.email ?? "—"}</td>
-                    <td>{contact.phone ?? "—"}</td>
-                    <td>{contact.source ?? "—"}</td>
+                    <td className={styles.cellMuted}>{contact.email ?? "—"}</td>
+                    <td className={styles.cellMuted}>{contact.phone ?? "—"}</td>
+                    <td className={styles.cellMuted}>
+                      {contact.source ?? "—"}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -132,31 +201,39 @@ export default async function ContactsPage({
       </section>
 
       <section className={styles.panel}>
-        <h2 style={{ marginTop: 0 }}>Add a contact</h2>
-        <form action={createContact}>
-          <div className={styles.formGrid}>
+        <h2 className={styles.panelTitle}>Add a contact</h2>
+        <p className={styles.panelHint}>
+          New leads start as a contact — move them through stages as the
+          relationship grows.
+        </p>
+        <form action={createContact} className={styles.form}>
+          <div className={styles.formRow}>
             <label className={styles.field}>
-              First name *
+              <span className={styles.label}>First name *</span>
               <input className={styles.input} name="first_name" required />
             </label>
             <label className={styles.field}>
-              Last name
+              <span className={styles.label}>Last name</span>
               <input className={styles.input} name="last_name" />
             </label>
+          </div>
+          <div className={styles.formRow}>
             <label className={styles.field}>
-              Email
+              <span className={styles.label}>Email</span>
               <input className={styles.input} name="email" type="email" />
             </label>
             <label className={styles.field}>
-              Phone
+              <span className={styles.label}>Phone</span>
               <input className={styles.input} name="phone" />
             </label>
+          </div>
+          <div className={styles.formRow}>
             <label className={styles.field}>
-              Job title
+              <span className={styles.label}>Job title</span>
               <input className={styles.input} name="job_title" />
             </label>
             <label className={styles.field}>
-              Company
+              <span className={styles.label}>Company</span>
               <select className={styles.select} name="company_id" defaultValue="">
                 <option value="">No company</option>
                 {(companies ?? []).map((company) => (
@@ -166,9 +243,15 @@ export default async function ContactsPage({
                 ))}
               </select>
             </label>
+          </div>
+          <div className={styles.formRow}>
             <label className={styles.field}>
-              Stage
-              <select className={styles.select} name="lifecycle_stage" defaultValue="lead">
+              <span className={styles.label}>Stage</span>
+              <select
+                className={styles.select}
+                name="lifecycle_stage"
+                defaultValue="lead"
+              >
                 {STAGES.map((stage) => (
                   <option key={stage} value={stage}>
                     {stage}
@@ -177,17 +260,23 @@ export default async function ContactsPage({
               </select>
             </label>
             <label className={styles.field}>
-              Source
-              <input className={styles.input} name="source" placeholder="Facebook, referral, website..." />
+              <span className={styles.label}>Source</span>
+              <input
+                className={styles.input}
+                name="source"
+                placeholder="Facebook, referral, website..."
+              />
             </label>
           </div>
-          <label className={styles.field} style={{ marginBottom: 12 }}>
-            Notes
+          <label className={styles.field}>
+            <span className={styles.label}>Notes</span>
             <textarea className={styles.textarea} name="notes" />
           </label>
-          <button type="submit" className={styles.button}>
-            Add contact
-          </button>
+          <div>
+            <button type="submit" className={styles.btnPrimary}>
+              Add contact
+            </button>
+          </div>
         </form>
       </section>
     </main>

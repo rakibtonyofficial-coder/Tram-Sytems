@@ -3,9 +3,8 @@ import { notFound } from "next/navigation";
 import { getWorkspaceContext } from "@/lib/control/workspace";
 import { createClient } from "@/lib/supabase/server";
 import { contactName, type Activity, type Contact, type Deal } from "@/types/control/crm";
-import CrmHeader from "../../crm-header";
 import { addContactNote, updateContact } from "../actions";
-import styles from "../../crm.module.css";
+import styles from "../../../ui/ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
 export const instant = false;
@@ -13,6 +12,33 @@ export const instant = false;
 const STAGES = ["lead", "prospect", "customer", "partner", "inactive"] as const;
 
 type ContactRow = Contact & { companies: { id: string; name: string } | null };
+
+function stageBadgeClass(stage: string): string {
+  switch (stage) {
+    case "customer":
+      return `${styles.badge} ${styles.badgeGreen}`;
+    case "prospect":
+      return `${styles.badge} ${styles.badgeAmber}`;
+    case "lead":
+    case "partner":
+      return `${styles.badge} ${styles.badgePurple}`;
+    default:
+      return styles.badge;
+  }
+}
+
+function dealStatusBadgeClass(status: string): string {
+  switch (status) {
+    case "won":
+      return `${styles.badge} ${styles.badgeGreen}`;
+    case "lost":
+      return `${styles.badge} ${styles.badgeRed}`;
+    case "open":
+      return `${styles.badge} ${styles.badgePurple}`;
+    default:
+      return styles.badge;
+  }
+}
 
 export default async function ContactProfilePage({
   params,
@@ -59,42 +85,87 @@ export default async function ContactProfilePage({
   const deals = (dealsData ?? []) as Deal[];
 
   return (
-    <main className={styles.shell}>
-      <CrmHeader
-        kicker="Tram Control / CRM / Contact"
-        title={contactName(contact)}
-        subtitle={contact.companies ? `at ${contact.companies.name}` : "No company linked"}
-      />
+    <main className={styles.page}>
+      <div className={styles.header}>
+        <div>
+          <p className={styles.kicker}>Tram Control / CRM / Contact</p>
+          <h1 className={styles.title}>{contactName(contact)}</h1>
+          <p className={styles.subtitle}>
+            {contact.companies
+              ? `at ${contact.companies.name}`
+              : "No company linked"}
+            {contact.job_title ? ` · ${contact.job_title}` : ""}
+          </p>
+        </div>
+        <div className={styles.headerActions}>
+          <span className={stageBadgeClass(contact.lifecycle_stage)}>
+            {contact.lifecycle_stage}
+          </span>
+        </div>
+      </div>
 
-      <div className={styles.twoCol}>
+      <div className={styles.grid2}>
         <section className={styles.panel}>
-          <h2 style={{ marginTop: 0 }}>Details</h2>
-          <form action={updateContact}>
+          <h2 className={styles.panelTitle}>Details</h2>
+          <p className={styles.panelHint}>
+            Profile information for this contact.
+          </p>
+          <form action={updateContact} className={styles.form}>
             <input type="hidden" name="id" value={contact.id} />
-            <div className={styles.formGrid}>
+            <div className={styles.formRow}>
               <label className={styles.field}>
-                First name *
-                <input className={styles.input} name="first_name" defaultValue={contact.first_name} required />
+                <span className={styles.label}>First name *</span>
+                <input
+                  className={styles.input}
+                  name="first_name"
+                  defaultValue={contact.first_name}
+                  required
+                />
               </label>
               <label className={styles.field}>
-                Last name
-                <input className={styles.input} name="last_name" defaultValue={contact.last_name ?? ""} />
+                <span className={styles.label}>Last name</span>
+                <input
+                  className={styles.input}
+                  name="last_name"
+                  defaultValue={contact.last_name ?? ""}
+                />
+              </label>
+            </div>
+            <div className={styles.formRow}>
+              <label className={styles.field}>
+                <span className={styles.label}>Email</span>
+                <input
+                  className={styles.input}
+                  name="email"
+                  type="email"
+                  defaultValue={contact.email ?? ""}
+                />
               </label>
               <label className={styles.field}>
-                Email
-                <input className={styles.input} name="email" type="email" defaultValue={contact.email ?? ""} />
+                <span className={styles.label}>Phone</span>
+                <input
+                  className={styles.input}
+                  name="phone"
+                  defaultValue={contact.phone ?? ""}
+                />
+              </label>
+            </div>
+            <div className={styles.formRow}>
+              <label className={styles.field}>
+                <span className={styles.label}>Job title</span>
+                <input
+                  className={styles.input}
+                  name="job_title"
+                  defaultValue={contact.job_title ?? ""}
+                />
               </label>
               <label className={styles.field}>
-                Phone
-                <input className={styles.input} name="phone" defaultValue={contact.phone ?? ""} />
-              </label>
-              <label className={styles.field}>
-                Job title
-                <input className={styles.input} name="job_title" defaultValue={contact.job_title ?? ""} />
-              </label>
-              <label className={styles.field}>
-                Company
-                <select className={styles.select} name="company_id" defaultValue={contact.company_id ?? ""}>
+                <span className={styles.label}>Company</span>
+                <select
+                  className={styles.select}
+                  name="company_id"
+                  defaultValue={contact.company_id ?? ""}
+                >
                   <option value="">No company</option>
                   {(companies ?? []).map((company) => (
                     <option key={company.id} value={company.id}>
@@ -103,9 +174,15 @@ export default async function ContactProfilePage({
                   ))}
                 </select>
               </label>
+            </div>
+            <div className={styles.formRow}>
               <label className={styles.field}>
-                Stage
-                <select className={styles.select} name="lifecycle_stage" defaultValue={contact.lifecycle_stage}>
+                <span className={styles.label}>Stage</span>
+                <select
+                  className={styles.select}
+                  name="lifecycle_stage"
+                  defaultValue={contact.lifecycle_stage}
+                >
                   {STAGES.map((stage) => (
                     <option key={stage} value={stage}>
                       {stage}
@@ -114,67 +191,122 @@ export default async function ContactProfilePage({
                 </select>
               </label>
               <label className={styles.field}>
-                Source
-                <input className={styles.input} name="source" defaultValue={contact.source ?? ""} />
+                <span className={styles.label}>Source</span>
+                <input
+                  className={styles.input}
+                  name="source"
+                  defaultValue={contact.source ?? ""}
+                />
               </label>
             </div>
-            <label className={styles.field} style={{ marginBottom: 12 }}>
-              Notes
-              <textarea className={styles.textarea} name="notes" defaultValue={contact.notes ?? ""} />
+            <label className={styles.field}>
+              <span className={styles.label}>Notes</span>
+              <textarea
+                className={styles.textarea}
+                name="notes"
+                defaultValue={contact.notes ?? ""}
+              />
             </label>
-            <button type="submit" className={styles.button}>
-              Save changes
-            </button>
+            <div>
+              <button type="submit" className={styles.btnPrimary}>
+                Save changes
+              </button>
+            </div>
           </form>
 
-          <h3 style={{ marginBottom: 8 }}>Deals</h3>
+          <hr className={styles.divider} />
+
+          <h3 className={styles.panelTitle}>Deals</h3>
+          <p className={styles.panelHint}>
+            Pipeline deals linked to this contact.
+          </p>
           {deals.length === 0 ? (
-            <p className={styles.muted}>No deals for this contact yet. Create one from the Sales Pipeline.</p>
+            <p className={styles.cellMuted}>
+              No deals for this contact yet. Create one from the Sales
+              Pipeline.
+            </p>
           ) : (
             deals.map((deal) => (
-              <p key={deal.id} style={{ margin: "6px 0" }}>
-                <Link href="/control/pipeline" style={{ color: "#fff", fontWeight: 600 }}>
-                  {deal.title}
-                </Link>{" "}
-                <span className={styles.muted}>
-                  {deal.currency} {Number(deal.value).toLocaleString()} · {deal.status}
+              <div key={deal.id} className={styles.listRow}>
+                <Link href="/control/pipeline" style={{ color: "var(--tc-purple-light)", fontWeight: 600 }}>{deal.title}</Link>
+                <span className={styles.linkRow}>
+                  <span className={styles.cellMuted}>
+                    {deal.currency} {Number(deal.value).toLocaleString()}
+                  </span>
+                  <span className={dealStatusBadgeClass(deal.status)}>
+                    {deal.status}
+                  </span>
                 </span>
-              </p>
+              </div>
             ))
           )}
         </section>
 
         <section className={styles.panel}>
-          <h2 style={{ marginTop: 0 }}>Activity</h2>
-          <form action={addContactNote} style={{ marginBottom: 18 }}>
+          <h2 className={styles.panelTitle}>Activity</h2>
+          <p className={styles.panelHint}>
+            Calls, emails, notes and follow ups — the full story.
+          </p>
+          <form action={addContactNote} className={styles.form}>
             <input type="hidden" name="contact_id" value={contact.id} />
-            <div className={styles.formGrid} style={{ gridTemplateColumns: "1fr" }}>
-              <label className={styles.field}>
-                Add a note
-                <input className={styles.input} name="title" placeholder="Called, sent proposal, met on Zoom..." required />
-              </label>
-            </div>
-            <label className={styles.field} style={{ marginBottom: 12 }}>
-              Details
+            <label className={styles.field}>
+              <span className={styles.label}>Add a note</span>
+              <input
+                className={styles.input}
+                name="title"
+                placeholder="Called, sent proposal, met on Zoom..."
+                required
+              />
+            </label>
+            <label className={styles.field}>
+              <span className={styles.label}>Details</span>
               <textarea className={styles.textarea} name="description" />
             </label>
-            <button type="submit" className={styles.buttonSecondary}>
-              Add note
-            </button>
+            <div>
+              <button
+                type="submit"
+                className={`${styles.btnGhost} ${styles.btnSmall}`}
+              >
+                Add note
+              </button>
+            </div>
           </form>
 
+          <hr className={styles.divider} />
+
           {activities.length === 0 ? (
-            <p className={styles.muted}>No activity yet. Calls, emails, notes and follow ups will appear here.</p>
+            <p className={styles.cellMuted}>
+              No activity yet. Calls, emails, notes and follow ups will appear
+              here.
+            </p>
           ) : (
-            <div className={styles.timeline}>
+            <div>
               {activities.map((activity) => (
-                <div key={activity.id} className={styles.timelineItem}>
-                  <strong>
-                    {activity.title}{" "}
-                    <span className={styles.badge}>{activity.activity_type}</span>
-                  </strong>
-                  <span>{new Date(activity.created_at).toLocaleString()}</span>
-                  {activity.description && <p>{activity.description}</p>}
+                <div
+                  key={activity.id}
+                  className={styles.listRow}
+                  style={{ alignItems: "flex-start" }}
+                >
+                  <div>
+                    <div className={styles.linkRow}>
+                      <span className={styles.cellStrong}>
+                        {activity.title}
+                      </span>
+                      <span
+                        className={`${styles.badge} ${styles.badgePurple}`}
+                      >
+                        {activity.activity_type}
+                      </span>
+                    </div>
+                    {activity.description && (
+                      <p className={styles.cardMeta} style={{ marginTop: 4 }}>
+                        {activity.description}
+                      </p>
+                    )}
+                  </div>
+                  <span className={styles.cellMuted}>
+                    {new Date(activity.created_at).toLocaleString()}
+                  </span>
                 </div>
               ))}
             </div>

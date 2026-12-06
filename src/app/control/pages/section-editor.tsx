@@ -7,7 +7,7 @@ import {
   type PageSection,
   type SectionType,
 } from "@/types/control/pages";
-import styles from "../crm/crm.module.css";
+import ui from "../ui/ui.module.css";
 
 export type FormOption = {
   id: string;
@@ -180,11 +180,14 @@ export default function SectionEditor({
       <input type="hidden" name={inputName} value={JSON.stringify(sections)} />
 
       {sections.length === 0 ? (
-        <p className={styles.muted}>
-          No sections yet. Add the first one below — a hero is a good place to start.
-        </p>
+        <div className={ui.empty}>
+          <p className={ui.emptyTitle}>No sections yet</p>
+          <p className={ui.emptyText}>
+            Add the first one below — a hero is a good place to start.
+          </p>
+        </div>
       ) : (
-        <div className={styles.timeline}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           {sections.map((section, index) => {
             const typeLabel =
               SECTION_TYPES.find((entry) => entry.value === section.type)?.label ??
@@ -194,44 +197,45 @@ export default function SectionEditor({
             const items = itemsValue(section);
 
             return (
-              <div key={section.id} className={styles.timelineItem}>
-                <div className={styles.toolbar} style={{ marginBottom: 8 }}>
-                  <strong>{typeLabel}</strong>
-                  <span className={styles.muted}>Section {index + 1}</span>
-                  <span style={{ marginLeft: "auto", display: "flex", gap: 6 }}>
-                    <button
-                      type="button"
-                      className={styles.buttonSecondary}
-                      onClick={() => moveSection(index, -1)}
-                      disabled={index === 0}
-                    >
-                      ↑
-                    </button>
-                    <button
-                      type="button"
-                      className={styles.buttonSecondary}
-                      onClick={() => moveSection(index, 1)}
-                      disabled={index === sections.length - 1}
-                    >
-                      ↓
-                    </button>
-                    <button
-                      type="button"
-                      className={styles.buttonSecondary}
-                      onClick={() => removeSection(index)}
-                    >
-                      Remove
-                    </button>
-                  </span>
+              <div key={section.id} className={ui.card}>
+                <div className={ui.toolbar} style={{ marginBottom: 14 }}>
+                  <p className={ui.cardTitle} style={{ margin: 0 }}>
+                    {typeLabel}
+                  </p>
+                  <span className={ui.cellMuted}>Section {index + 1}</span>
+                  <span className={ui.grow} />
+                  <button
+                    type="button"
+                    className={`${ui.btnGhost} ${ui.btnSmall}`}
+                    onClick={() => moveSection(index, -1)}
+                    disabled={index === 0}
+                  >
+                    ↑
+                  </button>
+                  <button
+                    type="button"
+                    className={`${ui.btnGhost} ${ui.btnSmall}`}
+                    onClick={() => moveSection(index, 1)}
+                    disabled={index === sections.length - 1}
+                  >
+                    ↓
+                  </button>
+                  <button
+                    type="button"
+                    className={`${ui.btnGhost} ${ui.btnSmall}`}
+                    onClick={() => removeSection(index)}
+                  >
+                    Remove
+                  </button>
                 </div>
 
-                <div className={styles.formGrid}>
+                <div className={ui.formRow}>
                   {textFields.map((field) => (
-                    <label key={field.key} className={styles.field}>
-                      {field.label}
+                    <label key={field.key} className={ui.field}>
+                      <span className={ui.label}>{field.label}</span>
                       {field.multiline ? (
                         <textarea
-                          className={styles.textarea}
+                          className={ui.textarea}
                           rows={3}
                           value={textValue(section, field.key)}
                           onChange={(event) =>
@@ -240,7 +244,7 @@ export default function SectionEditor({
                         />
                       ) : (
                         <input
-                          className={styles.input}
+                          className={ui.input}
                           value={textValue(section, field.key)}
                           onChange={(event) =>
                             updateProps(index, { [field.key]: event.target.value })
@@ -251,10 +255,10 @@ export default function SectionEditor({
                   ))}
 
                   {section.type === "form" && (
-                    <label className={styles.field}>
-                      Form to embed
+                    <label className={ui.field}>
+                      <span className={ui.label}>Form to embed</span>
                       <select
-                        className={styles.select}
+                        className={ui.select}
                         value={textValue(section, "form_id")}
                         onChange={(event) =>
                           updateProps(index, { form_id: event.target.value })
@@ -272,23 +276,17 @@ export default function SectionEditor({
                 </div>
 
                 {itemFields && (
-                  <div style={{ marginTop: 10 }}>
+                  <div>
                     {items.map((item, itemIndex) => (
-                      <div
-                        key={itemIndex}
-                        style={{
-                          borderTop: "1px solid rgba(255,255,255,0.07)",
-                          paddingTop: 10,
-                          marginTop: 10,
-                        }}
-                      >
-                        <div className={styles.formGrid}>
+                      <div key={itemIndex}>
+                        <hr className={ui.divider} />
+                        <div className={ui.formRow}>
                           {itemFields.map((field) => (
-                            <label key={field.key} className={styles.field}>
-                              {field.label}
+                            <label key={field.key} className={ui.field}>
+                              <span className={ui.label}>{field.label}</span>
                               {field.multiline ? (
                                 <textarea
-                                  className={styles.textarea}
+                                  className={ui.textarea}
                                   rows={field.key === "features" ? 4 : 2}
                                   value={item[field.key] ?? ""}
                                   onChange={(event) =>
@@ -302,7 +300,7 @@ export default function SectionEditor({
                                 />
                               ) : (
                                 <input
-                                  className={styles.input}
+                                  className={ui.input}
                                   value={item[field.key] ?? ""}
                                   onChange={(event) =>
                                     updateItem(
@@ -317,24 +315,26 @@ export default function SectionEditor({
                             </label>
                           ))}
                         </div>
-                        <button
-                          type="button"
-                          className={styles.buttonSecondary}
-                          style={{ marginTop: 6 }}
-                          onClick={() => removeItem(index, itemIndex)}
-                        >
-                          Remove item
-                        </button>
+                        <div className={ui.toolbar} style={{ marginTop: 10 }}>
+                          <button
+                            type="button"
+                            className={`${ui.btnGhost} ${ui.btnSmall}`}
+                            onClick={() => removeItem(index, itemIndex)}
+                          >
+                            Remove item
+                          </button>
+                        </div>
                       </div>
                     ))}
-                    <button
-                      type="button"
-                      className={styles.buttonSecondary}
-                      style={{ marginTop: 10 }}
-                      onClick={() => addItem(index)}
-                    >
-                      Add item
-                    </button>
+                    <div className={ui.toolbar} style={{ marginTop: 12 }}>
+                      <button
+                        type="button"
+                        className={`${ui.btnGhost} ${ui.btnSmall}`}
+                        onClick={() => addItem(index)}
+                      >
+                        Add item
+                      </button>
+                    </div>
                   </div>
                 )}
               </div>
@@ -343,9 +343,9 @@ export default function SectionEditor({
         </div>
       )}
 
-      <div className={styles.toolbar} style={{ marginTop: 14 }}>
+      <div className={ui.toolbar} style={{ marginTop: 16 }}>
         <select
-          className={styles.select}
+          className={ui.select}
           value={newType}
           onChange={(event) => setNewType(event.target.value as SectionType)}
           aria-label="New section type"
@@ -356,7 +356,7 @@ export default function SectionEditor({
             </option>
           ))}
         </select>
-        <button type="button" className={styles.button} onClick={addSection}>
+        <button type="button" className={ui.btnPrimary} onClick={addSection}>
           Add section
         </button>
       </div>

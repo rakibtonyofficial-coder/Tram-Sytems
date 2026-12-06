@@ -14,7 +14,6 @@ import type {
   Payment,
   Product,
 } from "@/types/control/invoicing";
-import CrmHeader from "../../crm/crm-header";
 import {
   addInvoiceItem,
   recordPayment,
@@ -22,7 +21,7 @@ import {
   setInvoiceStatus,
   updateInvoiceDetails,
 } from "../actions";
-import styles from "../../crm/crm.module.css";
+import ui from "../../ui/ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
 export const instant = false;
@@ -51,6 +50,19 @@ const STATUS_ACTIONS: Record<InvoiceStatus, { status: InvoiceStatus; label: stri
   paid: [{ status: "void", label: "Void" }],
   void: [{ status: "draft", label: "Back to draft" }],
 };
+
+function invoiceStatusBadgeClass(status: InvoiceStatus): string {
+  switch (status) {
+    case "sent":
+      return `${ui.badge} ${ui.badgePurple}`;
+    case "paid":
+      return `${ui.badge} ${ui.badgeGreen}`;
+    case "overdue":
+      return `${ui.badge} ${ui.badgeRed}`;
+    default:
+      return ui.badge;
+  }
+}
 
 export default async function InvoiceDetailPage({
   params,
@@ -123,29 +135,37 @@ export default async function InvoiceDetailPage({
   const publicPath = `/i/${invoice.id}`;
 
   return (
-    <main className={styles.shell}>
-      <CrmHeader
-        kicker="Tram Control / Billing / Invoice"
-        title={invoice.number}
-        subtitle={`${clientName} · ${invoice.status}`}
-      />
+    <main className={ui.page}>
+      <header className={ui.header}>
+        <div>
+          <p className={ui.kicker}>Tram Control / Billing / Invoice</p>
+          <h1 className={ui.title}>{invoice.number}</h1>
+          <p className={ui.subtitle}>
+            {clientName} · {invoice.status}
+          </p>
+        </div>
+        <div className={ui.headerActions}>
+          <span className={invoiceStatusBadgeClass(invoice.status)}>{invoice.status}</span>
+        </div>
+      </header>
 
       {query.error && (
-        <div className={styles.notice}>
+        <div className={ui.error}>
           Something went wrong with that change. Please check the fields and try again.
         </div>
       )}
 
-      <div className={styles.twoCol}>
-        <div>
-          <section className={styles.panel}>
-            <h2 style={{ marginTop: 0 }}>Details</h2>
-            <form action={updateInvoiceDetails}>
+      <div className={ui.grid2}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
+          <section className={ui.panel}>
+            <h2 className={ui.panelTitle}>Details</h2>
+            <p className={ui.panelHint}>Client, dates and tax for this invoice.</p>
+            <form action={updateInvoiceDetails} className={ui.form}>
               <input type="hidden" name="id" value={invoice.id} />
-              <div className={styles.formGrid}>
-                <label className={styles.field}>
-                  Company
-                  <select className={styles.select} name="company_id" defaultValue={invoice.company_id ?? ""}>
+              <div className={ui.formRow}>
+                <label className={ui.field}>
+                  <span className={ui.label}>Company</span>
+                  <select className={ui.select} name="company_id" defaultValue={invoice.company_id ?? ""}>
                     <option value="">No company</option>
                     {(companies ?? []).map((company) => (
                       <option key={company.id} value={company.id}>
@@ -154,9 +174,9 @@ export default async function InvoiceDetailPage({
                     ))}
                   </select>
                 </label>
-                <label className={styles.field}>
-                  Contact
-                  <select className={styles.select} name="contact_id" defaultValue={invoice.contact_id ?? ""}>
+                <label className={ui.field}>
+                  <span className={ui.label}>Contact</span>
+                  <select className={ui.select} name="contact_id" defaultValue={invoice.contact_id ?? ""}>
                     <option value="">No contact</option>
                     {(contacts ?? []).map((contact) => (
                       <option key={contact.id} value={contact.id}>
@@ -165,18 +185,18 @@ export default async function InvoiceDetailPage({
                     ))}
                   </select>
                 </label>
-                <label className={styles.field}>
-                  Issue date
-                  <input className={styles.input} name="issue_date" type="date" defaultValue={invoice.issue_date} />
+                <label className={ui.field}>
+                  <span className={ui.label}>Issue date</span>
+                  <input className={ui.input} name="issue_date" type="date" defaultValue={invoice.issue_date} />
                 </label>
-                <label className={styles.field}>
-                  Due date
-                  <input className={styles.input} name="due_date" type="date" defaultValue={invoice.due_date ?? ""} />
+                <label className={ui.field}>
+                  <span className={ui.label}>Due date</span>
+                  <input className={ui.input} name="due_date" type="date" defaultValue={invoice.due_date ?? ""} />
                 </label>
-                <label className={styles.field}>
-                  Tax rate %
+                <label className={ui.field}>
+                  <span className={ui.label}>Tax rate %</span>
                   <input
-                    className={styles.input}
+                    className={ui.input}
                     name="tax_rate"
                     type="number"
                     step="0.01"
@@ -185,66 +205,69 @@ export default async function InvoiceDetailPage({
                   />
                 </label>
               </div>
-              <label className={styles.field} style={{ marginBottom: 12 }}>
-                Notes
-                <textarea className={styles.textarea} name="notes" defaultValue={invoice.notes ?? ""} />
+              <label className={ui.field}>
+                <span className={ui.label}>Notes</span>
+                <textarea className={ui.textarea} name="notes" defaultValue={invoice.notes ?? ""} />
               </label>
-              <button type="submit" className={styles.button}>
-                Save details
-              </button>
+              <div>
+                <button type="submit" className={ui.btnPrimary}>
+                  Save details
+                </button>
+              </div>
             </form>
           </section>
 
-          <section className={styles.panel}>
-            <h2 style={{ marginTop: 0 }}>Line items</h2>
+          <section className={ui.panel}>
+            <h2 className={ui.panelTitle}>Line items</h2>
+            <p className={ui.panelHint}>What this invoice charges for.</p>
             {items.length === 0 ? (
-              <p className={styles.muted}>No line items yet. Add the first one below.</p>
+              <p className={ui.cellMuted}>No line items yet. Add the first one below.</p>
             ) : (
-              <div style={{ overflowX: "auto" }}>
-                <table className={styles.table}>
-                  <thead>
-                    <tr>
-                      <th>Description</th>
-                      <th>Qty</th>
-                      <th>Unit price</th>
-                      <th>Amount</th>
-                      <th></th>
+              <table className={ui.table}>
+                <thead>
+                  <tr>
+                    <th>Description</th>
+                    <th style={{ textAlign: "right" }}>Qty</th>
+                    <th style={{ textAlign: "right" }}>Unit price</th>
+                    <th style={{ textAlign: "right" }}>Amount</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {items.map((item) => (
+                    <tr key={item.id}>
+                      <td>{item.description}</td>
+                      <td className={ui.mono} style={{ textAlign: "right" }}>{Number(item.quantity)}</td>
+                      <td className={ui.mono} style={{ textAlign: "right" }}>
+                        {formatMoney(item.unit_price_cents, invoice.currency)}
+                      </td>
+                      <td className={`${ui.mono} ${ui.cellStrong}`} style={{ textAlign: "right" }}>
+                        {formatMoney(
+                          Math.round(Number(item.quantity) * item.unit_price_cents),
+                          invoice.currency
+                        )}
+                      </td>
+                      <td style={{ textAlign: "right" }}>
+                        <form action={removeInvoiceItem}>
+                          <input type="hidden" name="invoice_id" value={invoice.id} />
+                          <input type="hidden" name="item_id" value={item.id} />
+                          <button type="submit" className={`${ui.btnDanger} ${ui.btnSmall}`}>
+                            Remove
+                          </button>
+                        </form>
+                      </td>
                     </tr>
-                  </thead>
-                  <tbody>
-                    {items.map((item) => (
-                      <tr key={item.id}>
-                        <td>{item.description}</td>
-                        <td>{Number(item.quantity)}</td>
-                        <td>{formatMoney(item.unit_price_cents, invoice.currency)}</td>
-                        <td>
-                          {formatMoney(
-                            Math.round(Number(item.quantity) * item.unit_price_cents),
-                            invoice.currency
-                          )}
-                        </td>
-                        <td>
-                          <form action={removeInvoiceItem}>
-                            <input type="hidden" name="invoice_id" value={invoice.id} />
-                            <input type="hidden" name="item_id" value={item.id} />
-                            <button type="submit" className={styles.buttonSecondary}>
-                              Remove
-                            </button>
-                          </form>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                  ))}
+                </tbody>
+              </table>
             )}
 
-            <form action={addInvoiceItem} style={{ marginTop: 16 }}>
+            <form action={addInvoiceItem} className={ui.form} style={{ marginTop: 18 }}>
               <input type="hidden" name="invoice_id" value={invoice.id} />
-              <div className={styles.formGrid}>
-                <label className={styles.field}>
-                  Product (fills price)
-                  <select className={styles.select} name="product_id" defaultValue="">
+              <div className={ui.formRow}>
+                <label className={ui.field}>
+                  <span className={ui.label}>Product (fills price)</span>
+                  <select className={ui.select} name="product_id" defaultValue="">
                     <option value="">Custom item</option>
                     {products.map((product) => (
                       <option key={product.id} value={product.id}>
@@ -253,132 +276,159 @@ export default async function InvoiceDetailPage({
                     ))}
                   </select>
                 </label>
-                <label className={styles.field}>
-                  Description
-                  <input className={styles.input} name="description" placeholder="Defaults to product name" />
+                <label className={ui.field}>
+                  <span className={ui.label}>Description</span>
+                  <input className={ui.input} name="description" placeholder="Defaults to product name" />
                 </label>
-                <label className={styles.field}>
-                  Qty
-                  <input className={styles.input} name="quantity" type="number" step="0.01" min="0" defaultValue="1" />
+                <label className={ui.field}>
+                  <span className={ui.label}>Qty</span>
+                  <input className={ui.input} name="quantity" type="number" step="0.01" min="0" defaultValue="1" />
                 </label>
-                <label className={styles.field}>
-                  Unit price (USD)
-                  <input className={styles.input} name="unit_price" type="number" step="0.01" min="0" placeholder="From product" />
+                <label className={ui.field}>
+                  <span className={ui.label}>Unit price (USD)</span>
+                  <input className={ui.input} name="unit_price" type="number" step="0.01" min="0" placeholder="From product" />
                 </label>
               </div>
-              <button type="submit" className={styles.buttonSecondary}>
-                Add item
-              </button>
+              <div>
+                <button type="submit" className={ui.btnGhost}>
+                  Add item
+                </button>
+              </div>
             </form>
-
-            <div style={{ marginTop: 20, maxWidth: 320, marginLeft: "auto" }}>
-              <p style={{ display: "flex", justifyContent: "space-between", margin: "6px 0" }}>
-                <span className={styles.muted}>Subtotal</span>
-                <span>{formatMoney(totals.subtotalCents, invoice.currency)}</span>
-              </p>
-              <p style={{ display: "flex", justifyContent: "space-between", margin: "6px 0" }}>
-                <span className={styles.muted}>Tax ({Number(invoice.tax_rate)}%)</span>
-                <span>{formatMoney(totals.taxCents, invoice.currency)}</span>
-              </p>
-              <p style={{ display: "flex", justifyContent: "space-between", margin: "6px 0", fontWeight: 700 }}>
-                <span>Total</span>
-                <span>{formatMoney(totals.totalCents, invoice.currency)}</span>
-              </p>
-              <p style={{ display: "flex", justifyContent: "space-between", margin: "6px 0" }}>
-                <span className={styles.muted}>Paid</span>
-                <span>{formatMoney(totals.paidCents, invoice.currency)}</span>
-              </p>
-              <p style={{ display: "flex", justifyContent: "space-between", margin: "6px 0", fontWeight: 700 }}>
-                <span>Balance due</span>
-                <span>{formatMoney(Math.max(totals.balanceCents, 0), invoice.currency)}</span>
-              </p>
-            </div>
           </section>
         </div>
 
-        <div>
-          <section className={styles.panel}>
-            <h2 style={{ marginTop: 0 }}>
-              Status <span className={styles.badge}>{invoice.status}</span>
+        <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
+          <section className={ui.panel}>
+            <h2 className={ui.panelTitle}>
+              Status{" "}
+              <span className={invoiceStatusBadgeClass(invoice.status)}>{invoice.status}</span>
             </h2>
+            <p className={ui.panelHint}>Move this invoice through its lifecycle.</p>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              {STATUS_ACTIONS[invoice.status].map((action) => (
+              {STATUS_ACTIONS[invoice.status].map((action, index) => (
                 <form key={action.status} action={setInvoiceStatus}>
                   <input type="hidden" name="id" value={invoice.id} />
                   <input type="hidden" name="status" value={action.status} />
-                  <button type="submit" className={styles.buttonSecondary}>
+                  <button
+                    type="submit"
+                    className={`${ui.btnSmall} ${
+                      action.status === "void"
+                        ? ui.btnDanger
+                        : index === 0
+                          ? ui.btnPrimary
+                          : ui.btnGhost
+                    }`}
+                  >
                     {action.label}
                   </button>
                 </form>
               ))}
             </div>
 
-            <h3 style={{ marginBottom: 6 }}>Public link</h3>
-            <p className={styles.muted} style={{ marginTop: 0 }}>
+            <hr className={ui.divider} />
+
+            <h3 className={ui.panelTitle}>Public link</h3>
+            <p className={ui.panelHint}>
               Anyone with this link can view a read-only copy of this invoice.
             </p>
             <input
-              className={styles.input}
+              className={`${ui.input} ${ui.mono}`}
               readOnly
               value={publicPath}
               style={{ width: "100%" }}
             />
           </section>
 
-          <section className={styles.panel}>
-            <h2 style={{ marginTop: 0 }}>Payments</h2>
+          <section className={ui.panel}>
+            <h2 className={ui.panelTitle}>Totals</h2>
+            <p className={ui.panelHint}>Calculated from the line items and payments.</p>
+            <div className={ui.listRow}>
+              <span className={ui.cellMuted}>Subtotal</span>
+              <span className={ui.mono}>{formatMoney(totals.subtotalCents, invoice.currency)}</span>
+            </div>
+            <div className={ui.listRow}>
+              <span className={ui.cellMuted}>Tax ({Number(invoice.tax_rate)}%)</span>
+              <span className={ui.mono}>{formatMoney(totals.taxCents, invoice.currency)}</span>
+            </div>
+            <div className={ui.listRow}>
+              <span className={ui.cellStrong}>Total</span>
+              <span className={`${ui.mono} ${ui.cellStrong}`}>
+                {formatMoney(totals.totalCents, invoice.currency)}
+              </span>
+            </div>
+            <div className={ui.listRow}>
+              <span className={ui.cellMuted}>Paid</span>
+              <span className={ui.mono}>{formatMoney(totals.paidCents, invoice.currency)}</span>
+            </div>
+            <div className={ui.listRow}>
+              <span className={ui.cellStrong} style={{ fontSize: 15 }}>Balance due</span>
+              <span
+                className={`${ui.mono} ${ui.cellStrong}`}
+                style={{ fontSize: 20, color: "#b38aff" }}
+              >
+                {formatMoney(Math.max(totals.balanceCents, 0), invoice.currency)}
+              </span>
+            </div>
+          </section>
+
+          <section className={ui.panel}>
+            <h2 className={ui.panelTitle}>Payments</h2>
+            <p className={ui.panelHint}>Money recorded against this invoice.</p>
             {payments.length === 0 ? (
-              <p className={styles.muted}>No payments recorded yet.</p>
+              <p className={ui.cellMuted}>No payments recorded yet.</p>
             ) : (
-              <div className={styles.timeline}>
-                {payments.map((payment) => (
-                  <div key={payment.id} className={styles.timelineItem}>
-                    <strong>
-                      {formatMoney(payment.amount_cents, invoice.currency)}{" "}
-                      <span className={styles.badge}>{payment.method}</span>
-                    </strong>
-                    <span>{new Date(payment.paid_at).toLocaleString()}</span>
-                    {payment.reference && <p>Ref: {payment.reference}</p>}
+              payments.map((payment) => (
+                <div key={payment.id} className={ui.listRow}>
+                  <div>
+                    <span className={`${ui.mono} ${ui.cellStrong}`}>
+                      {formatMoney(payment.amount_cents, invoice.currency)}
+                    </span>{" "}
+                    <span className={`${ui.badge} ${ui.badgePurple}`}>{payment.method}</span>
+                    <div className={ui.cellMuted}>
+                      {new Date(payment.paid_at).toLocaleString()}
+                      {payment.reference ? ` · Ref: ${payment.reference}` : ""}
+                    </div>
                   </div>
-                ))}
-              </div>
+                </div>
+              ))
             )}
 
-            <form action={recordPayment} style={{ marginTop: 18 }}>
+            <form action={recordPayment} className={ui.form} style={{ marginTop: 18 }}>
               <input type="hidden" name="invoice_id" value={invoice.id} />
-              <div className={styles.formGrid} style={{ gridTemplateColumns: "1fr" }}>
-                <label className={styles.field}>
-                  Amount (USD)
-                  <input
-                    className={styles.input}
-                    name="amount"
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    defaultValue={
-                      totals.balanceCents > 0 ? centsToDollars(totals.balanceCents) : ""
-                    }
-                    required
-                  />
-                </label>
-                <label className={styles.field}>
-                  Method
-                  <select className={styles.select} name="method" defaultValue="manual">
-                    <option value="manual">Manual</option>
-                    <option value="card">Card</option>
-                    <option value="bank">Bank transfer</option>
-                    <option value="cash">Cash</option>
-                    <option value="other">Other</option>
-                  </select>
-                </label>
-                <label className={styles.field}>
-                  Reference
-                  <input className={styles.input} name="reference" placeholder="Transaction ID, cheque no..." />
-                </label>
+              <label className={ui.field}>
+                <span className={ui.label}>Amount (USD)</span>
+                <input
+                  className={ui.input}
+                  name="amount"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  defaultValue={
+                    totals.balanceCents > 0 ? centsToDollars(totals.balanceCents) : ""
+                  }
+                  required
+                />
+              </label>
+              <label className={ui.field}>
+                <span className={ui.label}>Method</span>
+                <select className={ui.select} name="method" defaultValue="manual">
+                  <option value="manual">Manual</option>
+                  <option value="card">Card</option>
+                  <option value="bank">Bank transfer</option>
+                  <option value="cash">Cash</option>
+                  <option value="other">Other</option>
+                </select>
+              </label>
+              <label className={ui.field}>
+                <span className={ui.label}>Reference</span>
+                <input className={ui.input} name="reference" placeholder="Transaction ID, cheque no..." />
+              </label>
+              <div>
+                <button type="submit" className={ui.btnPrimary}>
+                  Record payment
+                </button>
               </div>
-              <button type="submit" className={styles.button}>
-                Record payment
-              </button>
             </form>
           </section>
         </div>

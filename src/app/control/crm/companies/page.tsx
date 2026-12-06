@@ -2,9 +2,9 @@ import Link from "next/link";
 import { getWorkspaceContext } from "@/lib/control/workspace";
 import { createClient } from "@/lib/supabase/server";
 import type { Company } from "@/types/control/crm";
-import CrmHeader, { CrmNotReadyNotice } from "../crm-header";
+import { CrmNotReadyNotice } from "../crm-header";
 import { createCompany } from "./actions";
-import styles from "../crm.module.css";
+import styles from "../../ui/ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
 export const instant = false;
@@ -45,41 +45,75 @@ export default async function CompaniesPage({
     }
   }
 
+  const linkedContacts = Array.from(contactCounts.values()).reduce(
+    (sum, count) => sum + count,
+    0
+  );
+
   return (
-    <main className={styles.shell}>
-      <CrmHeader
-        kicker="Tram Control / CRM"
-        title="Companies"
-        subtitle={`${companies.length} compan${companies.length === 1 ? "y" : "ies"} in ${context.workspace.name}`}
-      />
+    <main className={styles.page}>
+      <div className={styles.header}>
+        <div>
+          <p className={styles.kicker}>Tram Control / CRM</p>
+          <h1 className={styles.title}>
+            Companies, <em>organised.</em>
+          </h1>
+          <p className={styles.subtitle}>
+            {companies.length} compan{companies.length === 1 ? "y" : "ies"} in{" "}
+            {context.workspace.name} — the businesses behind your contacts and
+            deals.
+          </p>
+        </div>
+      </div>
 
       {error && <CrmNotReadyNotice />}
       {params.error && (
-        <div className={styles.notice}>
-          Something went wrong saving that company. Please check the fields and try again.
+        <div className={styles.error}>
+          Something went wrong saving that company. Please check the fields and
+          try again.
         </div>
       )}
+
+      <div className={styles.stats}>
+        <div className={styles.stat}>
+          <p className={styles.statLabel}>Companies in view</p>
+          <p className={styles.statValue}>{companies.length}</p>
+          <p className={styles.statHint}>in {context.workspace.name}</p>
+        </div>
+        <div className={styles.stat}>
+          <p className={styles.statLabel}>Linked contacts</p>
+          <p className={styles.statValue}>{linkedContacts}</p>
+          <p className={styles.statHint}>people tied to a company</p>
+        </div>
+      </div>
 
       <section className={styles.panel}>
         <form method="get" className={styles.toolbar}>
           <input
-            className={styles.input}
+            className={`${styles.input} ${styles.grow}`}
             name="q"
             placeholder="Search companies..."
             defaultValue={params.q ?? ""}
-            style={{ flex: "1 1 240px" }}
           />
-          <button type="submit" className={styles.buttonSecondary}>
+          <button
+            type="submit"
+            className={`${styles.btnGhost} ${styles.btnSmall}`}
+          >
             Search
           </button>
         </form>
 
+        <div style={{ height: 18 }} />
+
         {companies.length === 0 && !error ? (
           <div className={styles.empty}>
-            No companies yet. Add the first business below, then link contacts to it.
+            <p className={styles.emptyTitle}>No companies yet</p>
+            <p className={styles.emptyText}>
+              Add the first business below, then link contacts to it.
+            </p>
           </div>
         ) : (
-          <div style={{ overflowX: "auto" }}>
+          <div className={styles.tableWrap}>
             <table className={styles.table}>
               <thead>
                 <tr>
@@ -95,13 +129,23 @@ export default async function CompaniesPage({
                 {companies.map((company) => (
                   <tr key={company.id}>
                     <td>
-                      <Link href={`/control/crm/companies/${company.id}`}>{company.name}</Link>
+                      <Link href={`/control/crm/companies/${company.id}`}>
+                        {company.name}
+                      </Link>
                     </td>
-                    <td>{company.industry ?? "—"}</td>
-                    <td>{contactCounts.get(company.id) ?? 0}</td>
-                    <td>{company.email ?? "—"}</td>
-                    <td>{company.phone ?? "—"}</td>
-                    <td>{company.website ?? "—"}</td>
+                    <td className={styles.cellMuted}>
+                      {company.industry ?? "—"}
+                    </td>
+                    <td>
+                      <span className={styles.cellStrong}>
+                        {contactCounts.get(company.id) ?? 0}
+                      </span>
+                    </td>
+                    <td className={styles.cellMuted}>{company.email ?? "—"}</td>
+                    <td className={styles.cellMuted}>{company.phone ?? "—"}</td>
+                    <td className={styles.cellMuted}>
+                      {company.website ?? "—"}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -111,41 +155,54 @@ export default async function CompaniesPage({
       </section>
 
       <section className={styles.panel}>
-        <h2 style={{ marginTop: 0 }}>Add a company</h2>
-        <form action={createCompany}>
-          <div className={styles.formGrid}>
+        <h2 className={styles.panelTitle}>Add a company</h2>
+        <p className={styles.panelHint}>
+          Create the business first, then link contacts and deals to it.
+        </p>
+        <form action={createCompany} className={styles.form}>
+          <div className={styles.formRow}>
             <label className={styles.field}>
-              Company name *
+              <span className={styles.label}>Company name *</span>
               <input className={styles.input} name="name" required />
             </label>
             <label className={styles.field}>
-              Industry
+              <span className={styles.label}>Industry</span>
               <input className={styles.input} name="industry" />
             </label>
+          </div>
+          <div className={styles.formRow}>
             <label className={styles.field}>
-              Website
-              <input className={styles.input} name="website" placeholder="https://..." />
+              <span className={styles.label}>Website</span>
+              <input
+                className={styles.input}
+                name="website"
+                placeholder="https://..."
+              />
             </label>
             <label className={styles.field}>
-              Email
+              <span className={styles.label}>Email</span>
               <input className={styles.input} name="email" type="email" />
             </label>
+          </div>
+          <div className={styles.formRow}>
             <label className={styles.field}>
-              Phone
+              <span className={styles.label}>Phone</span>
               <input className={styles.input} name="phone" />
             </label>
             <label className={styles.field}>
-              Address
+              <span className={styles.label}>Address</span>
               <input className={styles.input} name="address" />
             </label>
           </div>
-          <label className={styles.field} style={{ marginBottom: 12 }}>
-            Notes
+          <label className={styles.field}>
+            <span className={styles.label}>Notes</span>
             <textarea className={styles.textarea} name="notes" />
           </label>
-          <button type="submit" className={styles.button}>
-            Add company
-          </button>
+          <div>
+            <button type="submit" className={styles.btnPrimary}>
+              Add company
+            </button>
+          </div>
         </form>
       </section>
     </main>

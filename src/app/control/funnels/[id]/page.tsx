@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { getWorkspaceContext } from "@/lib/control/workspace";
 import { createClient } from "@/lib/supabase/server";
 import type { Funnel, FunnelStep } from "@/types/control/pages";
-import CrmHeader from "../../crm/crm-header";
 import {
   addStep,
   deleteFunnel,
@@ -14,7 +13,7 @@ import {
   updateStepSections,
 } from "../actions";
 import SectionEditor, { type FormOption } from "../../pages/section-editor";
-import styles from "../../crm/crm.module.css";
+import ui from "../../ui/ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
 export const instant = false;
@@ -66,22 +65,31 @@ export default async function FunnelEditorPage({
   const forms = (formsData ?? []) as FormOption[];
 
   return (
-    <main className={styles.shell}>
-      <CrmHeader
-        kicker="Tram Control / Websites"
-        title={funnel.name}
-        subtitle={`Funnel in ${context.workspace.name} · ${steps.length} step${steps.length === 1 ? "" : "s"}`}
-      />
+    <main className={ui.page}>
+      <header className={ui.header}>
+        <div>
+          <p className={ui.kicker}>Tram Control / Websites</p>
+          <h1 className={ui.title}>{funnel.name}</h1>
+          <p className={ui.subtitle}>
+            {`Funnel in ${context.workspace.name} · ${steps.length} step${steps.length === 1 ? "" : "s"}`}
+          </p>
+        </div>
+        <div className={ui.headerActions}>
+          <Link href="/control/funnels" className={ui.btnGhost}>
+            ← All funnels
+          </Link>
+        </div>
+      </header>
 
       {query.error && (
-        <div className={styles.notice}>
+        <div className={ui.error}>
           {ERROR_MESSAGES[query.error] ??
             "Something went wrong saving that funnel. Please check the fields and try again."}
         </div>
       )}
       {query.saved && (
         <div
-          className={styles.notice}
+          className={ui.notice}
           style={{
             borderColor: "rgba(74, 222, 128, 0.35)",
             background: "rgba(74, 222, 128, 0.08)",
@@ -92,68 +100,58 @@ export default async function FunnelEditorPage({
         </div>
       )}
 
-      <section className={styles.panel}>
-        <div className={styles.toolbar}>
-          <span className={styles.badge}>
-            {funnel.is_published ? "Published" : "Draft"}
-          </span>
+      <section className={ui.panel}>
+        <div className={ui.toolbar} style={{ marginBottom: 18 }}>
           {funnel.is_published ? (
-            <>
-              <span className={styles.muted}>Public link:</span>
-              <input
-                className={styles.input}
-                readOnly
-                value={`/go/${funnel.slug}`}
-                style={{ width: 220 }}
-                aria-label="Public funnel link"
-              />
-            </>
+            <span className={`${ui.badge} ${ui.badgeGreen}`}>Published</span>
           ) : (
-            <span className={styles.muted}>
+            <span className={ui.badge}>Draft</span>
+          )}
+          {funnel.is_published ? (
+            <span className={ui.linkRow}>
+              <span className={ui.cellMuted}>Public link:</span>
+              <span className={ui.mono}>/go/{funnel.slug}</span>
+            </span>
+          ) : (
+            <span className={ui.cellMuted}>
               Publish the funnel to make the public link work.
             </span>
           )}
-          <Link href="/control/funnels" className={styles.muted} style={{ marginLeft: "auto" }}>
-            ← All funnels
-          </Link>
         </div>
 
-        <form action={updateFunnel}>
+        <form action={updateFunnel} className={ui.form}>
           <input type="hidden" name="id" value={funnel.id} />
-          <div className={styles.formGrid}>
-            <label className={styles.field}>
-              Funnel name *
+          <div className={ui.formRow}>
+            <label className={ui.field}>
+              <span className={ui.label}>Funnel name *</span>
               <input
-                className={styles.input}
+                className={ui.input}
                 name="name"
                 defaultValue={funnel.name}
                 required
               />
             </label>
-            <label className={styles.field}>
-              Slug *
+            <label className={ui.field}>
+              <span className={ui.label}>Slug *</span>
               <input
-                className={styles.input}
+                className={ui.input}
                 name="slug"
                 defaultValue={funnel.slug}
                 required
               />
             </label>
-            <label className={styles.field}>
-              Primary colour
+            <label className={ui.field}>
+              <span className={ui.label}>Primary colour</span>
               <input
-                className={styles.input}
+                className={ui.input}
                 name="primary_color"
                 defaultValue={funnel.theme?.primary_color ?? ""}
                 placeholder="#8b5cf6"
               />
             </label>
           </div>
-          <div className={styles.toolbar}>
-            <label
-              className={styles.muted}
-              style={{ display: "flex", gap: 6, alignItems: "center" }}
-            >
+          <div className={ui.toolbar}>
+            <label className={ui.checkbox}>
               <input
                 type="checkbox"
                 name="is_published"
@@ -161,7 +159,8 @@ export default async function FunnelEditorPage({
               />
               Funnel is published
             </label>
-            <button type="submit" className={styles.button}>
+            <span className={ui.grow} />
+            <button type="submit" className={ui.btnPrimary}>
               Save funnel
             </button>
           </div>
@@ -169,72 +168,76 @@ export default async function FunnelEditorPage({
       </section>
 
       {steps.map((step, index) => (
-        <section key={step.id} className={styles.panel}>
-          <div className={styles.toolbar}>
-            <h2 style={{ margin: 0 }}>
+        <section key={step.id} className={ui.panel}>
+          <div className={ui.toolbar} style={{ marginBottom: 16 }}>
+            <h2 className={ui.panelTitle} style={{ margin: 0 }}>
               Step {index + 1}: {step.name}
             </h2>
-            <span style={{ marginLeft: "auto", display: "flex", gap: 6 }}>
-              <form action={moveStep}>
-                <input type="hidden" name="step_id" value={step.id} />
-                <input type="hidden" name="funnel_id" value={funnel.id} />
-                <input type="hidden" name="direction" value="up" />
-                <button
-                  type="submit"
-                  className={styles.buttonSecondary}
-                  disabled={index === 0}
-                >
-                  ↑ Move up
-                </button>
-              </form>
-              <form action={moveStep}>
-                <input type="hidden" name="step_id" value={step.id} />
-                <input type="hidden" name="funnel_id" value={funnel.id} />
-                <input type="hidden" name="direction" value="down" />
-                <button
-                  type="submit"
-                  className={styles.buttonSecondary}
-                  disabled={index === steps.length - 1}
-                >
-                  ↓ Move down
-                </button>
-              </form>
-              <form action={deleteStep}>
-                <input type="hidden" name="step_id" value={step.id} />
-                <input type="hidden" name="funnel_id" value={funnel.id} />
-                <button type="submit" className={styles.buttonSecondary}>
-                  Delete step
-                </button>
-              </form>
-            </span>
+            <span className={ui.grow} />
+            <form action={moveStep}>
+              <input type="hidden" name="step_id" value={step.id} />
+              <input type="hidden" name="funnel_id" value={funnel.id} />
+              <input type="hidden" name="direction" value="up" />
+              <button
+                type="submit"
+                className={`${ui.btnGhost} ${ui.btnSmall}`}
+                disabled={index === 0}
+              >
+                ↑ Move up
+              </button>
+            </form>
+            <form action={moveStep}>
+              <input type="hidden" name="step_id" value={step.id} />
+              <input type="hidden" name="funnel_id" value={funnel.id} />
+              <input type="hidden" name="direction" value="down" />
+              <button
+                type="submit"
+                className={`${ui.btnGhost} ${ui.btnSmall}`}
+                disabled={index === steps.length - 1}
+              >
+                ↓ Move down
+              </button>
+            </form>
+            <form action={deleteStep}>
+              <input type="hidden" name="step_id" value={step.id} />
+              <input type="hidden" name="funnel_id" value={funnel.id} />
+              <button
+                type="submit"
+                className={`${ui.btnDanger} ${ui.btnSmall}`}
+              >
+                Delete step
+              </button>
+            </form>
           </div>
 
-          <form action={renameStep} style={{ marginBottom: 14 }}>
+          <form action={renameStep} style={{ marginBottom: 16 }}>
             <input type="hidden" name="step_id" value={step.id} />
             <input type="hidden" name="funnel_id" value={funnel.id} />
-            <div className={styles.toolbar}>
+            <div className={ui.toolbar}>
               <input
-                className={styles.input}
+                className={`${ui.input} ${ui.grow}`}
                 name="name"
                 defaultValue={step.name}
                 aria-label="Step name"
-                style={{ flex: "1 1 200px" }}
               />
-              <button type="submit" className={styles.buttonSecondary}>
+              <button
+                type="submit"
+                className={`${ui.btnGhost} ${ui.btnSmall}`}
+              >
                 Rename step
               </button>
             </div>
           </form>
 
-          <form action={updateStepSections}>
+          <form action={updateStepSections} className={ui.form}>
             <input type="hidden" name="step_id" value={step.id} />
             <input type="hidden" name="funnel_id" value={funnel.id} />
             <SectionEditor
               initialSections={Array.isArray(step.sections) ? step.sections : []}
               forms={forms}
             />
-            <div style={{ marginTop: 14 }}>
-              <button type="submit" className={styles.button}>
+            <div>
+              <button type="submit" className={ui.btnPrimary}>
                 Save step content
               </button>
             </div>
@@ -242,33 +245,35 @@ export default async function FunnelEditorPage({
         </section>
       ))}
 
-      <section className={styles.panel}>
-        <h2 style={{ marginTop: 0 }}>Add a step</h2>
+      <section className={ui.panel}>
+        <h2 className={ui.panelTitle}>Add a step</h2>
+        <p className={ui.panelHint}>
+          New steps are appended to the end of the funnel.
+        </p>
         <form action={addStep}>
           <input type="hidden" name="funnel_id" value={funnel.id} />
-          <div className={styles.toolbar}>
+          <div className={ui.toolbar}>
             <input
-              className={styles.input}
+              className={`${ui.input} ${ui.grow}`}
               name="name"
               placeholder="Step name, e.g. Checkout or Upsell"
               required
-              style={{ flex: "1 1 220px" }}
             />
-            <button type="submit" className={styles.button}>
+            <button type="submit" className={ui.btnPrimary}>
               Add step
             </button>
           </div>
         </form>
       </section>
 
-      <section className={styles.panel}>
-        <h2 style={{ marginTop: 0 }}>Danger zone</h2>
-        <p className={styles.muted}>
+      <section className={ui.panel}>
+        <h2 className={ui.panelTitle}>Danger zone</h2>
+        <p className={ui.panelHint}>
           Deleting this funnel also deletes all of its steps and view history.
         </p>
         <form action={deleteFunnel}>
           <input type="hidden" name="id" value={funnel.id} />
-          <button type="submit" className={styles.buttonSecondary}>
+          <button type="submit" className={ui.btnDanger}>
             Delete funnel
           </button>
         </form>

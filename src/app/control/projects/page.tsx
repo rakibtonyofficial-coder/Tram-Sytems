@@ -2,14 +2,26 @@ import Link from "next/link";
 import { getWorkspaceContext } from "@/lib/control/workspace";
 import { createClient } from "@/lib/supabase/server";
 import { PROJECT_STATUSES, type Project } from "@/types/control/projects";
-import CrmHeader, { CrmNotReadyNotice } from "../crm/crm-header";
 import { createProject } from "./actions";
-import styles from "../crm/crm.module.css";
+import styles from "../ui/ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
 export const instant = false;
 
 type ProjectRow = Project & { companies: { name: string } | null };
+
+function projectStatusBadge(status: Project["status"]): string {
+  switch (status) {
+    case "active":
+      return `${styles.badge} ${styles.badgeGreen}`;
+    case "planning":
+      return `${styles.badge} ${styles.badgePurple}`;
+    case "on_hold":
+      return `${styles.badge} ${styles.badgeAmber}`;
+    default:
+      return styles.badge;
+  }
+}
 
 export default async function ProjectsPage({
   searchParams,
@@ -56,23 +68,46 @@ export default async function ProjectsPage({
     .order("name");
 
   return (
-    <main className={styles.shell}>
-      <CrmHeader
-        kicker="Tram Control / Delivery"
-        title="Projects"
-        subtitle={`${projects.length} project${projects.length === 1 ? "" : "s"} in ${context.workspace.name}`}
-      />
+    <div className={styles.page}>
+      <header className={styles.header}>
+        <div>
+          <p className={styles.kicker}>Tram Control / Delivery</p>
+          <h1 className={styles.title}>
+            Projects, <em>delivered.</em>
+          </h1>
+          <p className={styles.subtitle}>
+            {projects.length} project{projects.length === 1 ? "" : "s"} in{" "}
+            {context.workspace.name}
+          </p>
+        </div>
+        <div className={styles.headerActions}>
+          <Link href="/control/tasks" className={styles.btnGhost}>
+            Open My Work →
+          </Link>
+        </div>
+      </header>
 
-      {error && <CrmNotReadyNotice />}
-      {params.error && (
+      {error && (
         <div className={styles.notice}>
-          Something went wrong saving that project. Please check the fields and try again.
+          The CRM tables are not live on Supabase yet. Run the CRM foundation
+          migration (supabase/migrations) in the Supabase SQL Editor, then
+          reload this page.
+        </div>
+      )}
+      {params.error && (
+        <div className={styles.error}>
+          Something went wrong saving that project. Please check the fields and
+          try again.
         </div>
       )}
 
       <section className={styles.panel}>
         <form method="get" className={styles.toolbar}>
-          <select className={styles.select} name="status" defaultValue={params.status ?? ""}>
+          <select
+            className={styles.select}
+            name="status"
+            defaultValue={params.status ?? ""}
+          >
             <option value="">All statuses</option>
             {PROJECT_STATUSES.map((status) => (
               <option key={status} value={status}>
@@ -80,59 +115,85 @@ export default async function ProjectsPage({
               </option>
             ))}
           </select>
-          <button type="submit" className={styles.buttonSecondary}>
+          <button
+            type="submit"
+            className={`${styles.btnGhost} ${styles.btnSmall}`}
+          >
             Filter
           </button>
-          <Link href="/control/tasks" className={styles.muted} style={{ marginLeft: "auto" }}>
-            Open My Work →
-          </Link>
         </form>
-
-        {projects.length === 0 && !error ? (
-          <div className={styles.empty}>
-            No projects yet. Create the first one below — client work, internal builds and growth sprints all live here.
-          </div>
-        ) : (
-          <div className={styles.grid}>
-            {projects.map((project) => {
-              const p = progress.get(project.id) ?? { total: 0, done: 0 };
-              const pct = p.total > 0 ? Math.round((p.done / p.total) * 100) : 0;
-              return (
-                <article key={project.id} className={styles.panel} style={{ marginBottom: 0 }}>
-                  <span className={styles.badge}>{project.status}</span>
-                  <h3 style={{ margin: "10px 0 4px" }}>
-                    <Link href={`/control/projects/${project.id}`} style={{ color: "#fff", textDecoration: "none" }}>
-                      {project.name}
-                    </Link>
-                  </h3>
-                  <p className={styles.muted} style={{ margin: "0 0 10px" }}>
-                    {project.companies?.name ?? "No client linked"}
-                    {project.due_date ? ` · due ${project.due_date}` : ""}
-                  </p>
-                  <div style={{ background: "rgba(255,255,255,0.07)", borderRadius: 999, height: 8, overflow: "hidden" }}>
-                    <div style={{ width: `${pct}%`, height: "100%", background: "linear-gradient(90deg,#8b5cf6,#b68aff)" }} />
-                  </div>
-                  <p className={styles.muted} style={{ margin: "8px 0 0" }}>
-                    {p.done} of {p.total} tasks done · {pct}%
-                  </p>
-                </article>
-              );
-            })}
-          </div>
-        )}
       </section>
 
+      {projects.length === 0 && !error ? (
+        <div className={styles.empty}>
+          <p className={styles.emptyTitle}>No projects yet</p>
+          <p className={styles.emptyText}>
+            Create the first one below — client work, internal builds and
+            growth sprints all live here.
+          </p>
+        </div>
+      ) : (
+        <div className={styles.grid3}>
+          {projects.map((project) => {
+            const p = progress.get(project.id) ?? { total: 0, done: 0 };
+            const pct = p.total > 0 ? Math.round((p.done / p.total) * 100) : 0;
+            return (
+              <article key={project.id} className={styles.panel}>
+                <span className={projectStatusBadge(project.status)}>
+                  {project.status}
+                </span>
+                <h3
+                  className={styles.panelTitle}
+                  style={{ marginTop: 12, fontSize: 17 }}
+                >
+                  <Link
+                    href={`/control/projects/${project.id}`}
+                    style={{ color: "inherit", textDecoration: "none" }}
+                  >
+                    {project.name}
+                  </Link>
+                </h3>
+                <p className={styles.cardMeta}>
+                  {project.companies?.name ?? "No client linked"}
+                  {project.due_date ? ` · due ${project.due_date}` : ""}
+                </p>
+                <div
+                  className={styles.progressTrack}
+                  style={{ marginTop: 14 }}
+                >
+                  <div
+                    className={styles.progressFill}
+                    style={{ width: `${pct}%` }}
+                  />
+                </div>
+                <p className={styles.cardMeta} style={{ marginTop: 8 }}>
+                  {p.done} of {p.total} tasks done · {pct}%
+                </p>
+              </article>
+            );
+          })}
+        </div>
+      )}
+
       <section className={styles.panel}>
-        <h2 style={{ marginTop: 0 }}>Create a project</h2>
-        <form action={createProject}>
-          <div className={styles.formGrid}>
+        <h2 className={styles.panelTitle}>Create a project</h2>
+        <p className={styles.panelHint}>
+          Set up the engagement, link the client company and start adding
+          tasks.
+        </p>
+        <form action={createProject} className={styles.form}>
+          <div className={styles.formRow}>
             <label className={styles.field}>
-              Project name *
+              <span className={styles.label}>Project name *</span>
               <input className={styles.input} name="name" required />
             </label>
             <label className={styles.field}>
-              Client company
-              <select className={styles.select} name="company_id" defaultValue="">
+              <span className={styles.label}>Client company</span>
+              <select
+                className={styles.select}
+                name="company_id"
+                defaultValue=""
+              >
                 <option value="">No company</option>
                 {(companies ?? []).map((company) => (
                   <option key={company.id} value={company.id}>
@@ -141,9 +202,15 @@ export default async function ProjectsPage({
                 ))}
               </select>
             </label>
+          </div>
+          <div className={styles.formRow}>
             <label className={styles.field}>
-              Status
-              <select className={styles.select} name="status" defaultValue="planning">
+              <span className={styles.label}>Status</span>
+              <select
+                className={styles.select}
+                name="status"
+                defaultValue="planning"
+              >
                 {PROJECT_STATUSES.map((status) => (
                   <option key={status} value={status}>
                     {status}
@@ -152,23 +219,27 @@ export default async function ProjectsPage({
               </select>
             </label>
             <label className={styles.field}>
-              Start date
+              <span className={styles.label}>Start date</span>
               <input className={styles.input} name="start_date" type="date" />
             </label>
+          </div>
+          <div className={styles.formRow}>
             <label className={styles.field}>
-              Due date
+              <span className={styles.label}>Due date</span>
               <input className={styles.input} name="due_date" type="date" />
             </label>
           </div>
-          <label className={styles.field} style={{ marginBottom: 12 }}>
-            Description
+          <label className={styles.field}>
+            <span className={styles.label}>Description</span>
             <textarea className={styles.textarea} name="description" />
           </label>
-          <button type="submit" className={styles.button}>
-            Create project
-          </button>
+          <div>
+            <button type="submit" className={styles.btnPrimary}>
+              Create project
+            </button>
+          </div>
         </form>
       </section>
-    </main>
+    </div>
   );
 }

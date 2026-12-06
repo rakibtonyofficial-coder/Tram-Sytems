@@ -5,7 +5,7 @@ import PipelineBoard, {
   type PipelineDeal,
   type PipelineStage,
 } from "./pipeline-board";
-import styles from "./pipeline.module.css";
+import styles from "../ui/ui.module.css";
 
 // Authenticated route: it reads the session and workspace data on every
 // request, so it cannot be prerendered. Opt out of instant prerendering
@@ -75,11 +75,19 @@ export default async function ControlPipelinePage() {
   if (!pipeline) {
     return (
       <main className={styles.page}>
-        <div className={styles.emptyState}>
-          <h1 className={styles.emptyTitle}>Sales Pipeline</h1>
+        <div className={styles.header}>
+          <div>
+            <p className={styles.kicker}>Tram Control / Sales Pipeline</p>
+            <h1 className={styles.title}>
+              Sales <em>Pipeline</em>
+            </h1>
+          </div>
+        </div>
+        <div className={styles.empty}>
+          <p className={styles.emptyTitle}>Your pipeline is not set up yet</p>
           <p className={styles.emptyText}>
-            Your pipeline is not set up yet. Once a pipeline is created for
-            this workspace, your deals will appear here as a board.
+            Once a pipeline is created for this workspace, your deals will
+            appear here as a board.
           </p>
         </div>
       </main>

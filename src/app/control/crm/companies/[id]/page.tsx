@@ -3,12 +3,38 @@ import { notFound } from "next/navigation";
 import { getWorkspaceContext } from "@/lib/control/workspace";
 import { createClient } from "@/lib/supabase/server";
 import { contactName, type Company, type Contact, type Deal } from "@/types/control/crm";
-import CrmHeader from "../../crm-header";
 import { updateCompany } from "../actions";
-import styles from "../../crm.module.css";
+import styles from "../../../ui/ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
 export const instant = false;
+
+function stageBadgeClass(stage: string): string {
+  switch (stage) {
+    case "customer":
+      return `${styles.badge} ${styles.badgeGreen}`;
+    case "prospect":
+      return `${styles.badge} ${styles.badgeAmber}`;
+    case "lead":
+    case "partner":
+      return `${styles.badge} ${styles.badgePurple}`;
+    default:
+      return styles.badge;
+  }
+}
+
+function dealStatusBadgeClass(status: string): string {
+  switch (status) {
+    case "won":
+      return `${styles.badge} ${styles.badgeGreen}`;
+    case "lost":
+      return `${styles.badge} ${styles.badgeRed}`;
+    case "open":
+      return `${styles.badge} ${styles.badgePurple}`;
+    default:
+      return styles.badge;
+  }
+}
 
 export default async function CompanyProfilePage({
   params,
@@ -48,83 +74,158 @@ export default async function CompanyProfilePage({
   const deals = (dealsData ?? []) as Deal[];
 
   return (
-    <main className={styles.shell}>
-      <CrmHeader
-        kicker="Tram Control / CRM / Company"
-        title={company.name}
-        subtitle={company.industry ?? "Company profile"}
-      />
+    <main className={styles.page}>
+      <div className={styles.header}>
+        <div>
+          <p className={styles.kicker}>Tram Control / CRM / Company</p>
+          <h1 className={styles.title}>{company.name}</h1>
+          <p className={styles.subtitle}>
+            {company.industry ?? "Company profile"}
+          </p>
+        </div>
+        <div className={styles.headerActions}>
+          <span className={`${styles.badge} ${styles.badgePurple}`}>
+            {contacts.length} contact{contacts.length === 1 ? "" : "s"}
+          </span>
+          <span className={styles.badge}>
+            {deals.length} deal{deals.length === 1 ? "" : "s"}
+          </span>
+        </div>
+      </div>
 
-      <div className={styles.twoCol}>
+      <div className={styles.grid2}>
         <section className={styles.panel}>
-          <h2 style={{ marginTop: 0 }}>Details</h2>
-          <form action={updateCompany}>
+          <h2 className={styles.panelTitle}>Details</h2>
+          <p className={styles.panelHint}>
+            Profile information for this company.
+          </p>
+          <form action={updateCompany} className={styles.form}>
             <input type="hidden" name="id" value={company.id} />
-            <div className={styles.formGrid}>
+            <div className={styles.formRow}>
               <label className={styles.field}>
-                Company name *
-                <input className={styles.input} name="name" defaultValue={company.name} required />
+                <span className={styles.label}>Company name *</span>
+                <input
+                  className={styles.input}
+                  name="name"
+                  defaultValue={company.name}
+                  required
+                />
               </label>
               <label className={styles.field}>
-                Industry
-                <input className={styles.input} name="industry" defaultValue={company.industry ?? ""} />
-              </label>
-              <label className={styles.field}>
-                Website
-                <input className={styles.input} name="website" defaultValue={company.website ?? ""} />
-              </label>
-              <label className={styles.field}>
-                Email
-                <input className={styles.input} name="email" type="email" defaultValue={company.email ?? ""} />
-              </label>
-              <label className={styles.field}>
-                Phone
-                <input className={styles.input} name="phone" defaultValue={company.phone ?? ""} />
-              </label>
-              <label className={styles.field}>
-                Address
-                <input className={styles.input} name="address" defaultValue={company.address ?? ""} />
+                <span className={styles.label}>Industry</span>
+                <input
+                  className={styles.input}
+                  name="industry"
+                  defaultValue={company.industry ?? ""}
+                />
               </label>
             </div>
-            <label className={styles.field} style={{ marginBottom: 12 }}>
-              Notes
-              <textarea className={styles.textarea} name="notes" defaultValue={company.notes ?? ""} />
+            <div className={styles.formRow}>
+              <label className={styles.field}>
+                <span className={styles.label}>Website</span>
+                <input
+                  className={styles.input}
+                  name="website"
+                  defaultValue={company.website ?? ""}
+                />
+              </label>
+              <label className={styles.field}>
+                <span className={styles.label}>Email</span>
+                <input
+                  className={styles.input}
+                  name="email"
+                  type="email"
+                  defaultValue={company.email ?? ""}
+                />
+              </label>
+            </div>
+            <div className={styles.formRow}>
+              <label className={styles.field}>
+                <span className={styles.label}>Phone</span>
+                <input
+                  className={styles.input}
+                  name="phone"
+                  defaultValue={company.phone ?? ""}
+                />
+              </label>
+              <label className={styles.field}>
+                <span className={styles.label}>Address</span>
+                <input
+                  className={styles.input}
+                  name="address"
+                  defaultValue={company.address ?? ""}
+                />
+              </label>
+            </div>
+            <label className={styles.field}>
+              <span className={styles.label}>Notes</span>
+              <textarea
+                className={styles.textarea}
+                name="notes"
+                defaultValue={company.notes ?? ""}
+              />
             </label>
-            <button type="submit" className={styles.button}>
-              Save changes
-            </button>
+            <div>
+              <button type="submit" className={styles.btnPrimary}>
+                Save changes
+              </button>
+            </div>
           </form>
         </section>
 
         <section className={styles.panel}>
-          <h2 style={{ marginTop: 0 }}>Contacts at this company</h2>
+          <h2 className={styles.panelTitle}>Contacts at this company</h2>
+          <p className={styles.panelHint}>
+            People linked to {company.name}.
+          </p>
           {contacts.length === 0 ? (
-            <p className={styles.muted}>No contacts linked yet. Add a contact and choose this company.</p>
+            <p className={styles.cellMuted}>
+              No contacts linked yet. Add a contact and choose this company.
+            </p>
           ) : (
             contacts.map((contact) => (
-              <p key={contact.id} style={{ margin: "8px 0" }}>
-                <Link href={`/control/crm/contacts/${contact.id}`} style={{ color: "#fff", fontWeight: 600 }}>
-                  {contactName(contact)}
-                </Link>{" "}
-                <span className={styles.badge}>{contact.lifecycle_stage}</span>
-                {contact.job_title && <span className={styles.muted}> · {contact.job_title}</span>}
-              </p>
+              <div key={contact.id} className={styles.listRow}>
+                <span>
+                  <Link href={`/control/crm/contacts/${contact.id}`} style={{ color: "var(--tc-purple-light)", fontWeight: 600 }}>
+                    {contactName(contact)}
+                  </Link>
+                  {contact.job_title && (
+                    <span className={styles.cellMuted}>
+                      {" "}
+                      · {contact.job_title}
+                    </span>
+                  )}
+                </span>
+                <span className={stageBadgeClass(contact.lifecycle_stage)}>
+                  {contact.lifecycle_stage}
+                </span>
+              </div>
             ))
           )}
 
-          <h3 style={{ marginBottom: 8 }}>Deals</h3>
+          <hr className={styles.divider} />
+
+          <h3 className={styles.panelTitle}>Deals</h3>
+          <p className={styles.panelHint}>
+            Pipeline deals linked to this company.
+          </p>
           {deals.length === 0 ? (
-            <p className={styles.muted}>No deals for this company yet.</p>
+            <p className={styles.cellMuted}>
+              No deals for this company yet.
+            </p>
           ) : (
             deals.map((deal) => (
-              <p key={deal.id} style={{ margin: "6px 0" }}>
-                <Link href="/control/pipeline" style={{ color: "#fff", fontWeight: 600 }}>
-                  {deal.title}
-                </Link>{" "}
-                <span className={styles.muted}>
-                  {deal.currency} {Number(deal.value).toLocaleString()} · {deal.status}
+              <div key={deal.id} className={styles.listRow}>
+                <Link href="/control/pipeline" style={{ color: "var(--tc-purple-light)", fontWeight: 600 }}>{deal.title}</Link>
+                <span className={styles.linkRow}>
+                  <span className={styles.cellMuted}>
+                    {deal.currency} {Number(deal.value).toLocaleString()}
+                  </span>
+                  <span className={dealStatusBadgeClass(deal.status)}>
+                    {deal.status}
+                  </span>
                 </span>
-              </p>
+              </div>
             ))
           )}
         </section>

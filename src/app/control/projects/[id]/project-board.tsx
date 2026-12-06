@@ -4,7 +4,7 @@ import { useState, type DragEvent } from "react";
 import Link from "next/link";
 import { TASK_STATUSES, type TaskPriority, type TaskStatus } from "@/types/control/projects";
 import { moveTask } from "./actions";
-import styles from "./project-board.module.css";
+import styles from "../../ui/ui.module.css";
 
 export type BoardTask = {
   id: string;
@@ -22,10 +22,10 @@ export type ProjectBoardProps = {
 };
 
 const PRIORITY_CLASS: Record<TaskPriority, string> = {
-  low: styles.priorityLow,
-  medium: styles.priorityMedium,
-  high: styles.priorityHigh,
-  urgent: styles.priorityUrgent,
+  low: styles.badge,
+  medium: `${styles.badge} ${styles.badgePurple}`,
+  high: `${styles.badge} ${styles.badgeAmber}`,
+  urgent: `${styles.badge} ${styles.badgeRed}`,
 };
 
 function formatDate(date: string): string {
@@ -92,49 +92,75 @@ export default function ProjectBoard({ projectId, tasks }: ProjectBoardProps) {
         return (
           <section
             key={status.value}
-            className={`${styles.column} ${isDragOver ? styles.columnDragOver : ""}`}
+            className={styles.column}
+            style={
+              isDragOver
+                ? {
+                    borderColor: "rgba(168, 121, 255, 0.65)",
+                    background: "rgba(139, 92, 246, 0.08)",
+                  }
+                : undefined
+            }
             onDragOver={(event) => handleDragOver(event, status.value)}
             onDragLeave={() => setDragOverStatus(null)}
             onDrop={(event) => handleDrop(event, status.value)}
           >
-            <header className={styles.columnHeader}>
+            <header className={styles.columnHead}>
               <h3 className={styles.columnTitle}>{status.label}</h3>
-              <span className={styles.countBadge}>{columnTasks.length}</span>
+              <span className={`${styles.badge} ${styles.badgePurple}`}>
+                {columnTasks.length}
+              </span>
             </header>
 
-            <div className={styles.columnBody}>
-              {columnTasks.map((task) => (
-                <Link
-                  key={task.id}
-                  href={`/control/projects/${projectId}/tasks/${task.id}`}
-                  className={styles.card}
-                  draggable
-                  onDragStart={(event) => handleDragStart(event, task.id)}
+            {columnTasks.map((task) => (
+              <Link
+                key={task.id}
+                href={`/control/projects/${projectId}/tasks/${task.id}`}
+                className={styles.card}
+                style={{ textDecoration: "none", cursor: "grab" }}
+                draggable
+                onDragStart={(event) => handleDragStart(event, task.id)}
+              >
+                <p className={styles.cardTitle}>{task.title}</p>
+                <div
+                  className={styles.linkRow}
+                  style={{ flexWrap: "wrap", marginTop: 8 }}
                 >
-                  <p className={styles.cardTitle}>{task.title}</p>
-                  <div className={styles.cardRow}>
-                    <span className={`${styles.badge} ${PRIORITY_CLASS[task.priority]}`}>
-                      {task.priority}
+                  <span className={PRIORITY_CLASS[task.priority]}>
+                    {task.priority}
+                  </span>
+                  {task.subtaskCount > 0 && (
+                    <span className={styles.badge}>
+                      {task.subtaskCount} subtask{task.subtaskCount === 1 ? "" : "s"}
                     </span>
-                    {task.subtaskCount > 0 && (
-                      <span className={styles.badge}>
-                        {task.subtaskCount} subtask{task.subtaskCount === 1 ? "" : "s"}
-                      </span>
-                    )}
-                  </div>
-                  {task.assigneeName && (
-                    <p className={styles.cardMeta}>{task.assigneeName}</p>
                   )}
-                  {task.dueDate && (
-                    <p className={styles.cardMeta}>Due {formatDate(task.dueDate)}</p>
-                  )}
-                </Link>
-              ))}
+                </div>
+                {task.assigneeName && (
+                  <p className={styles.cardMeta} style={{ marginTop: 8 }}>
+                    {task.assigneeName}
+                  </p>
+                )}
+                {task.dueDate && (
+                  <p className={styles.cardMeta} style={{ marginTop: 4 }}>
+                    Due {formatDate(task.dueDate)}
+                  </p>
+                )}
+              </Link>
+            ))}
 
-              {columnTasks.length === 0 && (
-                <p className={styles.emptyColumn}>No tasks here yet.</p>
-              )}
-            </div>
+            {columnTasks.length === 0 && (
+              <p
+                className={styles.cardMeta}
+                style={{
+                  textAlign: "center",
+                  padding: "18px 8px",
+                  border: "1px dashed var(--tc-border)",
+                  borderRadius: 12,
+                }}
+              >
+                No tasks here yet.
+              </p>
+            )}
           </section>
         );
       })}

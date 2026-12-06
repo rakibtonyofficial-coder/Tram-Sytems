@@ -2,9 +2,8 @@ import Link from "next/link";
 import { getWorkspaceContext } from "@/lib/control/workspace";
 import { createClient } from "@/lib/supabase/server";
 import type { Form } from "@/types/control/forms";
-import CrmHeader, { CrmNotReadyNotice } from "../crm/crm-header";
 import { createForm, toggleFormActive } from "./actions";
-import styles from "../crm/crm.module.css";
+import ui from "../ui/ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
 export const instant = false;
@@ -39,27 +38,40 @@ export default async function FormsPage({
   }
 
   return (
-    <main className={styles.shell}>
-      <CrmHeader
-        kicker="Tram Control / Lead Capture"
-        title="Forms"
-        subtitle={`${forms.length} form${forms.length === 1 ? "" : "s"} in ${context.workspace.name}`}
-      />
+    <main className={ui.page}>
+      <header className={ui.header}>
+        <div>
+          <p className={ui.kicker}>Tram Control / Lead Capture</p>
+          <h1 className={ui.title}>Forms</h1>
+          <p className={ui.subtitle}>
+            {forms.length} form{forms.length === 1 ? "" : "s"} in {context.workspace.name}
+          </p>
+        </div>
+      </header>
 
-      {error && <CrmNotReadyNotice />}
+      {error && (
+        <div className={ui.notice}>
+          The CRM tables are not live on Supabase yet. Run the CRM foundation
+          migration (supabase/migrations) in the Supabase SQL Editor, then reload
+          this page.
+        </div>
+      )}
       {params.error && (
-        <div className={styles.notice}>
+        <div className={ui.error}>
           Something went wrong saving that form. Please check the fields and try again.
         </div>
       )}
 
-      <section className={styles.panel}>
-        {forms.length === 0 && !error ? (
-          <div className={styles.empty}>
-            No forms yet. Create the first one below — every form gets a public link that feeds submissions straight into this workspace.
-          </div>
-        ) : (
-          <table className={styles.table}>
+      {forms.length === 0 && !error ? (
+        <div className={ui.empty}>
+          <p className={ui.emptyTitle}>No forms yet</p>
+          <p className={ui.emptyText}>
+            Create the first one below — every form gets a public link that feeds submissions straight into this workspace.
+          </p>
+        </div>
+      ) : (
+        <div className={ui.tableWrap}>
+          <table className={ui.table}>
             <thead>
               <tr>
                 <th>Name</th>
@@ -76,21 +88,21 @@ export default async function FormsPage({
                   <td>
                     <Link href={`/control/forms/${form.id}`}>{form.name}</Link>
                     {form.description ? (
-                      <div className={styles.muted}>{form.description}</div>
+                      <div className={ui.cellMuted}>{form.description}</div>
                     ) : null}
                   </td>
                   <td>
-                    <span className={styles.badge}>
+                    <span className={`${ui.badge} ${form.is_active ? ui.badgeGreen : ""}`}>
                       {form.is_active ? "Active" : "Off"}
                     </span>
                   </td>
                   <td>{counts.get(form.id) ?? 0}</td>
-                  <td className={styles.muted}>
+                  <td className={ui.cellMuted}>
                     {new Date(form.created_at).toLocaleDateString()}
                   </td>
                   <td>
                     <input
-                      className={styles.input}
+                      className={`${ui.input} ${ui.mono}`}
                       readOnly
                       value={`/f/${form.id}`}
                       style={{ width: 190 }}
@@ -105,7 +117,7 @@ export default async function FormsPage({
                         name="is_active"
                         value={form.is_active ? "false" : "true"}
                       />
-                      <button type="submit" className={styles.buttonSecondary}>
+                      <button type="submit" className={`${ui.btnGhost} ${ui.btnSmall}`}>
                         {form.is_active ? "Turn off" : "Turn on"}
                       </button>
                     </form>
@@ -114,28 +126,30 @@ export default async function FormsPage({
               ))}
             </tbody>
           </table>
-        )}
-      </section>
+        </div>
+      )}
 
-      <section className={styles.panel}>
-        <h2 style={{ marginTop: 0 }}>Create a form</h2>
-        <form action={createForm}>
-          <div className={styles.formGrid}>
-            <label className={styles.field}>
-              Form name *
-              <input className={styles.input} name="name" required />
+      <section className={ui.panel}>
+        <h2 className={ui.panelTitle}>Create a form</h2>
+        <p className={ui.panelHint}>
+          You will land on the form editor to add fields and publish the link.
+        </p>
+        <form action={createForm} className={ui.form}>
+          <div className={ui.formRow}>
+            <label className={ui.field}>
+              <span className={ui.label}>Form name *</span>
+              <input className={ui.input} name="name" required />
             </label>
-            <label className={styles.field}>
-              Description
-              <input className={styles.input} name="description" />
+            <label className={ui.field}>
+              <span className={ui.label}>Description</span>
+              <input className={ui.input} name="description" />
             </label>
           </div>
-          <button type="submit" className={styles.button}>
-            Create form
-          </button>
-          <p className={styles.muted} style={{ margin: "10px 0 0" }}>
-            You will land on the form editor to add fields and publish the link.
-          </p>
+          <div>
+            <button type="submit" className={ui.btnPrimary}>
+              Create form
+            </button>
+          </div>
         </form>
       </section>
     </main>

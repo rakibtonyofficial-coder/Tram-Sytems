@@ -3,10 +3,9 @@ import { notFound } from "next/navigation";
 import { getWorkspaceContext } from "@/lib/control/workspace";
 import { createClient } from "@/lib/supabase/server";
 import type { Site, SitePage } from "@/types/control/pages";
-import CrmHeader from "../../crm/crm-header";
 import { deletePage, updatePage } from "../actions";
 import SectionEditor, { type FormOption } from "../section-editor";
-import styles from "../../crm/crm.module.css";
+import ui from "../../ui/ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
 export const instant = false;
@@ -59,22 +58,31 @@ export default async function PageEditorPage({
   const isLive = page.is_published && site?.is_published;
 
   return (
-    <main className={styles.shell}>
-      <CrmHeader
-        kicker="Tram Control / Websites"
-        title={page.title}
-        subtitle={`Page on ${site?.name ?? "unknown site"} · ${context.workspace.name}`}
-      />
+    <main className={ui.page}>
+      <header className={ui.header}>
+        <div>
+          <p className={ui.kicker}>Tram Control / Websites</p>
+          <h1 className={ui.title}>{page.title}</h1>
+          <p className={ui.subtitle}>
+            {`Page on ${site?.name ?? "unknown site"} · ${context.workspace.name}`}
+          </p>
+        </div>
+        <div className={ui.headerActions}>
+          <Link href="/control/pages" className={ui.btnGhost}>
+            ← All pages
+          </Link>
+        </div>
+      </header>
 
       {query.error && (
-        <div className={styles.notice}>
+        <div className={ui.error}>
           {ERROR_MESSAGES[query.error] ??
             "Something went wrong saving that page. Please check the fields and try again."}
         </div>
       )}
       {query.saved && (
         <div
-          className={styles.notice}
+          className={ui.notice}
           style={{
             borderColor: "rgba(74, 222, 128, 0.35)",
             background: "rgba(74, 222, 128, 0.08)",
@@ -85,48 +93,45 @@ export default async function PageEditorPage({
         </div>
       )}
 
-      <section className={styles.panel}>
-        <div className={styles.toolbar}>
-          <span className={styles.badge}>
-            {isLive ? "Live" : page.is_published ? "Published (site is draft)" : "Draft"}
-          </span>
+      <section className={ui.panel}>
+        <div className={ui.toolbar} style={{ marginBottom: 18 }}>
           {isLive ? (
-            <>
-              <span className={styles.muted}>Public link:</span>
-              <input
-                className={styles.input}
-                readOnly
-                value={`/p/${page.slug}`}
-                style={{ width: 220 }}
-                aria-label="Public page link"
-              />
-            </>
+            <span className={`${ui.badge} ${ui.badgeGreen}`}>Live</span>
+          ) : page.is_published ? (
+            <span className={`${ui.badge} ${ui.badgeAmber}`}>
+              Published (site is draft)
+            </span>
           ) : (
-            <span className={styles.muted}>
+            <span className={ui.badge}>Draft</span>
+          )}
+          {isLive ? (
+            <span className={ui.linkRow}>
+              <span className={ui.cellMuted}>Public link:</span>
+              <span className={ui.mono}>/p/{page.slug}</span>
+            </span>
+          ) : (
+            <span className={ui.cellMuted}>
               Publish both this page and its site to make the public link work.
             </span>
           )}
-          <Link href="/control/pages" className={styles.muted} style={{ marginLeft: "auto" }}>
-            ← All pages
-          </Link>
         </div>
 
-        <form action={updatePage}>
+        <form action={updatePage} className={ui.form}>
           <input type="hidden" name="id" value={page.id} />
-          <div className={styles.formGrid}>
-            <label className={styles.field}>
-              Page title *
+          <div className={ui.formRow}>
+            <label className={ui.field}>
+              <span className={ui.label}>Page title *</span>
               <input
-                className={styles.input}
+                className={ui.input}
                 name="title"
                 defaultValue={page.title}
                 required
               />
             </label>
-            <label className={styles.field}>
-              Slug *
+            <label className={ui.field}>
+              <span className={ui.label}>Slug *</span>
               <input
-                className={styles.input}
+                className={ui.input}
                 name="slug"
                 defaultValue={page.slug}
                 required
@@ -134,39 +139,41 @@ export default async function PageEditorPage({
             </label>
           </div>
 
-          <div className={styles.toolbar}>
-            <label
-              className={styles.muted}
-              style={{ display: "flex", gap: 6, alignItems: "center" }}
-            >
-              <input
-                type="checkbox"
-                name="is_published"
-                defaultChecked={page.is_published}
-              />
-              Page is published
-            </label>
-          </div>
+          <label className={ui.checkbox}>
+            <input
+              type="checkbox"
+              name="is_published"
+              defaultChecked={page.is_published}
+            />
+            Page is published
+          </label>
 
-          <h3 style={{ margin: "18px 0 10px" }}>Sections</h3>
+          <hr className={ui.divider} />
+          <div>
+            <h3 className={ui.panelTitle}>Sections</h3>
+            <p className={ui.panelHint}>
+              Stack the blocks that make up this page, in order.
+            </p>
+          </div>
           <SectionEditor initialSections={sections} forms={forms} />
 
-          <div style={{ marginTop: 18 }}>
-            <button type="submit" className={styles.button}>
+          <div>
+            <button type="submit" className={ui.btnPrimary}>
               Save page
             </button>
           </div>
         </form>
       </section>
 
-      <section className={styles.panel}>
-        <h2 style={{ marginTop: 0 }}>Danger zone</h2>
-        <p className={styles.muted}>
-          Deleting this page removes it and its view history. The site and other pages are not affected.
+      <section className={ui.panel}>
+        <h2 className={ui.panelTitle}>Danger zone</h2>
+        <p className={ui.panelHint}>
+          Deleting this page removes it and its view history. The site and other
+          pages are not affected.
         </p>
         <form action={deletePage}>
           <input type="hidden" name="id" value={page.id} />
-          <button type="submit" className={styles.buttonSecondary}>
+          <button type="submit" className={ui.btnDanger}>
             Delete page
           </button>
         </form>

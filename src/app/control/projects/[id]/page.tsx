@@ -9,10 +9,9 @@ import {
   type Project,
   type Task,
 } from "@/types/control/projects";
-import CrmHeader from "../../crm/crm-header";
 import ProjectBoard, { type BoardTask } from "./project-board";
 import { createTask, updateProject } from "./actions";
-import styles from "../../crm/crm.module.css";
+import styles from "../../ui/ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
 export const instant = false;
@@ -20,6 +19,19 @@ export const instant = false;
 type ProjectRow = Project & { companies: { id: string; name: string } | null };
 
 type MemberOption = { id: string; name: string };
+
+function projectStatusBadge(status: Project["status"]): string {
+  switch (status) {
+    case "active":
+      return `${styles.badge} ${styles.badgeGreen}`;
+    case "planning":
+      return `${styles.badge} ${styles.badgePurple}`;
+    case "on_hold":
+      return `${styles.badge} ${styles.badgeAmber}`;
+    default:
+      return styles.badge;
+  }
+}
 
 async function loadMembers(
   supabase: Awaited<ReturnType<typeof createClient>>,
@@ -123,68 +135,78 @@ export default async function ProjectDetailPage({
     tasks.length > 0 ? Math.round((doneCount / tasks.length) * 100) : 0;
 
   return (
-    <main className={styles.shell}>
-      <CrmHeader
-        kicker="Tram Control / Delivery / Project"
-        title={project.name}
-        subtitle={[
-          project.companies ? project.companies.name : "No client linked",
-          project.start_date ? `starts ${project.start_date}` : null,
-          project.due_date ? `due ${project.due_date}` : null,
-        ]
-          .filter(Boolean)
-          .join(" · ")}
-      />
-
-      <p style={{ margin: "0 0 16px" }}>
-        <Link href="/control/projects" className={styles.muted}>
-          ← All projects
-        </Link>
-      </p>
+    <div className={styles.page}>
+      <header className={styles.header}>
+        <div>
+          <p className={styles.kicker}>Tram Control / Delivery / Project</p>
+          <h1 className={styles.title}>{project.name}</h1>
+          <p className={styles.subtitle}>
+            {[
+              project.companies ? project.companies.name : "No client linked",
+              project.start_date ? `starts ${project.start_date}` : null,
+              project.due_date ? `due ${project.due_date}` : null,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
+        </div>
+        <div className={styles.headerActions}>
+          <span className={projectStatusBadge(project.status)}>
+            {project.status}
+          </span>
+          <Link href="/control/projects" className={styles.btnGhost}>
+            ← All projects
+          </Link>
+        </div>
+      </header>
 
       {query.error && (
-        <div className={styles.notice}>
+        <div className={styles.error}>
           Something went wrong saving. Please check the fields and try again.
         </div>
       )}
 
       <section className={styles.panel}>
-        <div className={styles.toolbar} style={{ justifyContent: "space-between" }}>
-          <span className={styles.badge}>{project.status}</span>
-          <span className={styles.muted}>
+        <div
+          className={styles.linkRow}
+          style={{ justifyContent: "space-between" }}
+        >
+          <span className={projectStatusBadge(project.status)}>
+            {project.status}
+          </span>
+          <span className={styles.cardMeta}>
             {doneCount} of {tasks.length} tasks done · {progressPct}%
           </span>
         </div>
-        <div
-          style={{
-            background: "rgba(255,255,255,0.07)",
-            borderRadius: 999,
-            height: 8,
-            overflow: "hidden",
-          }}
-        >
+        <div className={styles.progressTrack} style={{ marginTop: 14 }}>
           <div
-            style={{
-              width: `${progressPct}%`,
-              height: "100%",
-              background: "linear-gradient(90deg,#8b5cf6,#b68aff)",
-            }}
+            className={styles.progressFill}
+            style={{ width: `${progressPct}%` }}
           />
         </div>
         {project.description && (
-          <p style={{ margin: "14px 0 0" }}>{project.description}</p>
+          <p className={styles.subtitle} style={{ maxWidth: "none" }}>
+            {project.description}
+          </p>
         )}
       </section>
 
       <details className={styles.panel}>
-        <summary style={{ cursor: "pointer", fontWeight: 600 }}>
+        <summary
+          className={styles.panelTitle}
+          style={{ cursor: "pointer" }}
+        >
           Edit project details
         </summary>
-        <form action={updateProject} style={{ marginTop: 16 }}>
+        <form
+          action={updateProject}
+          className={styles.form}
+          style={{ marginTop: 16 }}
+        >
           <input type="hidden" name="id" value={project.id} />
-          <div className={styles.formGrid}>
+          <div className={styles.formRow}>
             <label className={styles.field}>
-              Project name *
+              <span className={styles.label}>Project name *</span>
               <input
                 className={styles.input}
                 name="name"
@@ -193,7 +215,7 @@ export default async function ProjectDetailPage({
               />
             </label>
             <label className={styles.field}>
-              Client company
+              <span className={styles.label}>Client company</span>
               <select
                 className={styles.select}
                 name="company_id"
@@ -207,8 +229,10 @@ export default async function ProjectDetailPage({
                 ))}
               </select>
             </label>
+          </div>
+          <div className={styles.formRow}>
             <label className={styles.field}>
-              Status
+              <span className={styles.label}>Status</span>
               <select
                 className={styles.select}
                 name="status"
@@ -222,7 +246,7 @@ export default async function ProjectDetailPage({
               </select>
             </label>
             <label className={styles.field}>
-              Start date
+              <span className={styles.label}>Start date</span>
               <input
                 className={styles.input}
                 name="start_date"
@@ -230,8 +254,10 @@ export default async function ProjectDetailPage({
                 defaultValue={project.start_date ?? ""}
               />
             </label>
+          </div>
+          <div className={styles.formRow}>
             <label className={styles.field}>
-              Due date
+              <span className={styles.label}>Due date</span>
               <input
                 className={styles.input}
                 name="due_date"
@@ -240,35 +266,40 @@ export default async function ProjectDetailPage({
               />
             </label>
           </div>
-          <label className={styles.field} style={{ marginBottom: 12 }}>
-            Description
+          <label className={styles.field}>
+            <span className={styles.label}>Description</span>
             <textarea
               className={styles.textarea}
               name="description"
               defaultValue={project.description ?? ""}
             />
           </label>
-          <button type="submit" className={styles.button}>
-            Save changes
-          </button>
+          <div>
+            <button type="submit" className={styles.btnPrimary}>
+              Save changes
+            </button>
+          </div>
         </form>
       </details>
 
-      <section style={{ marginBottom: 20 }}>
+      <section>
         <ProjectBoard projectId={project.id} tasks={boardTasks} />
       </section>
 
       <section className={styles.panel}>
-        <h2 style={{ marginTop: 0 }}>Add a task</h2>
-        <form action={createTask}>
+        <h2 className={styles.panelTitle}>Add a task</h2>
+        <p className={styles.panelHint}>
+          New tasks land on the board in the status you pick.
+        </p>
+        <form action={createTask} className={styles.form}>
           <input type="hidden" name="project_id" value={project.id} />
-          <div className={styles.formGrid}>
+          <div className={styles.formRow}>
             <label className={styles.field}>
-              Task title *
+              <span className={styles.label}>Task title *</span>
               <input className={styles.input} name="title" required />
             </label>
             <label className={styles.field}>
-              Status
+              <span className={styles.label}>Status</span>
               <select className={styles.select} name="status" defaultValue="todo">
                 {TASK_STATUSES.map((status) => (
                   <option key={status.value} value={status.value}>
@@ -277,9 +308,15 @@ export default async function ProjectDetailPage({
                 ))}
               </select>
             </label>
+          </div>
+          <div className={styles.formRow}>
             <label className={styles.field}>
-              Priority
-              <select className={styles.select} name="priority" defaultValue="medium">
+              <span className={styles.label}>Priority</span>
+              <select
+                className={styles.select}
+                name="priority"
+                defaultValue="medium"
+              >
                 {TASK_PRIORITIES.map((priority) => (
                   <option key={priority} value={priority}>
                     {priority}
@@ -288,8 +325,12 @@ export default async function ProjectDetailPage({
               </select>
             </label>
             <label className={styles.field}>
-              Assignee
-              <select className={styles.select} name="assigned_to" defaultValue="">
+              <span className={styles.label}>Assignee</span>
+              <select
+                className={styles.select}
+                name="assigned_to"
+                defaultValue=""
+              >
                 <option value="">Unassigned</option>
                 {members.map((member) => (
                   <option key={member.id} value={member.id}>
@@ -298,12 +339,14 @@ export default async function ProjectDetailPage({
                 ))}
               </select>
             </label>
+          </div>
+          <div className={styles.formRow}>
             <label className={styles.field}>
-              Due date
+              <span className={styles.label}>Due date</span>
               <input className={styles.input} name="due_date" type="date" />
             </label>
             <label className={styles.field}>
-              Estimate (minutes)
+              <span className={styles.label}>Estimate (minutes)</span>
               <input
                 className={styles.input}
                 name="estimate_minutes"
@@ -313,11 +356,13 @@ export default async function ProjectDetailPage({
               />
             </label>
           </div>
-          <button type="submit" className={styles.button}>
-            Add task
-          </button>
+          <div>
+            <button type="submit" className={styles.btnPrimary}>
+              Add task
+            </button>
+          </div>
         </form>
       </section>
-    </main>
+    </div>
   );
 }

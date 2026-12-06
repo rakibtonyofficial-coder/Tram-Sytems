@@ -1,5 +1,6 @@
 import Link from "next/link";
 import styles from "./crm.module.css";
+import ui from "../ui/ui.module.css";
 
 export default function CrmHeader({
   kicker,
@@ -38,7 +39,7 @@ export default function CrmHeader({
 
 export function CrmNotReadyNotice() {
   return (
-    <div className={styles.notice}>
+    <div className={ui.notice}>
       The CRM tables are not live on Supabase yet. Run the CRM foundation
       migration (supabase/migrations) in the Supabase SQL Editor, then reload
       this page.

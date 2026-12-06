@@ -17,7 +17,7 @@ import {
   logTime,
   updateTask,
 } from "../../actions";
-import styles from "../../../../crm/crm.module.css";
+import styles from "../../../../ui/ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
 export const instant = false;
@@ -33,6 +33,19 @@ function formatMinutes(total: number): string {
 
 function statusLabel(status: Task["status"]): string {
   return TASK_STATUSES.find((item) => item.value === status)?.label ?? status;
+}
+
+function taskStatusBadge(status: Task["status"]): string {
+  switch (status) {
+    case "done":
+      return `${styles.badge} ${styles.badgeGreen}`;
+    case "in_progress":
+      return `${styles.badge} ${styles.badgePurple}`;
+    case "review":
+      return `${styles.badge} ${styles.badgeAmber}`;
+    default:
+      return styles.badge;
+  }
 }
 
 export default async function TaskDetailPage({
@@ -166,42 +179,72 @@ export default async function TaskDetailPage({
 
   const totalMinutes = timeEntries.reduce((sum, entry) => sum + entry.minutes, 0);
   const today = new Date().toISOString().slice(0, 10);
+  const timePct =
+    task.estimate_minutes != null && task.estimate_minutes > 0
+      ? Math.min(100, Math.round((totalMinutes / task.estimate_minutes) * 100))
+      : 0;
 
   return (
-    <main className={styles.shell}>
-      <div className={styles.header}>
+    <div className={styles.page}>
+      <header className={styles.header}>
         <div>
           <p className={styles.kicker}>Tram Control / Delivery / Task</p>
           <h1 className={styles.title}>{task.title}</h1>
           <p className={styles.subtitle}>
-            in {project.name} · {statusLabel(task.status)} · {task.priority} priority
+            in {project.name} · {statusLabel(task.status)} · {task.priority}{" "}
+            priority
             {task.due_date ? ` · due ${task.due_date}` : ""}
           </p>
         </div>
-      </div>
-      <nav className={styles.nav}>
-        <Link href={`/control/projects/${project.id}`}>← Back to project</Link>
-        <Link href="/control/projects">Projects</Link>
-        <Link href="/control/tasks">My Work</Link>
-        <Link href="/control/crm/contacts">Contacts</Link>
-      </nav>
+        <div className={styles.headerActions}>
+          <Link
+            href={`/control/projects/${project.id}`}
+            className={`${styles.btnGhost} ${styles.btnSmall}`}
+          >
+            ← Back to project
+          </Link>
+          <Link
+            href="/control/projects"
+            className={`${styles.btnGhost} ${styles.btnSmall}`}
+          >
+            Projects
+          </Link>
+          <Link
+            href="/control/tasks"
+            className={`${styles.btnGhost} ${styles.btnSmall}`}
+          >
+            My Work
+          </Link>
+          <Link
+            href="/control/crm/contacts"
+            className={`${styles.btnGhost} ${styles.btnSmall}`}
+          >
+            Contacts
+          </Link>
+        </div>
+      </header>
 
       {query.error && (
-        <div className={styles.notice}>
+        <div className={styles.error}>
           Something went wrong saving. Please check the fields and try again.
         </div>
       )}
 
-      <div className={styles.twoCol}>
-        <div>
+      <div className={styles.grid2}>
+        <div
+          style={{ display: "flex", flexDirection: "column", gap: 22 }}
+        >
           <section className={styles.panel}>
-            <h2 style={{ marginTop: 0 }}>Details</h2>
-            <form action={updateTask}>
+            <h2 className={styles.panelTitle}>Details</h2>
+            <p className={styles.panelHint}>
+              Update the task, its owner and its schedule.
+            </p>
+            <form action={updateTask} className={styles.form}>
               <input type="hidden" name="id" value={task.id} />
               <input type="hidden" name="project_id" value={project.id} />
-              <div className={styles.formGrid}>
+              <div className={styles.formRow}>
                 <label className={styles.field}>
-                  Title *
+                  <span className={styles.label}>Title *</span>
                   <input
                     className={styles.input}
                     name="title"
@@ -210,7 +253,7 @@ export default async function TaskDetailPage({
                   />
                 </label>
                 <label className={styles.field}>
-                  Status
+                  <span className={styles.label}>Status</span>
                   <select
                     className={styles.select}
                     name="status"
@@ -223,8 +266,10 @@ export default async function TaskDetailPage({
                     ))}
                   </select>
                 </label>
+              </div>
+              <div className={styles.formRow}>
                 <label className={styles.field}>
-                  Priority
+                  <span className={styles.label}>Priority</span>
                   <select
                     className={styles.select}
                     name="priority"
@@ -238,7 +283,7 @@ export default async function TaskDetailPage({
                   </select>
                 </label>
                 <label className={styles.field}>
-                  Assignee
+                  <span className={styles.label}>Assignee</span>
                   <select
                     className={styles.select}
                     name="assigned_to"
@@ -252,8 +297,10 @@ export default async function TaskDetailPage({
                     ))}
                   </select>
                 </label>
+              </div>
+              <div className={styles.formRow}>
                 <label className={styles.field}>
-                  Start date
+                  <span className={styles.label}>Start date</span>
                   <input
                     className={styles.input}
                     name="start_date"
@@ -262,7 +309,7 @@ export default async function TaskDetailPage({
                   />
                 </label>
                 <label className={styles.field}>
-                  Due date
+                  <span className={styles.label}>Due date</span>
                   <input
                     className={styles.input}
                     name="due_date"
@@ -270,8 +317,10 @@ export default async function TaskDetailPage({
                     defaultValue={task.due_date ?? ""}
                   />
                 </label>
+              </div>
+              <div className={styles.formRow}>
                 <label className={styles.field}>
-                  Estimate (minutes)
+                  <span className={styles.label}>Estimate (minutes)</span>
                   <input
                     className={styles.input}
                     name="estimate_minutes"
@@ -282,20 +331,22 @@ export default async function TaskDetailPage({
                   />
                 </label>
               </div>
-              <label className={styles.field} style={{ marginBottom: 12 }}>
-                Description
+              <label className={styles.field}>
+                <span className={styles.label}>Description</span>
                 <textarea
                   className={styles.textarea}
                   name="description"
                   defaultValue={task.description ?? ""}
                 />
               </label>
-              <button type="submit" className={styles.button}>
-                Save changes
-              </button>
+              <div>
+                <button type="submit" className={styles.btnPrimary}>
+                  Save changes
+                </button>
+              </div>
             </form>
             {task.estimate_minutes != null && (
-              <p className={styles.muted} style={{ margin: "12px 0 0" }}>
+              <p className={styles.cardMeta} style={{ marginTop: 14 }}>
                 Estimated {formatMinutes(task.estimate_minutes)} · logged{" "}
                 {formatMinutes(totalMinutes)}
               </p>
@@ -303,39 +354,57 @@ export default async function TaskDetailPage({
           </section>
 
           <section className={styles.panel}>
-            <h2 style={{ marginTop: 0 }}>Subtasks</h2>
+            <h2 className={styles.panelTitle}>Subtasks</h2>
+            <p className={styles.panelHint}>
+              Break this task down into smaller pieces.
+            </p>
             {subtasks.length === 0 ? (
-              <p className={styles.muted}>
+              <p className={styles.cardMeta}>
                 No subtasks yet. Break this task down below.
               </p>
             ) : (
-              subtasks.map((subtask) => (
-                <p key={subtask.id} style={{ margin: "8px 0" }}>
-                  <Link
-                    href={`/control/projects/${project.id}/tasks/${subtask.id}`}
-                    style={{ color: "#fff", fontWeight: 600 }}
-                  >
-                    {subtask.title}
-                  </Link>{" "}
-                  <span className={styles.badge}>{statusLabel(subtask.status)}</span>{" "}
-                  <span className={styles.muted}>
-                    {personName(subtask.assigned_to)}
-                    {subtask.due_date ? ` · due ${subtask.due_date}` : ""}
-                  </span>
-                </p>
-              ))
+              <div>
+                {subtasks.map((subtask) => (
+                  <div key={subtask.id} className={styles.listRow}>
+                    <Link
+                      href={`/control/projects/${project.id}/tasks/${subtask.id}`}
+                      style={{
+                        color: "var(--tc-text)",
+                        fontWeight: 600,
+                        fontSize: 13,
+                        textDecoration: "none",
+                      }}
+                    >
+                      {subtask.title}
+                    </Link>
+                    <span className={styles.linkRow}>
+                      <span className={taskStatusBadge(subtask.status)}>
+                        {statusLabel(subtask.status)}
+                      </span>
+                      <span className={styles.cardMeta}>
+                        {personName(subtask.assigned_to)}
+                        {subtask.due_date ? ` · due ${subtask.due_date}` : ""}
+                      </span>
+                    </span>
+                  </div>
+                ))}
+              </div>
             )}
 
-            <form action={createTask} style={{ marginTop: 16 }}>
+            <form
+              action={createTask}
+              className={styles.form}
+              style={{ marginTop: 18 }}
+            >
               <input type="hidden" name="project_id" value={project.id} />
               <input type="hidden" name="parent_id" value={task.id} />
-              <div className={styles.formGrid}>
+              <div className={styles.formRow}>
                 <label className={styles.field}>
-                  New subtask *
+                  <span className={styles.label}>New subtask *</span>
                   <input className={styles.input} name="title" required />
                 </label>
                 <label className={styles.field}>
-                  Priority
+                  <span className={styles.label}>Priority</span>
                   <select
                     className={styles.select}
                     name="priority"
@@ -348,9 +417,15 @@ export default async function TaskDetailPage({
                     ))}
                   </select>
                 </label>
+              </div>
+              <div className={styles.formRow}>
                 <label className={styles.field}>
-                  Assignee
-                  <select className={styles.select} name="assigned_to" defaultValue="">
+                  <span className={styles.label}>Assignee</span>
+                  <select
+                    className={styles.select}
+                    name="assigned_to"
+                    defaultValue=""
+                  >
                     <option value="">Unassigned</option>
                     {members.map((member) => (
                       <option key={member.id} value={member.id}>
@@ -360,75 +435,115 @@ export default async function TaskDetailPage({
                   </select>
                 </label>
                 <label className={styles.field}>
-                  Due date
+                  <span className={styles.label}>Due date</span>
                   <input className={styles.input} name="due_date" type="date" />
                 </label>
               </div>
-              <button type="submit" className={styles.buttonSecondary}>
-                Add subtask
-              </button>
+              <div>
+                <button type="submit" className={styles.btnGhost}>
+                  Add subtask
+                </button>
+              </div>
             </form>
           </section>
 
           <section className={styles.panel}>
-            <h2 style={{ marginTop: 0 }}>Blocked by</h2>
+            <h2 className={styles.panelTitle}>Blocked by</h2>
+            <p className={styles.panelHint}>
+              Tasks this one is waiting on before it can move.
+            </p>
             {dependencies.length === 0 ? (
-              <p className={styles.muted}>
+              <p className={styles.cardMeta}>
                 This task is not waiting on anything else.
               </p>
             ) : (
-              dependencies.map((dependency) => (
-                <p key={dependency.id} style={{ margin: "8px 0" }}>
-                  <Link
-                    href={`/control/projects/${project.id}/tasks/${dependency.id}`}
-                    style={{ color: "#fff", fontWeight: 600 }}
-                  >
-                    {dependency.title}
-                  </Link>{" "}
-                  <span className={styles.badge}>
-                    {statusLabel(dependency.status)}
-                  </span>
-                </p>
-              ))
+              <div>
+                {dependencies.map((dependency) => (
+                  <div key={dependency.id} className={styles.listRow}>
+                    <Link
+                      href={`/control/projects/${project.id}/tasks/${dependency.id}`}
+                      style={{
+                        color: "var(--tc-text)",
+                        fontWeight: 600,
+                        fontSize: 13,
+                        textDecoration: "none",
+                      }}
+                    >
+                      {dependency.title}
+                    </Link>
+                    <span className={taskStatusBadge(dependency.status)}>
+                      {statusLabel(dependency.status)}
+                    </span>
+                  </div>
+                ))}
+              </div>
             )}
 
             {dependencyCandidates.length > 0 && (
-              <form action={addDependency} style={{ marginTop: 16 }}>
+              <form
+                action={addDependency}
+                className={styles.toolbar}
+                style={{ marginTop: 18 }}
+              >
                 <input type="hidden" name="task_id" value={task.id} />
                 <input type="hidden" name="project_id" value={project.id} />
-                <div className={styles.toolbar} style={{ marginBottom: 0 }}>
-                  <select
-                    className={styles.select}
-                    name="depends_on_task_id"
-                    defaultValue={dependencyCandidates[0].id}
-                    style={{ flex: "1 1 200px" }}
-                  >
-                    {dependencyCandidates.map((candidate) => (
-                      <option key={candidate.id} value={candidate.id}>
-                        {candidate.title}
-                      </option>
-                    ))}
-                  </select>
-                  <button type="submit" className={styles.buttonSecondary}>
-                    Add dependency
-                  </button>
-                </div>
+                <select
+                  className={`${styles.select} ${styles.grow}`}
+                  name="depends_on_task_id"
+                  defaultValue={dependencyCandidates[0].id}
+                >
+                  {dependencyCandidates.map((candidate) => (
+                    <option key={candidate.id} value={candidate.id}>
+                      {candidate.title}
+                    </option>
+                  ))}
+                </select>
+                <button type="submit" className={styles.btnGhost}>
+                  Add dependency
+                </button>
               </form>
             )}
           </section>
         </div>
 
-        <div>
+        <div
+          style={{ display: "flex", flexDirection: "column", gap: 22 }}
+        >
           <section className={styles.panel}>
-            <h2 style={{ marginTop: 0 }}>
+            <h2 className={styles.panelTitle}>
               Time logged · {formatMinutes(totalMinutes)}
             </h2>
-            <form action={logTime} style={{ marginBottom: 18 }}>
+            {task.estimate_minutes != null && task.estimate_minutes > 0 ? (
+              <>
+                <p className={styles.panelHint}>
+                  Estimated {formatMinutes(task.estimate_minutes)} · logged{" "}
+                  {formatMinutes(totalMinutes)} · {timePct}%
+                </p>
+                <div
+                  className={styles.progressTrack}
+                  style={{ marginBottom: 18 }}
+                >
+                  <div
+                    className={styles.progressFill}
+                    style={{ width: `${timePct}%` }}
+                  />
+                </div>
+              </>
+            ) : (
+              <p className={styles.panelHint}>
+                No estimate set on this task yet.
+              </p>
+            )}
+            <form
+              action={logTime}
+              className={styles.form}
+              style={{ marginBottom: 18 }}
+            >
               <input type="hidden" name="task_id" value={task.id} />
               <input type="hidden" name="project_id" value={project.id} />
-              <div className={styles.formGrid}>
+              <div className={styles.formRow}>
                 <label className={styles.field}>
-                  Minutes *
+                  <span className={styles.label}>Minutes *</span>
                   <input
                     className={styles.input}
                     name="minutes"
@@ -439,7 +554,7 @@ export default async function TaskDetailPage({
                   />
                 </label>
                 <label className={styles.field}>
-                  Date
+                  <span className={styles.label}>Date</span>
                   <input
                     className={styles.input}
                     name="logged_on"
@@ -448,57 +563,88 @@ export default async function TaskDetailPage({
                   />
                 </label>
               </div>
-              <label className={styles.field} style={{ marginBottom: 12 }}>
-                Note
+              <label className={styles.field}>
+                <span className={styles.label}>Note</span>
                 <input
                   className={styles.input}
                   name="note"
                   placeholder="What did you work on?"
                 />
               </label>
-              <button type="submit" className={styles.buttonSecondary}>
-                Log time
-              </button>
+              <div>
+                <button type="submit" className={styles.btnGhost}>
+                  Log time
+                </button>
+              </div>
             </form>
 
             {timeEntries.length === 0 ? (
-              <p className={styles.muted}>No time logged on this task yet.</p>
+              <p className={styles.cardMeta}>
+                No time logged on this task yet.
+              </p>
             ) : (
-              timeEntries.map((entry) => (
-                <p key={entry.id} style={{ margin: "8px 0" }}>
-                  <strong>{formatMinutes(entry.minutes)}</strong>{" "}
-                  <span className={styles.muted}>
-                    {personName(entry.user_id)} · {entry.logged_on}
-                    {entry.note ? ` · ${entry.note}` : ""}
-                  </span>
-                </p>
-              ))
+              <div>
+                {timeEntries.map((entry) => (
+                  <div key={entry.id} className={styles.listRow}>
+                    <span style={{ fontSize: 13 }}>
+                      <strong>{formatMinutes(entry.minutes)}</strong>
+                      {entry.note && (
+                        <span className={styles.cardMeta}>
+                          {" "}
+                          · {entry.note}
+                        </span>
+                      )}
+                    </span>
+                    <span className={styles.cardMeta}>
+                      {personName(entry.user_id)} · {entry.logged_on}
+                    </span>
+                  </div>
+                ))}
+              </div>
             )}
           </section>
 
           <section className={styles.panel}>
-            <h2 style={{ marginTop: 0 }}>Comments</h2>
+            <h2 className={styles.panelTitle}>Comments</h2>
+            <p className={styles.panelHint}>
+              Updates, questions and decisions on this task.
+            </p>
             {comments.length === 0 ? (
-              <p className={styles.muted}>
+              <p className={styles.cardMeta}>
                 No comments yet. Start the thread below.
               </p>
             ) : (
-              <div className={styles.timeline} style={{ marginBottom: 18 }}>
+              <div
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 16,
+                  marginBottom: 18,
+                }}
+              >
                 {comments.map((comment) => (
-                  <div key={comment.id} className={styles.timelineItem}>
-                    <strong>{personName(comment.created_by)}</strong>
-                    <span>{new Date(comment.created_at).toLocaleString()}</span>
-                    <p>{comment.body}</p>
+                  <div key={comment.id}>
+                    <div className={styles.linkRow}>
+                      <strong style={{ fontSize: 13 }}>
+                        {personName(comment.created_by)}
+                      </strong>
+                      <span className={styles.cardMeta}>
+                        {new Date(comment.created_at).toLocaleString()}
+                      </span>
+                    </div>
+                    <p style={{ margin: "6px 0 0", fontSize: 13 }}>
+                      {comment.body}
+                    </p>
                   </div>
                 ))}
               </div>
             )}
 
-            <form action={addComment}>
+            <form action={addComment} className={styles.form}>
               <input type="hidden" name="task_id" value={task.id} />
               <input type="hidden" name="project_id" value={project.id} />
-              <label className={styles.field} style={{ marginBottom: 12 }}>
-                Add a comment
+              <label className={styles.field}>
+                <span className={styles.label}>Add a comment</span>
                 <textarea
                   className={styles.textarea}
                   name="body"
@@ -506,13 +652,15 @@ export default async function TaskDetailPage({
                   required
                 />
               </label>
-              <button type="submit" className={styles.button}>
-                Post comment
-              </button>
+              <div>
+                <button type="submit" className={styles.btnPrimary}>
+                  Post comment
+                </button>
+              </div>
             </form>
           </section>
         </div>
       </div>
-    </main>
+    </div>
   );
 }

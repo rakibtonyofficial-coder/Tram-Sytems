@@ -6,11 +6,11 @@ import { contactName } from "@/types/control/crm";
 import {
   INVOICE_STATUSES,
   type Invoice,
+  type InvoiceStatus,
   type InvoiceTotals,
 } from "@/types/control/invoicing";
-import CrmHeader, { CrmNotReadyNotice } from "../crm/crm-header";
 import { createInvoice } from "./actions";
-import styles from "../crm/crm.module.css";
+import ui from "../ui/ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
 export const instant = false;
@@ -19,6 +19,19 @@ type InvoiceRow = Invoice & {
   companies: { name: string } | null;
   contacts: { first_name: string; last_name: string | null } | null;
 };
+
+function invoiceStatusBadgeClass(status: InvoiceStatus): string {
+  switch (status) {
+    case "sent":
+      return `${ui.badge} ${ui.badgePurple}`;
+    case "paid":
+      return `${ui.badge} ${ui.badgeGreen}`;
+    case "overdue":
+      return `${ui.badge} ${ui.badgeRed}`;
+    default:
+      return ui.badge;
+  }
+}
 
 export default async function InvoicesPage({
   searchParams,
@@ -125,110 +138,126 @@ export default async function InvoicesPage({
   ]);
 
   return (
-    <main className={styles.shell}>
-      <CrmHeader
-        kicker="Tram Control / Billing"
-        title="Invoices"
-        subtitle={`${invoices.length} invoice${invoices.length === 1 ? "" : "s"} in ${context.workspace.name}`}
-      />
+    <main className={ui.page}>
+      <header className={ui.header}>
+        <div>
+          <p className={ui.kicker}>Tram Control / Billing</p>
+          <h1 className={ui.title}>Invoices</h1>
+          <p className={ui.subtitle}>
+            {invoices.length} invoice{invoices.length === 1 ? "" : "s"} in {context.workspace.name}
+          </p>
+        </div>
+        <div className={ui.headerActions}>
+          <Link href="/control/products" className={ui.btnGhost}>
+            Manage products →
+          </Link>
+        </div>
+      </header>
 
-      {error && <CrmNotReadyNotice />}
+      {error && (
+        <div className={ui.notice}>
+          The CRM tables are not live on Supabase yet. Run the CRM foundation
+          migration (supabase/migrations) in the Supabase SQL Editor, then reload
+          this page.
+        </div>
+      )}
       {params.error && (
-        <div className={styles.notice}>
+        <div className={ui.error}>
           Something went wrong creating that invoice. Please check the fields and try again.
         </div>
       )}
 
-      <section className={styles.panel}>
-        <div className={styles.toolbar} style={{ marginBottom: 0 }}>
-          <div>
-            <div className={styles.muted}>Outstanding (sent + overdue)</div>
-            <div style={{ fontSize: 22, fontWeight: 700 }}>
-              {formatMoney(totalOutstandingCents)}
-            </div>
-          </div>
-          <div>
-            <div className={styles.muted}>Collected</div>
-            <div style={{ fontSize: 22, fontWeight: 700 }}>
-              {formatMoney(totalPaidCents)}
-            </div>
-          </div>
-          <Link href="/control/products" className={styles.muted} style={{ marginLeft: "auto" }}>
-            Manage products →
-          </Link>
+      <div className={ui.stats}>
+        <div className={ui.stat}>
+          <p className={ui.statLabel}>Outstanding</p>
+          <p className={ui.statValue}>{formatMoney(totalOutstandingCents)}</p>
+          <p className={ui.statHint}>Sent + overdue balances still to collect</p>
         </div>
-      </section>
+        <div className={ui.stat}>
+          <p className={ui.statLabel}>Collected</p>
+          <p className={ui.statValue}>{formatMoney(totalPaidCents)}</p>
+          <p className={ui.statHint}>Payments recorded across all invoices</p>
+        </div>
+      </div>
 
-      <section className={styles.panel}>
-        <form method="get" className={styles.toolbar}>
-          <select className={styles.select} name="status" defaultValue={params.status ?? ""}>
-            <option value="">All statuses</option>
-            {INVOICE_STATUSES.map((status) => (
-              <option key={status} value={status}>
-                {status}
-              </option>
-            ))}
-          </select>
-          <button type="submit" className={styles.buttonSecondary}>
-            Filter
-          </button>
-        </form>
+      <form method="get" className={ui.toolbar}>
+        <select className={ui.select} name="status" defaultValue={params.status ?? ""}>
+          <option value="">All statuses</option>
+          {INVOICE_STATUSES.map((status) => (
+            <option key={status} value={status}>
+              {status}
+            </option>
+          ))}
+        </select>
+        <button type="submit" className={`${ui.btnGhost} ${ui.btnSmall}`}>
+          Filter
+        </button>
+      </form>
 
-        {invoices.length === 0 && !error ? (
-          <div className={styles.empty}>
-            No invoices here yet. Create a draft below — add line items, send it, and share the public link with your client.
-          </div>
-        ) : (
-          <div style={{ overflowX: "auto" }}>
-            <table className={styles.table}>
-              <thead>
-                <tr>
-                  <th>Number</th>
-                  <th>Client</th>
-                  <th>Issued</th>
-                  <th>Due</th>
-                  <th>Total</th>
-                  <th>Paid</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {invoices.map((invoice) => {
-                  const totals = totalsByInvoice.get(invoice.id);
-                  return (
-                    <tr key={invoice.id}>
-                      <td>
-                        <Link href={`/control/invoices/${invoice.id}`}>
-                          {invoice.number}
-                        </Link>
-                      </td>
-                      <td>
-                        {invoice.companies?.name ??
-                          (invoice.contacts ? contactName(invoice.contacts) : "—")}
-                      </td>
-                      <td>{invoice.issue_date}</td>
-                      <td>{invoice.due_date ?? "—"}</td>
-                      <td>{totals ? formatMoney(totals.totalCents, invoice.currency) : "—"}</td>
-                      <td>{totals ? formatMoney(totals.paidCents, invoice.currency) : "—"}</td>
-                      <td>
-                        <span className={styles.badge}>{invoice.status}</span>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
+      {invoices.length === 0 && !error ? (
+        <div className={ui.empty}>
+          <p className={ui.emptyTitle}>No invoices here yet</p>
+          <p className={ui.emptyText}>
+            Create a draft below — add line items, send it, and share the public link with your client.
+          </p>
+        </div>
+      ) : (
+        <div className={ui.tableWrap}>
+          <table className={ui.table}>
+            <thead>
+              <tr>
+                <th>Number</th>
+                <th>Client</th>
+                <th>Issued</th>
+                <th>Due</th>
+                <th style={{ textAlign: "right" }}>Total</th>
+                <th style={{ textAlign: "right" }}>Paid</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {invoices.map((invoice) => {
+                const totals = totalsByInvoice.get(invoice.id);
+                return (
+                  <tr key={invoice.id}>
+                    <td>
+                      <Link href={`/control/invoices/${invoice.id}`}>
+                        {invoice.number}
+                      </Link>
+                    </td>
+                    <td>
+                      {invoice.companies?.name ??
+                        (invoice.contacts ? contactName(invoice.contacts) : "—")}
+                    </td>
+                    <td className={ui.cellMuted}>{invoice.issue_date}</td>
+                    <td className={ui.cellMuted}>{invoice.due_date ?? "—"}</td>
+                    <td className={`${ui.mono} ${ui.cellStrong}`} style={{ textAlign: "right" }}>
+                      {totals ? formatMoney(totals.totalCents, invoice.currency) : "—"}
+                    </td>
+                    <td className={ui.mono} style={{ textAlign: "right" }}>
+                      {totals ? formatMoney(totals.paidCents, invoice.currency) : "—"}
+                    </td>
+                    <td>
+                      <span className={invoiceStatusBadgeClass(invoice.status)}>{invoice.status}</span>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
 
-      <section className={styles.panel}>
-        <h2 style={{ marginTop: 0 }}>Create an invoice</h2>
-        <form action={createInvoice}>
-          <div className={styles.formGrid}>
-            <label className={styles.field}>
-              Company
-              <select className={styles.select} name="company_id" defaultValue="">
+      <section className={ui.panel}>
+        <h2 className={ui.panelTitle}>Create an invoice</h2>
+        <p className={ui.panelHint}>
+          Starts as a draft — add line items on the next screen.
+        </p>
+        <form action={createInvoice} className={ui.form}>
+          <div className={ui.formRow}>
+            <label className={ui.field}>
+              <span className={ui.label}>Company</span>
+              <select className={ui.select} name="company_id" defaultValue="">
                 <option value="">No company</option>
                 {(companies ?? []).map((company) => (
                   <option key={company.id} value={company.id}>
@@ -237,9 +266,9 @@ export default async function InvoicesPage({
                 ))}
               </select>
             </label>
-            <label className={styles.field}>
-              Contact
-              <select className={styles.select} name="contact_id" defaultValue="">
+            <label className={ui.field}>
+              <span className={ui.label}>Contact</span>
+              <select className={ui.select} name="contact_id" defaultValue="">
                 <option value="">No contact</option>
                 {(contacts ?? []).map((contact) => (
                   <option key={contact.id} value={contact.id}>
@@ -248,22 +277,24 @@ export default async function InvoicesPage({
                 ))}
               </select>
             </label>
-            <label className={styles.field}>
-              Due date
-              <input className={styles.input} name="due_date" type="date" />
+            <label className={ui.field}>
+              <span className={ui.label}>Due date</span>
+              <input className={ui.input} name="due_date" type="date" />
             </label>
-            <label className={styles.field}>
-              Tax rate %
-              <input className={styles.input} name="tax_rate" type="number" step="0.01" min="0" defaultValue="0" />
+            <label className={ui.field}>
+              <span className={ui.label}>Tax rate %</span>
+              <input className={ui.input} name="tax_rate" type="number" step="0.01" min="0" defaultValue="0" />
             </label>
           </div>
-          <label className={styles.field} style={{ marginBottom: 12 }}>
-            Notes
-            <textarea className={styles.textarea} name="notes" placeholder="Payment terms, thank-you note..." />
+          <label className={ui.field}>
+            <span className={ui.label}>Notes</span>
+            <textarea className={ui.textarea} name="notes" placeholder="Payment terms, thank-you note..." />
           </label>
-          <button type="submit" className={styles.button}>
-            Create draft invoice
-          </button>
+          <div>
+            <button type="submit" className={ui.btnPrimary}>
+              Create draft invoice
+            </button>
+          </div>
         </form>
       </section>
     </main>

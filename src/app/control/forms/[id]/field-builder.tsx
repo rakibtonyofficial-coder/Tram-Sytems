@@ -7,7 +7,7 @@ import {
   type FormField,
   type FormFieldType,
 } from "@/types/control/forms";
-import styles from "../../crm/crm.module.css";
+import ui from "../../ui/ui.module.css";
 
 function uniqueKey(label: string, fields: FormField[]): string {
   const base = slugifyFieldKey(label);
@@ -82,108 +82,106 @@ export default function FieldBuilder({
   }
 
   return (
-    <div>
+    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
       <input type="hidden" name="fields_json" value={JSON.stringify(fields)} />
 
       {fields.length === 0 ? (
-        <p className={styles.muted}>
+        <p className={ui.cellMuted} style={{ margin: 0 }}>
           No fields yet. Add the first field below — name, email and phone fields are what turn a submission into a CRM contact.
         </p>
       ) : (
-        <div className={styles.timeline}>
-          {fields.map((field, index) => (
-            <div key={`${field.key}-${index}`} className={styles.timelineItem}>
-              <div className={styles.toolbar} style={{ marginBottom: 6 }}>
+        fields.map((field, index) => (
+          <div key={`${field.key}-${index}`} className={ui.card}>
+            <div className={ui.toolbar} style={{ marginBottom: 8 }}>
+              <input
+                className={ui.input}
+                value={field.label}
+                onChange={(event) => updateField(index, { label: event.target.value })}
+                aria-label="Field label"
+                style={{ flex: "1 1 160px" }}
+              />
+              <select
+                className={ui.select}
+                value={field.type}
+                onChange={(event) =>
+                  updateField(index, { type: event.target.value as FormFieldType })
+                }
+                aria-label="Field type"
+              >
+                {FORM_FIELD_TYPES.map((type) => (
+                  <option key={type.value} value={type.value}>
+                    {type.label}
+                  </option>
+                ))}
+              </select>
+              <label className={ui.checkbox}>
                 <input
-                  className={styles.input}
-                  value={field.label}
-                  onChange={(event) => updateField(index, { label: event.target.value })}
-                  aria-label="Field label"
-                  style={{ flex: "1 1 160px" }}
-                />
-                <select
-                  className={styles.select}
-                  value={field.type}
+                  type="checkbox"
+                  checked={field.required}
                   onChange={(event) =>
-                    updateField(index, { type: event.target.value as FormFieldType })
+                    updateField(index, { required: event.target.checked })
                   }
-                  aria-label="Field type"
-                >
-                  {FORM_FIELD_TYPES.map((type) => (
-                    <option key={type.value} value={type.value}>
-                      {type.label}
-                    </option>
-                  ))}
-                </select>
-                <label className={styles.muted} style={{ display: "flex", gap: 6, alignItems: "center" }}>
-                  <input
-                    type="checkbox"
-                    checked={field.required}
-                    onChange={(event) =>
-                      updateField(index, { required: event.target.checked })
-                    }
-                  />
-                  Required
-                </label>
-                <button
-                  type="button"
-                  className={styles.buttonSecondary}
-                  onClick={() => moveField(index, -1)}
-                  disabled={index === 0}
-                >
-                  ↑
-                </button>
-                <button
-                  type="button"
-                  className={styles.buttonSecondary}
-                  onClick={() => moveField(index, 1)}
-                  disabled={index === fields.length - 1}
-                >
-                  ↓
-                </button>
-                <button
-                  type="button"
-                  className={styles.buttonSecondary}
-                  onClick={() => removeField(index)}
-                >
-                  Remove
-                </button>
-              </div>
-              {field.type === "select" && (
-                <input
-                  className={styles.input}
-                  value={(field.options ?? []).join(", ")}
-                  onChange={(event) =>
-                    updateField(index, {
-                      options: event.target.value
-                        .split(",")
-                        .map((option) => option.trim())
-                        .filter(Boolean),
-                    })
-                  }
-                  placeholder="Dropdown options, comma separated"
-                  style={{ width: "100%", marginBottom: 6 }}
                 />
-              )}
-              <span>
-                key: {field.key} · {field.type}
-                {field.required ? " · required" : ""}
-              </span>
+                Required
+              </label>
+              <button
+                type="button"
+                className={`${ui.btnGhost} ${ui.btnSmall}`}
+                onClick={() => moveField(index, -1)}
+                disabled={index === 0}
+              >
+                ↑
+              </button>
+              <button
+                type="button"
+                className={`${ui.btnGhost} ${ui.btnSmall}`}
+                onClick={() => moveField(index, 1)}
+                disabled={index === fields.length - 1}
+              >
+                ↓
+              </button>
+              <button
+                type="button"
+                className={`${ui.btnDanger} ${ui.btnSmall}`}
+                onClick={() => removeField(index)}
+              >
+                Remove
+              </button>
             </div>
-          ))}
-        </div>
+            {field.type === "select" && (
+              <input
+                className={ui.input}
+                value={(field.options ?? []).join(", ")}
+                onChange={(event) =>
+                  updateField(index, {
+                    options: event.target.value
+                      .split(",")
+                      .map((option) => option.trim())
+                      .filter(Boolean),
+                  })
+                }
+                placeholder="Dropdown options, comma separated"
+                style={{ width: "100%", marginBottom: 8 }}
+              />
+            )}
+            <span className={`${ui.cellMuted} ${ui.mono}`}>
+              key: {field.key} · {field.type}
+              {field.required ? " · required" : ""}
+            </span>
+          </div>
+        ))
       )}
 
-      <div className={styles.toolbar} style={{ marginTop: 14 }}>
+      <div className={ui.toolbar} style={{ marginTop: 4 }}>
         <input
-          className={styles.input}
+          className={ui.input}
           value={newLabel}
           onChange={(event) => setNewLabel(event.target.value)}
           placeholder="New field label, e.g. Company name"
           style={{ flex: "1 1 180px" }}
         />
         <select
-          className={styles.select}
+          className={ui.select}
           value={newType}
           onChange={(event) => setNewType(event.target.value as FormFieldType)}
           aria-label="New field type"
@@ -194,7 +192,7 @@ export default function FieldBuilder({
             </option>
           ))}
         </select>
-        <label className={styles.muted} style={{ display: "flex", gap: 6, alignItems: "center" }}>
+        <label className={ui.checkbox}>
           <input
             type="checkbox"
             checked={newRequired}
@@ -202,13 +200,13 @@ export default function FieldBuilder({
           />
           Required
         </label>
-        <button type="button" className={styles.button} onClick={addField}>
+        <button type="button" className={ui.btnPrimary} onClick={addField}>
           Add field
         </button>
       </div>
       {newType === "select" && (
         <input
-          className={styles.input}
+          className={ui.input}
           value={newOptions}
           onChange={(event) => setNewOptions(event.target.value)}
           placeholder="Dropdown options, comma separated"

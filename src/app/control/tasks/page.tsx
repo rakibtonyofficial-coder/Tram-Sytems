@@ -1,66 +1,111 @@
 import Link from "next/link";
 import { getWorkspaceContext } from "@/lib/control/workspace";
 import { createClient } from "@/lib/supabase/server";
-import { TASK_STATUSES, type Task } from "@/types/control/projects";
-import CrmHeader, { CrmNotReadyNotice } from "../crm/crm-header";
+import {
+  TASK_STATUSES,
+  type Task,
+  type TaskPriority,
+} from "@/types/control/projects";
 import { setTaskStatus } from "./actions";
-import styles from "../crm/crm.module.css";
+import styles from "../ui/ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
 export const instant = false;
 
 type TaskRow = Task & { projects: { name: string } | null };
 
-function TaskList({ tasks, emptyText }: { tasks: TaskRow[]; emptyText: string }) {
+const PRIORITY_CLASS: Record<TaskPriority, string> = {
+  low: styles.badge,
+  medium: `${styles.badge} ${styles.badgePurple}`,
+  high: `${styles.badge} ${styles.badgeAmber}`,
+  urgent: `${styles.badge} ${styles.badgeRed}`,
+};
+
+function TaskList({
+  tasks,
+  emptyText,
+}: {
+  tasks: TaskRow[];
+  emptyText: string;
+}) {
   if (tasks.length === 0) {
-    return <p className={styles.muted}>{emptyText}</p>;
+    return <p className={styles.cardMeta}>{emptyText}</p>;
   }
   return (
-    <div style={{ overflowX: "auto" }}>
-      <table className={styles.table}>
-        <thead>
-          <tr>
-            <th>Task</th>
-            <th>Project</th>
-            <th>Priority</th>
-            <th>Due</th>
-            <th>Status</th>
-          </tr>
-        </thead>
-        <tbody>
-          {tasks.map((task) => (
-            <tr key={task.id}>
-              <td>
-                <Link href={`/control/projects/${task.project_id}/tasks/${task.id}`}>
-                  {task.title}
-                </Link>
-                {task.parent_id && <div className={styles.muted}>subtask</div>}
-              </td>
-              <td>{task.projects?.name ?? "—"}</td>
-              <td>
-                <span className={styles.badge}>{task.priority}</span>
-              </td>
-              <td>{task.due_date ?? "—"}</td>
-              <td>
-                <form action={setTaskStatus}>
-                  <input type="hidden" name="id" value={task.id} />
-                  <select className={styles.select} name="status" defaultValue={task.status}>
-                    {TASK_STATUSES.map((status) => (
-                      <option key={status.value} value={status.value}>
-                        {status.label}
-                      </option>
-                    ))}
-                  </select>{" "}
-                  <button type="submit" className={styles.buttonSecondary}>
-                    Save
-                  </button>
-                </form>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <div>
+      {tasks.map((task) => (
+        <div key={task.id} className={styles.listRow}>
+          <div>
+            <Link
+              href={`/control/projects/${task.project_id}/tasks/${task.id}`}
+              style={{
+                color: "var(--tc-text)",
+                fontWeight: 600,
+                fontSize: 13,
+                textDecoration: "none",
+              }}
+            >
+              {task.title}
+            </Link>
+            <p className={styles.cardMeta} style={{ marginTop: 3 }}>
+              {task.projects?.name ?? "—"}
+              {task.parent_id ? " · subtask" : ""}
+              {task.due_date ? ` · due ${task.due_date}` : ""}
+            </p>
+          </div>
+          <form action={setTaskStatus} className={styles.linkRow}>
+            <input type="hidden" name="id" value={task.id} />
+            <span className={PRIORITY_CLASS[task.priority]}>
+              {task.priority}
+            </span>
+            <select
+              className={styles.select}
+              name="status"
+              defaultValue={task.status}
+              style={{ width: "auto" }}
+            >
+              {TASK_STATUSES.map((status) => (
+                <option key={status.value} value={status.value}>
+                  {status.label}
+                </option>
+              ))}
+            </select>
+            <button
+              type="submit"
+              className={`${styles.btnGhost} ${styles.btnSmall}`}
+            >
+              Save
+            </button>
+          </form>
+        </div>
+      ))}
     </div>
+  );
+}
+
+function Section({
+  title,
+  count,
+  countBadge,
+  children,
+}: {
+  title: string;
+  count: number;
+  countBadge?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className={styles.panel}>
+      <div className={styles.linkRow} style={{ marginBottom: 10 }}>
+        <h2 className={styles.panelTitle} style={{ margin: 0 }}>
+          {title}
+        </h2>
+        {count > 0 && (
+          <span className={countBadge ?? styles.badge}>{count}</span>
+        )}
+      </div>
+      {children}
+    </section>
   );
 }
 
@@ -87,44 +132,63 @@ export default async function MyWorkPage() {
   const done = tasks.filter((task) => task.status === "done").slice(0, 20);
 
   return (
-    <main className={styles.shell}>
-      <CrmHeader
-        kicker="Tram Control / Delivery"
-        title="My Work"
-        subtitle={`${open.length} open task${open.length === 1 ? "" : "s"} across ${context.workspace.name} · ${mine.length} assigned to you`}
-      />
+    <div className={styles.page}>
+      <header className={styles.header}>
+        <div>
+          <p className={styles.kicker}>Tram Control / Delivery</p>
+          <h1 className={styles.title}>
+            My <em>Work</em>
+          </h1>
+          <p className={styles.subtitle}>
+            {open.length} open task{open.length === 1 ? "" : "s"} across{" "}
+            {context.workspace.name} · {mine.length} assigned to you
+          </p>
+        </div>
+      </header>
 
-      {error && <CrmNotReadyNotice />}
+      {error && (
+        <div className={styles.notice}>
+          The CRM tables are not live on Supabase yet. Run the CRM foundation
+          migration (supabase/migrations) in the Supabase SQL Editor, then
+          reload this page.
+        </div>
+      )}
 
-      <section className={styles.panel}>
-        <h2 style={{ marginTop: 0 }}>Assigned to me</h2>
+      <Section title="Assigned to me" count={mine.length}>
         <TaskList tasks={mine} emptyText="Nothing assigned to you right now." />
-      </section>
+      </Section>
 
-      <section className={styles.panel}>
-        <h2 style={{ marginTop: 0 }}>Overdue</h2>
+      <Section
+        title="Overdue"
+        count={overdue.length}
+        countBadge={`${styles.badge} ${styles.badgeRed}`}
+      >
         <TaskList tasks={overdue} emptyText="Nothing overdue. Clean slate." />
-      </section>
+      </Section>
 
-      <section className={styles.panel}>
-        <h2 style={{ marginTop: 0 }}>Due today</h2>
+      <Section
+        title="Due today"
+        count={dueToday.length}
+        countBadge={`${styles.badge} ${styles.badgeAmber}`}
+      >
         <TaskList tasks={dueToday} emptyText="Nothing due today." />
-      </section>
+      </Section>
 
-      <section className={styles.panel}>
-        <h2 style={{ marginTop: 0 }}>Upcoming</h2>
+      <Section title="Upcoming" count={upcoming.length}>
         <TaskList tasks={upcoming} emptyText="No upcoming dated tasks." />
-      </section>
+      </Section>
 
-      <section className={styles.panel}>
-        <h2 style={{ marginTop: 0 }}>No due date</h2>
+      <Section title="No due date" count={noDate.length}>
         <TaskList tasks={noDate} emptyText="Every open task has a date." />
-      </section>
+      </Section>
 
-      <section className={styles.panel}>
-        <h2 style={{ marginTop: 0 }}>Recently done</h2>
+      <Section
+        title="Recently done"
+        count={done.length}
+        countBadge={`${styles.badge} ${styles.badgeGreen}`}
+      >
         <TaskList tasks={done} emptyText="No completed tasks yet." />
-      </section>
-    </main>
+      </Section>
+    </div>
   );
 }

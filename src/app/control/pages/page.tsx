@@ -3,9 +3,8 @@ import { getWorkspaceContext } from "@/lib/control/workspace";
 import { createClient } from "@/lib/supabase/server";
 import { PAGE_TEMPLATES } from "@/lib/control/page-templates";
 import type { Site, SitePage } from "@/types/control/pages";
-import CrmHeader, { CrmNotReadyNotice } from "../crm/crm-header";
 import { createPage, createSite, deleteSite, updateSite } from "./actions";
-import styles from "../crm/crm.module.css";
+import ui from "../ui/ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
 export const instant = false;
@@ -65,23 +64,35 @@ export default async function PagesPage({
   const siteById = new Map(sites.map((site) => [site.id, site]));
 
   return (
-    <main className={styles.shell}>
-      <CrmHeader
-        kicker="Tram Control / Websites"
-        title="Pages & Sites"
-        subtitle={`${pages.length} page${pages.length === 1 ? "" : "s"} across ${sites.length} site${sites.length === 1 ? "" : "s"} in ${context.workspace.name}`}
-      />
+    <main className={ui.page}>
+      <header className={ui.header}>
+        <div>
+          <p className={ui.kicker}>Tram Control / Websites</p>
+          <h1 className={ui.title}>
+            Pages &amp; <em>Sites</em>
+          </h1>
+          <p className={ui.subtitle}>
+            {`${pages.length} page${pages.length === 1 ? "" : "s"} across ${sites.length} site${sites.length === 1 ? "" : "s"} in ${context.workspace.name}`}
+          </p>
+        </div>
+      </header>
 
-      {error && <CrmNotReadyNotice />}
+      {error && (
+        <div className={ui.notice}>
+          The CRM tables are not live on Supabase yet. Run the CRM foundation
+          migration (supabase/migrations) in the Supabase SQL Editor, then reload
+          this page.
+        </div>
+      )}
       {params.error && (
-        <div className={styles.notice}>
+        <div className={ui.error}>
           {ERROR_MESSAGES[params.error] ??
             "Something went wrong saving. Please check the fields and try again."}
         </div>
       )}
       {params.saved && (
         <div
-          className={styles.notice}
+          className={ui.notice}
           style={{
             borderColor: "rgba(74, 222, 128, 0.35)",
             background: "rgba(74, 222, 128, 0.08)",
@@ -92,53 +103,99 @@ export default async function PagesPage({
         </div>
       )}
 
-      <section className={styles.panel}>
-        <h2 style={{ marginTop: 0 }}>Sites</h2>
+      <section className={ui.panel}>
+        <h2 className={ui.panelTitle}>Sites</h2>
+        <p className={ui.panelHint}>
+          Pages live under a site, and a site must be published (along with the
+          page) before its pages are public. Deleting a site also deletes its
+          pages.
+        </p>
+
         {sites.length === 0 && !error ? (
-          <div className={styles.empty}>
-            No sites yet. Create one below — pages live under a site, and a site
-            must be published (along with the page) before its pages are public.
+          <div className={ui.empty}>
+            <p className={ui.emptyTitle}>No sites yet</p>
+            <p className={ui.emptyText}>
+              Create one below — pages live under a site, and a site must be
+              published (along with the page) before its pages are public.
+            </p>
           </div>
         ) : (
-          <div className={styles.timeline}>
+          <div>
             {sites.map((site) => (
-              <div key={site.id} className={styles.timelineItem}>
-                <form action={updateSite}>
+              <div key={site.id}>
+                <div className={ui.listRow}>
+                  <div className={ui.linkRow}>
+                    <span
+                      aria-hidden
+                      style={{
+                        width: 12,
+                        height: 12,
+                        borderRadius: 999,
+                        flexShrink: 0,
+                        background: site.theme?.primary_color || "#8b5cf6",
+                        boxShadow: "0 0 0 3px rgba(255,255,255,0.06)",
+                      }}
+                    />
+                    <div>
+                      <p className={ui.cardTitle}>{site.name}</p>
+                      <p className={ui.cardMeta}>/{site.slug}</p>
+                    </div>
+                  </div>
+                  <div className={ui.linkRow}>
+                    {site.is_published ? (
+                      <span className={`${ui.badge} ${ui.badgeGreen}`}>Published</span>
+                    ) : (
+                      <span className={ui.badge}>Draft</span>
+                    )}
+                    <form action={deleteSite}>
+                      <input type="hidden" name="id" value={site.id} />
+                      <button
+                        type="submit"
+                        className={`${ui.btnDanger} ${ui.btnSmall}`}
+                      >
+                        Delete site
+                      </button>
+                    </form>
+                  </div>
+                </div>
+
+                <form
+                  action={updateSite}
+                  className={ui.form}
+                  style={{ padding: "16px 4px 20px" }}
+                >
                   <input type="hidden" name="id" value={site.id} />
-                  <div className={styles.formGrid}>
-                    <label className={styles.field}>
-                      Site name *
+                  <div className={ui.formRow}>
+                    <label className={ui.field}>
+                      <span className={ui.label}>Site name *</span>
                       <input
-                        className={styles.input}
+                        className={ui.input}
                         name="name"
                         defaultValue={site.name}
                         required
                       />
                     </label>
-                    <label className={styles.field}>
-                      Slug *
+                    <label className={ui.field}>
+                      <span className={ui.label}>Slug *</span>
                       <input
-                        className={styles.input}
+                        className={ui.input}
                         name="slug"
                         defaultValue={site.slug}
                         required
                       />
                     </label>
-                    <label className={styles.field}>
-                      Primary colour
+                    <label className={ui.field}>
+                      <span className={ui.label}>Primary colour</span>
                       <input
-                        className={styles.input}
+                        className={ui.input}
                         name="primary_color"
                         defaultValue={site.theme?.primary_color ?? ""}
                         placeholder="#8b5cf6"
                       />
                     </label>
                   </div>
-                  <div className={styles.toolbar} style={{ marginTop: 10 }}>
-                    <label
-                      className={styles.muted}
-                      style={{ display: "flex", gap: 6, alignItems: "center" }}
-                    >
+                  <div className={ui.toolbar}>
+                    <label className={ui.checkbox}>
                       <input
                         type="checkbox"
                         name="is_published"
@@ -146,122 +203,164 @@ export default async function PagesPage({
                       />
                       Site is published
                     </label>
-                    <span className={styles.badge}>
-                      {site.is_published ? "Published" : "Draft"}
-                    </span>
-                    <button type="submit" className={styles.button}>
+                    <span className={ui.grow} />
+                    <button
+                      type="submit"
+                      className={`${ui.btnPrimary} ${ui.btnSmall}`}
+                    >
                       Save site
                     </button>
                   </div>
-                </form>
-                <form action={deleteSite} style={{ marginTop: 8 }}>
-                  <input type="hidden" name="id" value={site.id} />
-                  <button type="submit" className={styles.buttonSecondary}>
-                    Delete site (and its pages)
-                  </button>
                 </form>
               </div>
             ))}
           </div>
         )}
 
-        <h3 style={{ margin: "20px 0 10px" }}>Create a site</h3>
-        <form action={createSite}>
-          <div className={styles.formGrid}>
-            <label className={styles.field}>
-              Site name *
-              <input className={styles.input} name="name" required />
+        <hr className={ui.divider} />
+        <h3 className={ui.panelTitle}>Create a site</h3>
+        <p className={ui.panelHint}>A site groups pages under one brand.</p>
+        <form action={createSite} className={ui.form}>
+          <div className={ui.formRow}>
+            <label className={ui.field}>
+              <span className={ui.label}>Site name *</span>
+              <input className={ui.input} name="name" required />
             </label>
-            <label className={styles.field}>
-              Slug (optional)
+            <label className={ui.field}>
+              <span className={ui.label}>Slug (optional)</span>
               <input
-                className={styles.input}
+                className={ui.input}
                 name="slug"
                 placeholder="auto from name"
               />
             </label>
-            <label className={styles.field}>
-              Primary colour
+            <label className={ui.field}>
+              <span className={ui.label}>Primary colour</span>
               <input
-                className={styles.input}
+                className={ui.input}
                 name="primary_color"
                 placeholder="#8b5cf6"
               />
             </label>
           </div>
-          <button type="submit" className={styles.button}>
-            Create site
-          </button>
+          <div>
+            <button type="submit" className={ui.btnPrimary}>
+              Create site
+            </button>
+          </div>
         </form>
       </section>
 
-      <section className={styles.panel}>
-        <h2 style={{ marginTop: 0 }}>Pages</h2>
+      <section className={ui.panel}>
+        <h2 className={ui.panelTitle}>Pages</h2>
+        <p className={ui.panelHint}>
+          Every page is built from sections and gets a public link once it and
+          its site are published.
+        </p>
+
         {pages.length === 0 ? (
-          <div className={styles.empty}>
-            No pages yet. Create the first one below from a template.
+          <div className={ui.empty}>
+            <p className={ui.emptyTitle}>No pages yet</p>
+            <p className={ui.emptyText}>
+              Create the first one below from a template.
+            </p>
           </div>
         ) : (
-          <table className={styles.table}>
-            <thead>
-              <tr>
-                <th>Title</th>
-                <th>Site</th>
-                <th>Status</th>
-                <th>Views</th>
-                <th>Public link</th>
-              </tr>
-            </thead>
-            <tbody>
-              {pages.map((page) => {
-                const site = siteById.get(page.site_id);
-                const isLive = page.is_published && site?.is_published;
-                return (
-                  <tr key={page.id}>
-                    <td>
-                      <Link href={`/control/pages/${page.id}`}>{page.title}</Link>
-                      <div className={styles.muted}>/{page.slug}</div>
-                    </td>
-                    <td>{page.sites?.name ?? site?.name ?? "—"}</td>
-                    <td>
-                      <span className={styles.badge}>
-                        {isLive
-                          ? "Live"
-                          : page.is_published
-                            ? "Page published (site is draft)"
-                            : "Draft"}
-                      </span>
-                    </td>
-                    <td>{viewCounts.get(page.id) ?? 0}</td>
-                    <td>
-                      {isLive ? (
-                        <input
-                          className={styles.input}
-                          readOnly
-                          value={`/p/${page.slug}`}
-                          style={{ width: 170 }}
-                          aria-label={`Public link for ${page.title}`}
-                        />
-                      ) : (
-                        <span className={styles.muted}>—</span>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          <div className={ui.tableWrap}>
+            <table className={ui.table}>
+              <thead>
+                <tr>
+                  <th>Title</th>
+                  <th>Site</th>
+                  <th>Status</th>
+                  <th>Views</th>
+                  <th>Public link</th>
+                </tr>
+              </thead>
+              <tbody>
+                {pages.map((page) => {
+                  const site = siteById.get(page.site_id);
+                  const isLive = page.is_published && site?.is_published;
+                  return (
+                    <tr key={page.id}>
+                      <td>
+                        <Link href={`/control/pages/${page.id}`}>{page.title}</Link>
+                        <div className={ui.cellMuted}>/{page.slug}</div>
+                      </td>
+                      <td>{page.sites?.name ?? site?.name ?? "—"}</td>
+                      <td>
+                        {isLive ? (
+                          <span className={`${ui.badge} ${ui.badgeGreen}`}>Live</span>
+                        ) : page.is_published ? (
+                          <span className={`${ui.badge} ${ui.badgeAmber}`}>
+                            Site is draft
+                          </span>
+                        ) : (
+                          <span className={ui.badge}>Draft</span>
+                        )}
+                      </td>
+                      <td>{viewCounts.get(page.id) ?? 0}</td>
+                      <td>
+                        {isLive ? (
+                          <span className={ui.mono}>/p/{page.slug}</span>
+                        ) : (
+                          <span className={ui.cellMuted}>—</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         )}
 
-        <h3 style={{ margin: "20px 0 10px" }}>Create a page</h3>
+        <hr className={ui.divider} />
+        <h3 className={ui.panelTitle}>Create a page</h3>
+        <p className={ui.panelHint}>
+          Start from a template, then customise the sections in the editor.
+        </p>
         {sites.length === 0 ? (
-          <p className={styles.muted}>Create a site first, then add pages to it.</p>
+          <p className={ui.cellMuted}>Create a site first, then add pages to it.</p>
         ) : (
-          <form action={createPage}>
-            <div className={styles.formGrid}>
-              <label className={styles.field}>
-                Site *
-                <select className={styles.select} name="site_id" required defaultValue={sites[0].id}>
+          <form action={createPage} className={ui.form}>
+            <div className={ui.grid3}>
+              {PAGE_TEMPLATES.map((template, index) => (
+                <label
+                  key={template.id}
+                  className={ui.card}
+                  style={{ cursor: "pointer", display: "block" }}
+                >
+                  <span
+                    className={ui.linkRow}
+                    style={{ marginBottom: 6, display: "flex" }}
+                  >
+                    <input
+                      type="radio"
+                      name="template"
+                      value={template.id}
+                      defaultChecked={index === 0}
+                      style={{ accentColor: "#8b5cf6", width: 16, height: 16 }}
+                    />
+                    <span className={ui.cardTitle} style={{ margin: 0 }}>
+                      {template.name}
+                    </span>
+                  </span>
+                  <span className={ui.cardMeta} style={{ display: "block" }}>
+                    {template.description}
+                  </span>
+                </label>
+              ))}
+            </div>
+            <div className={ui.formRow}>
+              <label className={ui.field}>
+                <span className={ui.label}>Site *</span>
+                <select
+                  className={ui.select}
+                  name="site_id"
+                  required
+                  defaultValue={sites[0].id}
+                >
                   {sites.map((site) => (
                     <option key={site.id} value={site.id}>
                       {site.name}
@@ -269,35 +368,27 @@ export default async function PagesPage({
                   ))}
                 </select>
               </label>
-              <label className={styles.field}>
-                Template *
-                <select className={styles.select} name="template" required defaultValue={PAGE_TEMPLATES[0].id}>
-                  {PAGE_TEMPLATES.map((template) => (
-                    <option key={template.id} value={template.id}>
-                      {template.name} — {template.description}
-                    </option>
-                  ))}
-                </select>
+              <label className={ui.field}>
+                <span className={ui.label}>Page title *</span>
+                <input className={ui.input} name="title" required />
               </label>
-              <label className={styles.field}>
-                Page title *
-                <input className={styles.input} name="title" required />
-              </label>
-              <label className={styles.field}>
-                Slug (optional)
+              <label className={ui.field}>
+                <span className={ui.label}>Slug (optional)</span>
                 <input
-                  className={styles.input}
+                  className={ui.input}
                   name="slug"
                   placeholder="auto from title"
                 />
               </label>
             </div>
-            <button type="submit" className={styles.button}>
-              Create page
-            </button>
-            <p className={styles.muted} style={{ margin: "10px 0 0" }}>
-              You will land on the page editor to customise the sections.
-            </p>
+            <div className={ui.toolbar}>
+              <button type="submit" className={ui.btnPrimary}>
+                Create page
+              </button>
+              <span className={ui.cellMuted}>
+                You will land on the page editor to customise the sections.
+              </span>
+            </div>
           </form>
         )}
       </section>
