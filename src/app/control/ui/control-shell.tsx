@@ -71,12 +71,13 @@ const navigation: NavEntry[] = [
     name: "Sales",
     icon: TrendingUp,
     children: [
-      { name: "Opportunities", href: "/control/pipeline" },
-      { name: "Pipelines", href: "/control/pipeline" },
+      { name: "Opportunities", href: "/control/sales/opportunities" },
+      { name: "Pipelines", href: "/control/sales/pipelines" },
       { name: "Activities", href: "/control/follow-ups" },
-      { name: "Proposals" },
+      { name: "Proposals", href: "/control/sales/proposals" },
       { name: "Products & Services", href: "/control/products" },
-      { name: "Forecasting" },
+      { name: "Forecasting", href: "/control/sales/forecasting" },
+      { name: "Board", href: "/control/pipeline" },
     ],
   },
   {

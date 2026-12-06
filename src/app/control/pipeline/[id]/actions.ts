@@ -67,10 +67,12 @@ export async function updateDeal(formData: FormData) {
   const value = Number.isFinite(rawValue) && rawValue > 0 ? rawValue : 0;
 
   // Load the current deal so a transition into won/lost can be
-  // detected (and notified) after the update succeeds.
+  // detected (and notified) after the update succeeds. select("*") so
+  // the sales-migration fields (priority / source / lost_reason) are
+  // read defensively before that migration runs.
   const { data: previous } = await supabase
     .from("deals")
-    .select("status, assigned_to, created_by")
+    .select("*")
     .eq("id", id)
     .eq("workspace_id", workspaceId)
     .maybeSingle();
@@ -78,23 +80,54 @@ export async function updateDeal(formData: FormData) {
   const newStatus = statusForStageName(stage.name);
   const submittedAssignee = text(formData, "assigned_to");
 
-  const { error } = await supabase
+  const basePayload = {
+    title,
+    value,
+    currency: text(formData, "currency") ?? "BDT",
+    stage_id: stage.id,
+    pipeline_id: stage.pipeline_id,
+    status: newStatus,
+    expected_close_date: text(formData, "expected_close_date"),
+    contact_id: text(formData, "contact_id"),
+    company_id: text(formData, "company_id"),
+    assigned_to: submittedAssignee,
+    description: text(formData, "description"),
+  };
+
+  // Sales fields (priority / source / lost_reason). The lost reason is
+  // only overwritten when the form actually rendered the field —
+  // otherwise the stored reason is kept untouched.
+  const submittedPriority = text(formData, "priority");
+  const extendedPayload: Record<string, unknown> = {
+    ...basePayload,
+    priority:
+      submittedPriority === "low" ||
+      submittedPriority === "medium" ||
+      submittedPriority === "high"
+        ? submittedPriority
+        : "medium",
+    source: text(formData, "source"),
+  };
+  if (typeof formData.get("lost_reason") === "string") {
+    extendedPayload.lost_reason = text(formData, "lost_reason");
+  }
+
+  let { error } = await supabase
     .from("deals")
-    .update({
-      title,
-      value,
-      currency: text(formData, "currency") ?? "BDT",
-      stage_id: stage.id,
-      pipeline_id: stage.pipeline_id,
-      status: newStatus,
-      expected_close_date: text(formData, "expected_close_date"),
-      contact_id: text(formData, "contact_id"),
-      company_id: text(formData, "company_id"),
-      assigned_to: submittedAssignee,
-      description: text(formData, "description"),
-    })
+    .update(extendedPayload)
     .eq("id", id)
     .eq("workspace_id", workspaceId);
+
+  if (error) {
+    // Sales columns not live yet — retry with the core fields only,
+    // so editing a deal keeps working before the migration runs
+    // (same fallback pattern as Contacts).
+    ({ error } = await supabase
+      .from("deals")
+      .update(basePayload)
+      .eq("id", id)
+      .eq("workspace_id", workspaceId));
+  }
 
   if (error) {
     redirect(`/control/pipeline/${id}?error=update-failed`);
@@ -113,6 +146,119 @@ export async function updateDeal(formData: FormData) {
       ].filter((userId) => userId !== context.userId),
       type: newStatus === "won" ? "deal_won" : "deal_lost",
       title: `Deal ${newStatus}: ${title}`,
+      link: `/control/pipeline/${id}`,
+    });
+  }
+
+  revalidatePath("/control/pipeline");
+  revalidatePath(`/control/pipeline/${id}`);
+  redirect(`/control/pipeline/${id}`);
+}
+
+// Quick status actions from the deal header: Mark won / Mark lost /
+// Reopen. Won/Lost move the deal into the pipeline's stage of the same
+// name when one exists (the board's stage-name rule); Reopen returns
+// the deal to the pipeline's first stage when it currently sits in a
+// Won/Lost stage. Transitions into won/lost notify exactly like
+// updateDeal does.
+export async function markDealStatus(formData: FormData) {
+  const context = await getWorkspaceContext();
+  const supabase = await createClient();
+  const workspaceId = context.workspace.id;
+
+  const id = text(formData, "id");
+  const target = text(formData, "target_status");
+  if (!id || (target !== "won" && target !== "lost" && target !== "open")) {
+    redirect("/control/pipeline");
+  }
+
+  const { data: deal } = await supabase
+    .from("deals")
+    .select("*")
+    .eq("id", id)
+    .eq("workspace_id", workspaceId)
+    .maybeSingle();
+
+  if (!deal) {
+    redirect("/control/pipeline");
+  }
+
+  const { data: stageRows } = await supabase
+    .from("pipeline_stages")
+    .select("id, pipeline_id, name, position")
+    .eq("workspace_id", workspaceId)
+    .eq("pipeline_id", deal.pipeline_id)
+    .order("position", { ascending: true });
+
+  type StageWithPosition = StageLookup & { position: number };
+  const stages = (stageRows ?? []) as StageWithPosition[];
+  const stageByName = (name: string) =>
+    stages.find(
+      (stage) => stage.name.trim().toLowerCase() === name,
+    );
+
+  let stageId = deal.stage_id as string;
+  if (target === "won" || target === "lost") {
+    const named = stageByName(target);
+    if (named) {
+      stageId = named.id;
+    }
+  } else {
+    // Reopen: leave Won/Lost stages behind for the first stage.
+    const current = stages.find((stage) => stage.id === stageId);
+    if (current && statusForStageName(current.name) !== "open") {
+      if (stages.length > 0) {
+        stageId = stages[0].id;
+      }
+    }
+  }
+
+  const stage = stages.find((candidate) => candidate.id === stageId);
+  const update: Record<string, unknown> = {
+    stage_id: stageId,
+    pipeline_id: stage?.pipeline_id ?? deal.pipeline_id,
+    status: target,
+  };
+
+  // Keep a submitted lost reason; when the field is absent or blank
+  // the stored reason is left untouched.
+  const submittedReason =
+    target === "lost" ? text(formData, "lost_reason") : null;
+  if (submittedReason) {
+    update.lost_reason = submittedReason;
+  }
+
+  let { error } = await supabase
+    .from("deals")
+    .update(update)
+    .eq("id", id)
+    .eq("workspace_id", workspaceId);
+
+  if (error && "lost_reason" in update) {
+    // Sales columns not live yet — retry without the lost reason.
+    delete update.lost_reason;
+    ({ error } = await supabase
+      .from("deals")
+      .update(update)
+      .eq("id", id)
+      .eq("workspace_id", workspaceId));
+  }
+
+  if (error) {
+    redirect(`/control/pipeline/${id}?error=update-failed`);
+  }
+
+  if (
+    (target === "won" || target === "lost") &&
+    deal.status !== target
+  ) {
+    await notify(supabase, {
+      workspaceId,
+      userIds: [deal.assigned_to, deal.created_by].filter(
+        (userId) => userId !== context.userId,
+      ),
+      type: target === "won" ? "deal_won" : "deal_lost",
+      title: `Deal ${target}: ${deal.title}`,
       link: `/control/pipeline/${id}`,
     });
   }

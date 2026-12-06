@@ -1,0 +1,267 @@
+.page {
+  min-height: 100vh;
+  background: #f4f4f6;
+  color: #17131f;
+  padding: 40px 16px 64px;
+  font-family: Georgia, "Times New Roman", serif;
+}
+
+.sheet {
+  max-width: 760px;
+  margin: 0 auto;
+  background: #fff;
+  border: 1px solid #e3e0ea;
+  border-radius: 8px;
+  padding: 44px clamp(22px, 5vw, 52px);
+  box-shadow: 0 8px 30px rgba(23, 19, 31, 0.06);
+  position: relative;
+}
+
+.head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 20px;
+  flex-wrap: wrap;
+  border-bottom: 2px solid #17131f;
+  padding-bottom: 20px;
+  margin-bottom: 24px;
+}
+
+.business {
+  font-size: 22px;
+  font-weight: 700;
+  margin: 0;
+}
+
+.docTitle {
+  font-size: 13px;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: #6f6880;
+  margin: 0 0 4px;
+}
+
+.proposalTitle {
+  font-size: 17px;
+  margin: 8px 0 0;
+  color: #17131f;
+}
+
+.number {
+  font-size: 26px;
+  font-weight: 700;
+  margin: 0;
+  text-align: right;
+}
+
+.meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 14px;
+  margin-bottom: 26px;
+  font-size: 14px;
+}
+
+.meta dt {
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #6f6880;
+  margin-bottom: 3px;
+}
+
+.meta dd {
+  margin: 0;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  margin-bottom: 8px;
+}
+
+.table th {
+  text-align: left;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #6f6880;
+  padding: 8px 10px;
+  border-bottom: 1px solid #17131f;
+}
+
+.table td {
+  padding: 10px;
+  border-bottom: 1px solid #eceaf1;
+  vertical-align: top;
+}
+
+.itemDescription {
+  color: #6f6880;
+  font-size: 13px;
+  margin-top: 2px;
+}
+
+.num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.totals {
+  max-width: 320px;
+  margin-left: auto;
+  font-size: 14px;
+}
+
+.totals p {
+  display: flex;
+  justify-content: space-between;
+  margin: 6px 0;
+}
+
+.totals .grand {
+  font-weight: 700;
+  font-size: 16px;
+  border-top: 1px solid #17131f;
+  padding-top: 8px;
+}
+
+.stamp {
+  display: inline-block;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  padding: 6px 14px;
+  border: 2px solid currentColor;
+  border-radius: 6px;
+  transform: rotate(-4deg);
+}
+
+.stampAccepted {
+  color: #1c7c3c;
+}
+
+.stampRejected {
+  color: #b3261e;
+}
+
+.stampOpen {
+  color: #b3540a;
+}
+
+.stampNeutral {
+  color: #6f6880;
+}
+
+.banner {
+  border-radius: 6px;
+  padding: 14px 18px;
+  font-size: 15px;
+  margin-bottom: 24px;
+  border: 1px solid;
+}
+
+.bannerAccepted {
+  background: #eefaf1;
+  border-color: #bfe6cb;
+  color: #14532d;
+}
+
+.bannerRejected {
+  background: #fdf0ef;
+  border-color: #f3c6c2;
+  color: #7a1d17;
+}
+
+.bannerNeutral {
+  background: #f4f2f8;
+  border-color: #ddd8ea;
+  color: #4c465c;
+}
+
+.sectionTitle {
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #6f6880;
+  margin: 28px 0 8px;
+}
+
+.bodyText {
+  font-size: 14px;
+  color: #4c465c;
+  white-space: pre-wrap;
+  margin: 0;
+}
+
+.respond {
+  margin-top: 32px;
+  border-top: 1px solid #eceaf1;
+  padding-top: 22px;
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.respondText {
+  font-size: 14px;
+  color: #4c465c;
+  width: 100%;
+  margin: 0;
+}
+
+.btn {
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  padding: 11px 22px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  cursor: pointer;
+}
+
+.btnAccept {
+  background: #1c7c3c;
+  color: #fff;
+}
+
+.btnReject {
+  background: #fff;
+  color: #b3261e;
+  border-color: #b3261e;
+}
+
+.btnPrint {
+  background: #fff;
+  color: #17131f;
+  border-color: #17131f;
+  font-size: 13px;
+  padding: 8px 16px;
+}
+
+.errorNote {
+  margin-top: 18px;
+  font-size: 14px;
+  color: #b3261e;
+}
+
+@media print {
+  .page {
+    background: #fff;
+    padding: 0;
+  }
+
+  .sheet {
+    border: 0;
+    box-shadow: none;
+    max-width: none;
+  }
+
+  .noPrint {
+    display: none !important;
+  }
+}

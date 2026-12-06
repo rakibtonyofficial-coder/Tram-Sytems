@@ -10,6 +10,7 @@ import {
   addDealFollowUp,
   addDealNote,
   deleteDeal,
+  markDealStatus,
   updateDeal,
 } from "./actions";
 import styles from "../../ui/ui.module.css";
@@ -18,6 +19,10 @@ import styles from "../../ui/ui.module.css";
 export const instant = false;
 
 type DealRow = Deal & {
+  // Sales-migration fields — read defensively until the migration runs.
+  priority?: string | null;
+  source?: string | null;
+  lost_reason?: string | null;
   pipelines: { id: string; name: string } | null;
   contacts: { id: string; first_name: string; last_name: string | null } | null;
   companies: { id: string; name: string } | null;
@@ -98,6 +103,23 @@ function activityBadgeClass(type: string): string {
   return type === "follow_up"
     ? `${styles.badge} ${styles.badgeAmber}`
     : `${styles.badge} ${styles.badgePurple}`;
+}
+
+function priorityOf(deal: DealRow): string {
+  return deal.priority === "high" || deal.priority === "low"
+    ? deal.priority
+    : "medium";
+}
+
+function priorityBadgeClass(priority: string): string {
+  switch (priority) {
+    case "high":
+      return `${styles.badge} ${styles.badgeRed}`;
+    case "low":
+      return styles.badge;
+    default:
+      return `${styles.badge} ${styles.badgeAmber}`;
+  }
 }
 
 async function loadMembers(
@@ -247,6 +269,11 @@ export default async function DealDetailPage({
     deal.expected_close_date !== null &&
     deal.expected_close_date < todayString();
 
+  const priority = priorityOf(deal);
+  const isLostContext =
+    deal.status === "lost" ||
+    (currentStage?.name.trim().toLowerCase() ?? "") === "lost";
+
   const nowTime = new Date().getTime();
 
   const subtitleParts = [
@@ -266,6 +293,54 @@ export default async function DealDetailPage({
         </div>
         <div className={styles.headerActions}>
           <span className={statusBadgeClass(deal.status)}>{deal.status}</span>
+          <span className={priorityBadgeClass(priority)}>
+            {priority} priority
+          </span>
+          {deal.status === "open" ? (
+            <>
+              <form action={markDealStatus}>
+                <input type="hidden" name="id" value={deal.id} />
+                <input type="hidden" name="target_status" value="won" />
+                <button
+                  type="submit"
+                  className={`${styles.btnPrimary} ${styles.btnSmall}`}
+                >
+                  Mark won
+                </button>
+              </form>
+              <form
+                action={markDealStatus}
+                style={{ display: "flex", gap: 8, alignItems: "center" }}
+              >
+                <input type="hidden" name="id" value={deal.id} />
+                <input type="hidden" name="target_status" value="lost" />
+                <input
+                  className={styles.input}
+                  name="lost_reason"
+                  placeholder="Lost reason (optional)"
+                  defaultValue={deal.lost_reason ?? ""}
+                  style={{ width: 180 }}
+                />
+                <button
+                  type="submit"
+                  className={`${styles.btnDanger} ${styles.btnSmall}`}
+                >
+                  Mark lost
+                </button>
+              </form>
+            </>
+          ) : (
+            <form action={markDealStatus}>
+              <input type="hidden" name="id" value={deal.id} />
+              <input type="hidden" name="target_status" value="open" />
+              <button
+                type="submit"
+                className={`${styles.btnGhost} ${styles.btnSmall}`}
+              >
+                Reopen
+              </button>
+            </form>
+          )}
           <Link href="/control/pipeline" className={styles.btnGhost}>
             ← Pipeline
           </Link>
@@ -425,6 +500,40 @@ export default async function DealDetailPage({
                   ))}
                 </select>
               </label>
+              <div className={styles.formRow}>
+                <label className={styles.field}>
+                  <span className={styles.label}>Priority</span>
+                  <select
+                    className={styles.select}
+                    name="priority"
+                    defaultValue={priority}
+                  >
+                    <option value="low">Low</option>
+                    <option value="medium">Medium</option>
+                    <option value="high">High</option>
+                  </select>
+                </label>
+                <label className={styles.field}>
+                  <span className={styles.label}>Source</span>
+                  <input
+                    className={styles.input}
+                    name="source"
+                    placeholder="Referral, website, Facebook..."
+                    defaultValue={deal.source ?? ""}
+                  />
+                </label>
+              </div>
+              {isLostContext && (
+                <label className={styles.field}>
+                  <span className={styles.label}>Lost reason</span>
+                  <input
+                    className={styles.input}
+                    name="lost_reason"
+                    placeholder="Went with a competitor, budget cut..."
+                    defaultValue={deal.lost_reason ?? ""}
+                  />
+                </label>
+              )}
               <label className={styles.field}>
                 <span className={styles.label}>Description</span>
                 <textarea
