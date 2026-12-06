@@ -100,9 +100,9 @@ const navigation: NavEntry[] = [
     icon: FolderKanban,
     children: [
       { name: "All Projects", href: "/control/projects" },
-      { name: "Templates" },
-      { name: "Milestones" },
-      { name: "Time Tracking" },
+      { name: "Templates", href: "/control/projects/templates" },
+      { name: "Milestones", href: "/control/projects/milestones" },
+      { name: "Time Tracking", href: "/control/projects/time" },
     ],
   },
   {
@@ -110,9 +110,9 @@ const navigation: NavEntry[] = [
     icon: CheckCircle2,
     children: [
       { name: "My Tasks", href: "/control/tasks" },
-      { name: "Team Tasks" },
-      { name: "Board" },
-      { name: "Calendar" },
+      { name: "Team Tasks", href: "/control/tasks/team" },
+      { name: "Board", href: "/control/tasks/board" },
+      { name: "Calendar", href: "/control/tasks/calendar" },
     ],
   },
   { name: "Conversations", icon: MessageSquare, soon: true },

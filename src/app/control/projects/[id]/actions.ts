@@ -9,7 +9,6 @@ import {
   PROJECT_STATUSES,
   TASK_PRIORITIES,
   TASK_STATUSES,
-  type ProjectStatus,
   type TaskPriority,
   type TaskStatus,
 } from "@/types/control/projects";
@@ -40,10 +39,48 @@ function taskPriority(value: string | null): TaskPriority {
     : "medium";
 }
 
-function projectStatus(value: string | null): ProjectStatus {
-  return (PROJECT_STATUSES as readonly string[]).includes(value ?? "")
-    ? (value as ProjectStatus)
+// Projects depth (migration 20261207003000): wider status set plus
+// priority / budget / currency / manager columns. The shared
+// PROJECT_STATUSES list predates the migration, so the widened values
+// are validated locally here.
+const PROJECT_STATUS_VALUES = [
+  "planning",
+  "not_started",
+  "active",
+  "on_hold",
+  "at_risk",
+  "completed",
+  "cancelled",
+  "archived",
+] as const;
+
+const PROJECT_PRIORITIES = ["low", "medium", "high", "urgent"] as const;
+
+const PROJECT_CURRENCIES = ["BDT", "USD", "EUR"] as const;
+
+function projectStatusValue(value: string | null): string {
+  return (PROJECT_STATUS_VALUES as readonly string[]).includes(value ?? "")
+    ? (value as string)
     : "planning";
+}
+
+function projectPriority(value: string | null): string {
+  return (PROJECT_PRIORITIES as readonly string[]).includes(value ?? "")
+    ? (value as string)
+    : "medium";
+}
+
+function projectCurrency(value: string | null): string {
+  return (PROJECT_CURRENCIES as readonly string[]).includes(value ?? "")
+    ? (value as string)
+    : "BDT";
+}
+
+function numberOrNull(formData: FormData, key: string): number | null {
+  const raw = text(formData, key);
+  if (!raw) return null;
+  const parsed = Number.parseFloat(raw);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
 }
 
 function projectPath(projectId: string): string {
@@ -57,24 +94,63 @@ function taskPath(projectId: string, taskId: string): string {
 export async function updateProject(formData: FormData) {
   const context = await getWorkspaceContext();
   const supabase = await createClient();
+  const workspaceId = context.workspace.id;
 
   const id = text(formData, "id");
   if (!id) {
     redirect("/control/projects?error=missing-id");
   }
 
-  const { error } = await supabase
+  const submittedStatus = projectStatusValue(text(formData, "status"));
+
+  const basePayload: Record<string, unknown> = {
+    name: text(formData, "name"),
+    description: text(formData, "description"),
+    status: submittedStatus,
+    start_date: text(formData, "start_date"),
+    due_date: text(formData, "due_date"),
+    company_id: text(formData, "company_id"),
+  };
+
+  // Projects-depth fields (priority / budget / currency / manager).
+  const extendedPayload: Record<string, unknown> = {
+    ...basePayload,
+    priority: projectPriority(text(formData, "priority")),
+    budget: numberOrNull(formData, "budget"),
+    currency: projectCurrency(text(formData, "currency")),
+    manager_id: text(formData, "manager_id"),
+  };
+
+  let { error } = await supabase
     .from("projects")
-    .update({
-      name: text(formData, "name"),
-      description: text(formData, "description"),
-      status: projectStatus(text(formData, "status")),
-      start_date: text(formData, "start_date"),
-      due_date: text(formData, "due_date"),
-      company_id: text(formData, "company_id"),
-    })
+    .update(extendedPayload)
     .eq("id", id)
-    .eq("workspace_id", context.workspace.id);
+    .eq("workspace_id", workspaceId);
+
+  if (error) {
+    // Projects-depth migration not live yet — retry with the core
+    // fields only, so editing a project keeps working. A status from
+    // the widened set is not valid before the migration either, so
+    // fall back to the project's current status in that case.
+    const { data: current } = await supabase
+      .from("projects")
+      .select("status")
+      .eq("id", id)
+      .eq("workspace_id", workspaceId)
+      .maybeSingle();
+
+    const legacyStatus = (PROJECT_STATUSES as readonly string[]).includes(
+      submittedStatus
+    )
+      ? submittedStatus
+      : ((current?.status as string | undefined) ?? "planning");
+
+    ({ error } = await supabase
+      .from("projects")
+      .update({ ...basePayload, status: legacyStatus })
+      .eq("id", id)
+      .eq("workspace_id", workspaceId));
+  }
 
   if (error) {
     redirect(`${projectPath(id)}?error=update-failed`);
@@ -290,6 +366,275 @@ export async function logTime(formData: FormData) {
   revalidatePath(taskPath(projectId, taskId));
   revalidatePath(projectPath(projectId));
   redirect(taskPath(projectId, taskId));
+}
+
+// =========================================================
+// PROJECT MILESTONES (projects-depth migration)
+// =========================================================
+
+export async function addMilestone(formData: FormData) {
+  const context = await getWorkspaceContext();
+  const supabase = await createClient();
+
+  const projectId = text(formData, "project_id");
+  const name = text(formData, "name");
+  if (!projectId) {
+    redirect("/control/projects");
+  }
+  if (!name) {
+    redirect(`${projectPath(projectId)}?error=missing-milestone-name`);
+  }
+
+  // created_by is filled by the database default (auth.uid()).
+  const { error } = await supabase.from("project_milestones").insert({
+    workspace_id: context.workspace.id,
+    project_id: projectId,
+    name,
+    due_date: text(formData, "due_date"),
+  });
+
+  if (error) {
+    redirect(`${projectPath(projectId)}?error=milestone-failed`);
+  }
+
+  revalidatePath(projectPath(projectId));
+  redirect(projectPath(projectId));
+}
+
+export async function toggleMilestone(formData: FormData) {
+  const context = await getWorkspaceContext();
+  const supabase = await createClient();
+
+  const projectId = text(formData, "project_id");
+  const milestoneId = text(formData, "milestone_id");
+  if (!projectId || !milestoneId) {
+    redirect("/control/projects");
+  }
+
+  const complete = text(formData, "complete") === "1";
+
+  const { error } = await supabase
+    .from("project_milestones")
+    .update({ completed_at: complete ? new Date().toISOString() : null })
+    .eq("id", milestoneId)
+    .eq("project_id", projectId)
+    .eq("workspace_id", context.workspace.id);
+
+  if (error) {
+    redirect(`${projectPath(projectId)}?error=milestone-failed`);
+  }
+
+  revalidatePath(projectPath(projectId));
+  redirect(projectPath(projectId));
+}
+
+export async function deleteMilestone(formData: FormData) {
+  const context = await getWorkspaceContext();
+  const supabase = await createClient();
+
+  const projectId = text(formData, "project_id");
+  const milestoneId = text(formData, "milestone_id");
+  if (!projectId || !milestoneId) {
+    redirect("/control/projects");
+  }
+
+  const { error } = await supabase
+    .from("project_milestones")
+    .delete()
+    .eq("id", milestoneId)
+    .eq("project_id", projectId)
+    .eq("workspace_id", context.workspace.id);
+
+  if (error) {
+    redirect(`${projectPath(projectId)}?error=milestone-failed`);
+  }
+
+  revalidatePath(projectPath(projectId));
+  redirect(projectPath(projectId));
+}
+
+// =========================================================
+// PROJECT MEMBERS (projects-depth migration)
+// =========================================================
+
+export async function addProjectMember(formData: FormData) {
+  const context = await getWorkspaceContext();
+  const supabase = await createClient();
+  const workspaceId = context.workspace.id;
+
+  const projectId = text(formData, "project_id");
+  const userId = text(formData, "user_id");
+  if (!projectId) {
+    redirect("/control/projects");
+  }
+  if (!userId) {
+    redirect(`${projectPath(projectId)}?error=missing-member`);
+  }
+
+  // Only workspace members can be added to a project.
+  const { data: membership } = await supabase
+    .from("workspace_members")
+    .select("user_id")
+    .eq("workspace_id", workspaceId)
+    .eq("user_id", userId)
+    .maybeSingle();
+
+  if (!membership) {
+    redirect(`${projectPath(projectId)}?error=not-a-member`);
+  }
+
+  // A duplicate add violates the primary key; that is fine, the member
+  // is already on the project, so the error is intentionally ignored
+  // (same pattern as task dependencies).
+  await supabase.from("project_members").insert({
+    workspace_id: workspaceId,
+    project_id: projectId,
+    user_id: userId,
+  });
+
+  revalidatePath(projectPath(projectId));
+  redirect(projectPath(projectId));
+}
+
+export async function removeProjectMember(formData: FormData) {
+  const context = await getWorkspaceContext();
+  const supabase = await createClient();
+
+  const projectId = text(formData, "project_id");
+  const userId = text(formData, "user_id");
+  if (!projectId || !userId) {
+    redirect("/control/projects");
+  }
+
+  const { error } = await supabase
+    .from("project_members")
+    .delete()
+    .eq("project_id", projectId)
+    .eq("user_id", userId)
+    .eq("workspace_id", context.workspace.id);
+
+  if (error) {
+    redirect(`${projectPath(projectId)}?error=member-failed`);
+  }
+
+  revalidatePath(projectPath(projectId));
+  redirect(projectPath(projectId));
+}
+
+// =========================================================
+// PROJECT FILES (projects-depth migration + storage bucket)
+// =========================================================
+
+const PROJECT_FILES_BUCKET = "project-files";
+const MAX_PROJECT_FILE_BYTES = 10 * 1024 * 1024; // ~10 MB
+
+// Strip any path components and characters that are unsafe in a
+// storage key, keeping a readable base name + extension.
+function sanitizeFilename(rawName: string): string {
+  const base = rawName.split(/[\\/]/).pop() ?? "file";
+  const cleaned = base
+    .replace(/[^a-zA-Z0-9._-]+/g, "-")
+    .replace(/-{2,}/g, "-")
+    .replace(/^\.+/, "")
+    .replace(/^-+/, "");
+  return cleaned.length > 0 ? cleaned : "file";
+}
+
+export async function uploadProjectFile(formData: FormData) {
+  const context = await getWorkspaceContext();
+  const supabase = await createClient();
+  const workspaceId = context.workspace.id;
+
+  const projectId = text(formData, "project_id");
+  if (!projectId) {
+    redirect("/control/projects");
+  }
+
+  const file = formData.get("file");
+  if (!(file instanceof File) || file.size === 0) {
+    redirect(`${projectPath(projectId)}?error=missing-file`);
+  }
+  if (file.size > MAX_PROJECT_FILE_BYTES) {
+    redirect(`${projectPath(projectId)}?error=file-too-large`);
+  }
+
+  const displayName =
+    file.name.split(/[\\/]/).pop()?.trim() || "Untitled file";
+  const storagePath = `${workspaceId}/${projectId}/${Date.now()}-${sanitizeFilename(file.name)}`;
+
+  const { error: uploadError } = await supabase.storage
+    .from(PROJECT_FILES_BUCKET)
+    .upload(storagePath, file, {
+      contentType: file.type || undefined,
+      upsert: false,
+    });
+
+  if (uploadError) {
+    redirect(`${projectPath(projectId)}?error=upload-failed`);
+  }
+
+  // uploaded_by is filled by the database default (auth.uid()).
+  const { error: insertError } = await supabase.from("project_files").insert({
+    workspace_id: workspaceId,
+    project_id: projectId,
+    name: displayName,
+    storage_path: storagePath,
+    size_bytes: file.size,
+    content_type: file.type || null,
+  });
+
+  if (insertError) {
+    // Do not leave an orphaned object behind when the row fails.
+    await supabase.storage.from(PROJECT_FILES_BUCKET).remove([storagePath]);
+    redirect(`${projectPath(projectId)}?error=upload-failed`);
+  }
+
+  revalidatePath(projectPath(projectId));
+  redirect(projectPath(projectId));
+}
+
+export async function deleteProjectFile(formData: FormData) {
+  const context = await getWorkspaceContext();
+  const supabase = await createClient();
+  const workspaceId = context.workspace.id;
+
+  const projectId = text(formData, "project_id");
+  const fileId = text(formData, "file_id");
+  if (!projectId || !fileId) {
+    redirect("/control/projects");
+  }
+
+  const { data: row } = await supabase
+    .from("project_files")
+    .select("storage_path")
+    .eq("id", fileId)
+    .eq("project_id", projectId)
+    .eq("workspace_id", workspaceId)
+    .maybeSingle();
+
+  if (!row) {
+    redirect(`${projectPath(projectId)}?error=file-not-found`);
+  }
+
+  // Remove the storage object first so a failed row delete cannot
+  // leave a downloadable file without a record.
+  await supabase.storage
+    .from(PROJECT_FILES_BUCKET)
+    .remove([row.storage_path as string]);
+
+  const { error } = await supabase
+    .from("project_files")
+    .delete()
+    .eq("id", fileId)
+    .eq("project_id", projectId)
+    .eq("workspace_id", workspaceId);
+
+  if (error) {
+    redirect(`${projectPath(projectId)}?error=file-delete-failed`);
+  }
+
+  revalidatePath(projectPath(projectId));
+  redirect(projectPath(projectId));
 }
 
 export async function addDependency(formData: FormData) {

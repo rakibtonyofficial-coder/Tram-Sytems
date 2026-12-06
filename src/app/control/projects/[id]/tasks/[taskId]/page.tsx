@@ -177,7 +177,10 @@ export default async function TaskDetailPage({
   const personName = (userId: string | null): string =>
     userId ? (nameById.get(userId) ?? "Team member") : "Unassigned";
 
-  const totalMinutes = timeEntries.reduce((sum, entry) => sum + entry.minutes, 0);
+  const totalMinutes = timeEntries.reduce(
+    (sum, entry) => sum + (entry.minutes ?? 0),
+    0
+  );
   const today = new Date().toISOString().slice(0, 10);
   const timePct =
     task.estimate_minutes != null && task.estimate_minutes > 0
@@ -587,7 +590,11 @@ export default async function TaskDetailPage({
                 {timeEntries.map((entry) => (
                   <div key={entry.id} className={styles.listRow}>
                     <span style={{ fontSize: 13 }}>
-                      <strong>{formatMinutes(entry.minutes)}</strong>
+                      <strong>
+                        {entry.minutes == null
+                          ? "Timer running…"
+                          : formatMinutes(entry.minutes)}
+                      </strong>
                       {entry.note && (
                         <span className={styles.cardMeta}>
                           {" "}

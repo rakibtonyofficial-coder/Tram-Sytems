@@ -55,7 +55,7 @@ export type TimeEntry = {
   workspace_id: string;
   task_id: string;
   user_id: string;
-  minutes: number;
+  minutes: number | null;
   note: string | null;
   logged_on: string;
   created_at: string;
