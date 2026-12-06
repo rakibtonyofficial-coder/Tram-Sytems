@@ -35,6 +35,8 @@ import {
   ClipboardList,
   Receipt,
   Package,
+  Globe,
+  Filter,
 } from "lucide-react";
 
 export type DashboardStats = {
@@ -67,6 +69,8 @@ const navigation: {
       { name: "Forms", icon: ClipboardList, href: "/control/forms" },
       { name: "Invoices", icon: Receipt, href: "/control/invoices" },
       { name: "Products", icon: Package, href: "/control/products" },
+      { name: "Pages", icon: Globe, href: "/control/pages" },
+      { name: "Funnels", icon: Filter, href: "/control/funnels" },
     ],
   },
   {

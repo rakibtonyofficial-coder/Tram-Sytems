@@ -1,0 +1,179 @@
+import {
+  propItems,
+  propText,
+  type FaqItem,
+  type FeatureItem,
+  type PageSection,
+  type PricingItem,
+  type TestimonialItem,
+} from "@/types/control/pages";
+import type { PublicForm } from "@/types/control/forms";
+import PublicFormFields from "./public-form";
+import styles from "./page.module.css";
+
+export default function SectionRenderer({
+  sections,
+  formsById,
+}: {
+  sections: PageSection[];
+  formsById: Record<string, PublicForm | null>;
+}) {
+  return (
+    <>
+      {sections.map((section) => {
+        const props = section.props;
+
+        switch (section.type) {
+          case "hero": {
+            const headline = propText(props, "headline");
+            const subheadline = propText(props, "subheadline");
+            const ctaText = propText(props, "cta_text");
+            const ctaUrl = propText(props, "cta_url");
+            return (
+              <section key={section.id} className={`${styles.sectionInner} ${styles.hero}`}>
+                {headline && <h1 className={styles.heroHeadline}>{headline}</h1>}
+                {subheadline && <p className={styles.heroSub}>{subheadline}</p>}
+                {ctaText && ctaUrl && (
+                  <a className={styles.button} href={ctaUrl}>
+                    {ctaText}
+                  </a>
+                )}
+              </section>
+            );
+          }
+
+          case "richtext": {
+            const heading = propText(props, "heading");
+            const body = propText(props, "body");
+            return (
+              <section key={section.id} className={styles.sectionInner}>
+                {heading && <h2 className={styles.sectionHeading}>{heading}</h2>}
+                {body && <p className={styles.richtextBody}>{body}</p>}
+              </section>
+            );
+          }
+
+          case "features": {
+            const heading = propText(props, "heading");
+            const items = propItems<FeatureItem>(props, "items");
+            return (
+              <section key={section.id} className={styles.sectionInner}>
+                {heading && <h2 className={styles.sectionHeading}>{heading}</h2>}
+                <div className={styles.grid}>
+                  {items.map((item, index) => (
+                    <div key={index} className={styles.card}>
+                      {item.title && <h3 className={styles.cardTitle}>{item.title}</h3>}
+                      {item.text && <p className={styles.cardText}>{item.text}</p>}
+                    </div>
+                  ))}
+                </div>
+              </section>
+            );
+          }
+
+          case "testimonials": {
+            const heading = propText(props, "heading");
+            const items = propItems<TestimonialItem>(props, "items");
+            return (
+              <section key={section.id} className={styles.sectionInner}>
+                {heading && <h2 className={styles.sectionHeading}>{heading}</h2>}
+                <div className={styles.grid}>
+                  {items.map((item, index) => (
+                    <div key={index} className={styles.card}>
+                      {item.quote && <p className={styles.quote}>“{item.quote}”</p>}
+                      {item.name && <div className={styles.quoteName}>{item.name}</div>}
+                      {item.role && <div className={styles.quoteRole}>{item.role}</div>}
+                    </div>
+                  ))}
+                </div>
+              </section>
+            );
+          }
+
+          case "pricing": {
+            const heading = propText(props, "heading");
+            const items = propItems<PricingItem>(props, "items");
+            return (
+              <section key={section.id} id="pricing" className={styles.sectionInner}>
+                {heading && <h2 className={styles.sectionHeading}>{heading}</h2>}
+                <div className={styles.grid}>
+                  {items.map((item, index) => (
+                    <div key={index} className={styles.card}>
+                      {item.name && <h3 className={styles.cardTitle}>{item.name}</h3>}
+                      {item.price && <div className={styles.price}>{item.price}</div>}
+                      {item.features && (
+                        <ul className={styles.priceFeatures}>
+                          {item.features
+                            .split("\n")
+                            .map((line) => line.trim())
+                            .filter(Boolean)
+                            .map((line, lineIndex) => (
+                              <li key={lineIndex}>{line}</li>
+                            ))}
+                        </ul>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </section>
+            );
+          }
+
+          case "faq": {
+            const heading = propText(props, "heading");
+            const items = propItems<FaqItem>(props, "items");
+            return (
+              <section key={section.id} className={styles.sectionInner}>
+                {heading && <h2 className={styles.sectionHeading}>{heading}</h2>}
+                <div className={styles.faqList}>
+                  {items.map((item, index) => (
+                    <div key={index} className={styles.faqItem}>
+                      {item.q && <p className={styles.faqQ}>{item.q}</p>}
+                      {item.a && <p className={styles.faqA}>{item.a}</p>}
+                    </div>
+                  ))}
+                </div>
+              </section>
+            );
+          }
+
+          case "cta": {
+            const headline = propText(props, "headline");
+            const buttonText = propText(props, "button_text");
+            const buttonUrl = propText(props, "button_url");
+            return (
+              <section key={section.id} className={styles.ctaBand}>
+                <div className={styles.sectionInner}>
+                  {headline && <h2 className={styles.ctaHeadline}>{headline}</h2>}
+                  {buttonText && buttonUrl && (
+                    <a className={styles.ctaButton} href={buttonUrl}>
+                      {buttonText}
+                    </a>
+                  )}
+                </div>
+              </section>
+            );
+          }
+
+          case "form": {
+            const heading = propText(props, "heading");
+            const formId = propText(props, "form_id");
+            const form = formId ? formsById[formId] : null;
+            if (!form) return null;
+            return (
+              <section key={section.id} id="form" className={styles.sectionInner}>
+                {heading && <h2 className={styles.sectionHeading}>{heading}</h2>}
+                <div className={styles.formWrap}>
+                  <PublicFormFields form={form} />
+                </div>
+              </section>
+            );
+          }
+
+          default:
+            return null;
+        }
+      })}
+    </>
+  );
+}
