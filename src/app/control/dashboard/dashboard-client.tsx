@@ -78,8 +78,8 @@ const navigation: NavEntry[] = [
     children: [
       { name: "Contacts", href: "/control/crm/contacts" },
       { name: "Companies", href: "/control/crm/companies" },
-      { name: "Leads" },
-      { name: "Segments" },
+      { name: "Leads", href: "/control/crm/leads" },
+      { name: "Segments", href: "/control/crm/segments" },
     ],
   },
   {

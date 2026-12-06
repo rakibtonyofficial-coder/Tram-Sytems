@@ -4,12 +4,34 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getWorkspaceContext } from "@/lib/control/workspace";
 import { createClient } from "@/lib/supabase/server";
+import { COMPANY_SIZES, COMPANY_STATUSES } from "./types";
 
 function text(formData: FormData, key: string): string | null {
   const value = formData.get(key);
   if (typeof value !== "string") return null;
   const trimmed = value.trim();
   return trimmed.length > 0 ? trimmed : null;
+}
+
+function companySize(formData: FormData): string | null {
+  const value = text(formData, "size");
+  return value && (COMPANY_SIZES as readonly string[]).includes(value)
+    ? value
+    : null;
+}
+
+function companyStatus(formData: FormData): string {
+  const value = text(formData, "status");
+  return value && (COMPANY_STATUSES as readonly string[]).includes(value)
+    ? value
+    : "active";
+}
+
+function moneyValue(formData: FormData, key: string): number | null {
+  const value = text(formData, key);
+  if (!value) return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
 }
 
 export async function createCompany(formData: FormData) {
@@ -30,6 +52,10 @@ export async function createCompany(formData: FormData) {
     email: text(formData, "email"),
     address: text(formData, "address"),
     notes: text(formData, "notes"),
+    size: companySize(formData),
+    annual_revenue: moneyValue(formData, "annual_revenue"),
+    status: companyStatus(formData),
+    country: text(formData, "country"),
   });
 
   if (error) {
@@ -59,6 +85,10 @@ export async function updateCompany(formData: FormData) {
       email: text(formData, "email"),
       address: text(formData, "address"),
       notes: text(formData, "notes"),
+      size: companySize(formData),
+      annual_revenue: moneyValue(formData, "annual_revenue"),
+      status: companyStatus(formData),
+      country: text(formData, "country"),
     })
     .eq("id", id)
     .eq("workspace_id", context.workspace.id);

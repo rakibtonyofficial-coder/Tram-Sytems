@@ -2,8 +2,23 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getWorkspaceContext } from "@/lib/control/workspace";
 import { createClient } from "@/lib/supabase/server";
-import { contactName, type Activity, type Contact, type Deal } from "@/types/control/crm";
+import { contactName, type Activity, type Deal } from "@/types/control/crm";
 import { addContactFollowUp, addContactNote, updateContact } from "../actions";
+import {
+  archiveContact,
+  attachTag,
+  createTagAndAttach,
+  detachTag,
+  logContacted,
+  restoreContact,
+} from "./actions";
+import {
+  TAG_COLORS,
+  socialValue,
+  type ContactDepth,
+  type Tag,
+  type TagColor,
+} from "../types";
 import styles from "../../../ui/ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
@@ -11,7 +26,9 @@ export const instant = false;
 
 const STAGES = ["lead", "prospect", "customer", "partner", "inactive"] as const;
 
-type ContactRow = Contact & { companies: { id: string; name: string } | null };
+type ContactRow = ContactDepth & {
+  companies: { id: string; name: string } | null;
+};
 
 function stageBadgeClass(stage: string): string {
   switch (stage) {
@@ -40,12 +57,35 @@ function dealStatusBadgeClass(status: string): string {
   }
 }
 
+function tagBadgeClass(color: TagColor): string {
+  switch (color) {
+    case "green":
+      return `${styles.badge} ${styles.badgeGreen}`;
+    case "amber":
+      return `${styles.badge} ${styles.badgeAmber}`;
+    case "red":
+      return `${styles.badge} ${styles.badgeRed}`;
+    case "purple":
+      return `${styles.badge} ${styles.badgePurple}`;
+    default:
+      return styles.badge;
+  }
+}
+
+function formatDate(value: string | null | undefined): string {
+  if (!value) return "Never";
+  return new Date(value).toLocaleString();
+}
+
 export default async function ContactProfilePage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ error?: string }>;
 }) {
   const { id } = await params;
+  const { error: pageError } = await searchParams;
   const context = await getWorkspaceContext();
   const supabase = await createClient();
 
@@ -58,31 +98,65 @@ export default async function ContactProfilePage({
 
   if (!contactData) notFound();
   const contact = contactData as ContactRow;
+  const isArchived = Boolean(contact.archived_at);
 
-  const [{ data: companies }, { data: activitiesData }, { data: dealsData }] =
-    await Promise.all([
-      supabase
-        .from("companies")
-        .select("id, name")
-        .eq("workspace_id", context.workspace.id)
-        .order("name"),
-      supabase
-        .from("activities")
-        .select("*")
-        .eq("contact_id", id)
-        .eq("workspace_id", context.workspace.id)
-        .order("created_at", { ascending: false })
-        .limit(50),
-      supabase
-        .from("deals")
-        .select("*")
-        .eq("contact_id", id)
-        .eq("workspace_id", context.workspace.id)
-        .order("created_at", { ascending: false }),
-    ]);
+  const [
+    { data: companies },
+    { data: activitiesData },
+    { data: dealsData },
+    contactTagsResult,
+    allTagsResult,
+  ] = await Promise.all([
+    supabase
+      .from("companies")
+      .select("id, name")
+      .eq("workspace_id", context.workspace.id)
+      .order("name"),
+    supabase
+      .from("activities")
+      .select("*")
+      .eq("contact_id", id)
+      .eq("workspace_id", context.workspace.id)
+      .order("created_at", { ascending: false })
+      .limit(50),
+    supabase
+      .from("deals")
+      .select("*")
+      .eq("contact_id", id)
+      .eq("workspace_id", context.workspace.id)
+      .order("created_at", { ascending: false }),
+    supabase
+      .from("contact_tags")
+      .select("tag_id, tags(id, name, color)")
+      .eq("contact_id", id)
+      .eq("workspace_id", context.workspace.id),
+    supabase
+      .from("tags")
+      .select("id, name, color")
+      .eq("workspace_id", context.workspace.id)
+      .order("name"),
+  ]);
 
   const activities = (activitiesData ?? []) as Activity[];
   const deals = (dealsData ?? []) as Deal[];
+
+  // Tags degrade gracefully until the CRM-depth migration is live.
+  const tagsReady = !contactTagsResult.error && !allTagsResult.error;
+  type TagLite = Pick<Tag, "id" | "name" | "color">;
+  const contactTags: TagLite[] = tagsReady
+    ? ((contactTagsResult.data ?? [])
+        .map(
+          (row) => (row as unknown as { tags: TagLite | null }).tags
+        )
+        .filter((tag): tag is TagLite => Boolean(tag)) as TagLite[])
+    : [];
+  const allTags = tagsReady
+    ? ((allTagsResult.data ?? []) as Pick<Tag, "id" | "name" | "color">[])
+    : [];
+  const attachedTagIds = new Set(contactTags.map((tag) => tag.id));
+  const availableTags = allTags.filter((tag) => !attachedTagIds.has(tag.id));
+
+  const isLead = contact.lifecycle_stage === "lead";
 
   return (
     <main className={styles.page}>
@@ -101,8 +175,42 @@ export default async function ContactProfilePage({
           <span className={stageBadgeClass(contact.lifecycle_stage)}>
             {contact.lifecycle_stage}
           </span>
+          {isArchived && <span className={styles.badge}>Archived</span>}
+          {isArchived ? (
+            <form action={restoreContact}>
+              <input type="hidden" name="contact_id" value={contact.id} />
+              <button
+                type="submit"
+                className={`${styles.btnGhost} ${styles.btnSmall}`}
+              >
+                Restore
+              </button>
+            </form>
+          ) : (
+            <form action={archiveContact}>
+              <input type="hidden" name="contact_id" value={contact.id} />
+              <button
+                type="submit"
+                className={`${styles.btnGhost} ${styles.btnSmall}`}
+              >
+                Archive
+              </button>
+            </form>
+          )}
         </div>
       </div>
+
+      {pageError && (
+        <div className={styles.error}>
+          Something went wrong with that action. Please try again.
+        </div>
+      )}
+      {isArchived && (
+        <div className={styles.notice}>
+          This contact is archived — it is hidden from the active contacts
+          list. Restore it to bring it back.
+        </div>
+      )}
 
       <div className={styles.grid2}>
         <section className={styles.panel}>
@@ -147,6 +255,24 @@ export default async function ContactProfilePage({
                   className={styles.input}
                   name="phone"
                   defaultValue={contact.phone ?? ""}
+                />
+              </label>
+            </div>
+            <div className={styles.formRow}>
+              <label className={styles.field}>
+                <span className={styles.label}>Secondary phone</span>
+                <input
+                  className={styles.input}
+                  name="secondary_phone"
+                  defaultValue={contact.secondary_phone ?? ""}
+                />
+              </label>
+              <label className={styles.field}>
+                <span className={styles.label}>Department</span>
+                <input
+                  className={styles.input}
+                  name="department"
+                  defaultValue={contact.department ?? ""}
                 />
               </label>
             </div>
@@ -199,6 +325,75 @@ export default async function ContactProfilePage({
                 />
               </label>
             </div>
+            <div className={styles.formRow}>
+              <label className={styles.field}>
+                <span className={styles.label}>Website</span>
+                <input
+                  className={styles.input}
+                  name="website"
+                  defaultValue={contact.website ?? ""}
+                  placeholder="https://..."
+                />
+              </label>
+              <label className={styles.field}>
+                <span className={styles.label}>Address</span>
+                <input
+                  className={styles.input}
+                  name="address"
+                  defaultValue={contact.address ?? ""}
+                />
+              </label>
+            </div>
+            <div className={styles.formRow}>
+              <label className={styles.field}>
+                <span className={styles.label}>City</span>
+                <input
+                  className={styles.input}
+                  name="city"
+                  defaultValue={contact.city ?? ""}
+                />
+              </label>
+              <label className={styles.field}>
+                <span className={styles.label}>Country</span>
+                <input
+                  className={styles.input}
+                  name="country"
+                  defaultValue={contact.country ?? ""}
+                />
+              </label>
+            </div>
+            <div className={styles.formRow}>
+              <label className={styles.field}>
+                <span className={styles.label}>LinkedIn</span>
+                <input
+                  className={styles.input}
+                  name="social_linkedin"
+                  defaultValue={socialValue(contact, "linkedin")}
+                  placeholder="https://linkedin.com/in/..."
+                />
+              </label>
+              <label className={styles.field}>
+                <span className={styles.label}>Facebook</span>
+                <input
+                  className={styles.input}
+                  name="social_facebook"
+                  defaultValue={socialValue(contact, "facebook")}
+                  placeholder="https://facebook.com/..."
+                />
+              </label>
+            </div>
+            <div className={styles.formRow}>
+              <label className={styles.field}>
+                <span className={styles.label}>Instagram</span>
+                <input
+                  className={styles.input}
+                  name="social_instagram"
+                  defaultValue={socialValue(contact, "instagram")}
+                  placeholder="https://instagram.com/..."
+                />
+              </label>
+              <span />
+            </div>
             <label className={styles.field}>
               <span className={styles.label}>Notes</span>
               <textarea
@@ -213,6 +408,77 @@ export default async function ContactProfilePage({
               </button>
             </div>
           </form>
+
+          <hr className={styles.divider} />
+
+          <h3 className={styles.panelTitle}>Overview</h3>
+          <div className={styles.listRow}>
+            <span className={styles.cellMuted}>Last contacted</span>
+            <div className={styles.linkRow}>
+              <span className={styles.cellStrong}>
+                {formatDate(contact.last_contacted_at)}
+              </span>
+              <form action={logContacted}>
+                <input type="hidden" name="contact_id" value={contact.id} />
+                <button
+                  type="submit"
+                  className={`${styles.btnGhost} ${styles.btnSmall}`}
+                >
+                  Log contact
+                </button>
+              </form>
+            </div>
+          </div>
+          <div className={styles.listRow}>
+            <span className={styles.cellMuted}>Contact since</span>
+            <span className={styles.cellStrong}>
+              {formatDate(contact.created_at)}
+            </span>
+          </div>
+
+          {isLead && (
+            <>
+              <hr className={styles.divider} />
+              <h3 className={styles.panelTitle}>Lead details</h3>
+              <p className={styles.panelHint}>
+                Qualification fields — edited on the Leads page.
+              </p>
+              <div className={styles.listRow}>
+                <span className={styles.cellMuted}>Lead status</span>
+                <span className={styles.cellStrong}>
+                  {contact.lead_status ?? "—"}
+                </span>
+              </div>
+              <div className={styles.listRow}>
+                <span className={styles.cellMuted}>Lead score</span>
+                <span className={styles.cellStrong}>
+                  {contact.lead_score ?? "—"}
+                </span>
+              </div>
+              <div className={styles.listRow}>
+                <span className={styles.cellMuted}>Budget</span>
+                <span className={styles.cellStrong}>
+                  {contact.budget !== null && contact.budget !== undefined
+                    ? Number(contact.budget).toLocaleString()
+                    : "—"}
+                </span>
+              </div>
+              <div className={styles.listRow}>
+                <span className={styles.cellMuted}>Expected timeline</span>
+                <span className={styles.cellStrong}>
+                  {contact.expected_timeline ?? "—"}
+                </span>
+              </div>
+              {contact.requirements && (
+                <div className={styles.listRow}>
+                  <span className={styles.cellMuted}>Requirements</span>
+                  <span className={styles.cellStrong}>
+                    {contact.requirements}
+                  </span>
+                </div>
+              )}
+            </>
+          )}
 
           <hr className={styles.divider} />
 
@@ -242,110 +508,216 @@ export default async function ContactProfilePage({
           )}
         </section>
 
-        <section className={styles.panel}>
-          <h2 className={styles.panelTitle}>Activity</h2>
-          <p className={styles.panelHint}>
-            Calls, emails, notes and follow ups — the full story.
-          </p>
-          <form action={addContactNote} className={styles.form}>
-            <input type="hidden" name="contact_id" value={contact.id} />
-            <label className={styles.field}>
-              <span className={styles.label}>Add a note</span>
-              <input
-                className={styles.input}
-                name="title"
-                placeholder="Called, sent proposal, met on Zoom..."
-                required
-              />
-            </label>
-            <label className={styles.field}>
-              <span className={styles.label}>Details</span>
-              <textarea className={styles.textarea} name="description" />
-            </label>
-            <div>
-              <button
-                type="submit"
-                className={`${styles.btnGhost} ${styles.btnSmall}`}
-              >
-                Add note
-              </button>
-            </div>
-          </form>
+        <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
+          <section className={styles.panel}>
+            <h2 className={styles.panelTitle}>Tags</h2>
+            <p className={styles.panelHint}>
+              Labels for segmenting and filtering this contact.
+            </p>
+            {!tagsReady ? (
+              <p className={styles.cellMuted}>
+                Tags arrive with the CRM depth migration — run
+                20261207001000_crm_depth.sql in the Supabase SQL Editor to
+                enable them.
+              </p>
+            ) : (
+              <>
+                {contactTags.length === 0 ? (
+                  <p className={styles.cellMuted}>No tags yet.</p>
+                ) : (
+                  <div
+                    className={styles.linkRow}
+                    style={{ flexWrap: "wrap", marginBottom: 14 }}
+                  >
+                    {contactTags.map((tag) => (
+                      <form
+                        key={tag.id}
+                        action={detachTag}
+                        style={{ display: "inline-flex" }}
+                      >
+                        <input
+                          type="hidden"
+                          name="contact_id"
+                          value={contact.id}
+                        />
+                        <input type="hidden" name="tag_id" value={tag.id} />
+                        <button
+                          type="submit"
+                          className={tagBadgeClass(tag.color)}
+                          title={`Remove ${tag.name}`}
+                          style={{ cursor: "pointer" }}
+                        >
+                          {tag.name} ×
+                        </button>
+                      </form>
+                    ))}
+                  </div>
+                )}
 
-          <hr className={styles.divider} />
+                {availableTags.length > 0 && (
+                  <form action={attachTag} className={styles.toolbar}>
+                    <input
+                      type="hidden"
+                      name="contact_id"
+                      value={contact.id}
+                    />
+                    <select
+                      className={`${styles.select} ${styles.grow}`}
+                      name="tag_id"
+                      defaultValue={availableTags[0].id}
+                    >
+                      {availableTags.map((tag) => (
+                        <option key={tag.id} value={tag.id}>
+                          {tag.name}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="submit"
+                      className={`${styles.btnGhost} ${styles.btnSmall}`}
+                    >
+                      Add tag
+                    </button>
+                  </form>
+                )}
 
-          <form action={addContactFollowUp} className={styles.form}>
-            <input type="hidden" name="contact_id" value={contact.id} />
-            <div className={styles.formRow}>
+                <div style={{ height: 12 }} />
+
+                <form action={createTagAndAttach} className={styles.toolbar}>
+                  <input type="hidden" name="contact_id" value={contact.id} />
+                  <input
+                    className={`${styles.input} ${styles.grow}`}
+                    name="tag_name"
+                    placeholder="Or create a new tag..."
+                    required
+                  />
+                  <select
+                    className={styles.select}
+                    name="tag_color"
+                    defaultValue="purple"
+                  >
+                    {TAG_COLORS.map((color) => (
+                      <option key={color} value={color}>
+                        {color}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="submit"
+                    className={`${styles.btnGhost} ${styles.btnSmall}`}
+                  >
+                    Create &amp; add
+                  </button>
+                </form>
+              </>
+            )}
+          </section>
+
+          <section className={styles.panel}>
+            <h2 className={styles.panelTitle}>Activity</h2>
+            <p className={styles.panelHint}>
+              Calls, emails, notes and follow ups — the full story.
+            </p>
+            <form action={addContactNote} className={styles.form}>
+              <input type="hidden" name="contact_id" value={contact.id} />
               <label className={styles.field}>
-                <span className={styles.label}>Add follow-up</span>
+                <span className={styles.label}>Add a note</span>
                 <input
                   className={styles.input}
                   name="title"
-                  placeholder="Call back, send the proposal..."
+                  placeholder="Called, sent proposal, met on Zoom..."
                   required
                 />
               </label>
               <label className={styles.field}>
-                <span className={styles.label}>Due</span>
-                <input
-                  className={styles.input}
-                  type="datetime-local"
-                  name="due_at"
-                  required
-                />
+                <span className={styles.label}>Details</span>
+                <textarea className={styles.textarea} name="description" />
               </label>
-            </div>
-            <div>
-              <button
-                type="submit"
-                className={`${styles.btnGhost} ${styles.btnSmall}`}
-              >
-                Add follow-up
-              </button>
-            </div>
-          </form>
-
-          <hr className={styles.divider} />
-
-          {activities.length === 0 ? (
-            <p className={styles.cellMuted}>
-              No activity yet. Calls, emails, notes and follow ups will appear
-              here.
-            </p>
-          ) : (
-            <div>
-              {activities.map((activity) => (
-                <div
-                  key={activity.id}
-                  className={styles.listRow}
-                  style={{ alignItems: "flex-start" }}
+              <div>
+                <button
+                  type="submit"
+                  className={`${styles.btnGhost} ${styles.btnSmall}`}
                 >
-                  <div>
-                    <div className={styles.linkRow}>
-                      <span className={styles.cellStrong}>
-                        {activity.title}
-                      </span>
-                      <span
-                        className={`${styles.badge} ${styles.badgePurple}`}
-                      >
-                        {activity.activity_type}
-                      </span>
+                  Add note
+                </button>
+              </div>
+            </form>
+
+            <hr className={styles.divider} />
+
+            <form action={addContactFollowUp} className={styles.form}>
+              <input type="hidden" name="contact_id" value={contact.id} />
+              <div className={styles.formRow}>
+                <label className={styles.field}>
+                  <span className={styles.label}>Add follow-up</span>
+                  <input
+                    className={styles.input}
+                    name="title"
+                    placeholder="Call back, send the proposal..."
+                    required
+                  />
+                </label>
+                <label className={styles.field}>
+                  <span className={styles.label}>Due</span>
+                  <input
+                    className={styles.input}
+                    type="datetime-local"
+                    name="due_at"
+                    required
+                  />
+                </label>
+              </div>
+              <div>
+                <button
+                  type="submit"
+                  className={`${styles.btnGhost} ${styles.btnSmall}`}
+                >
+                  Add follow-up
+                </button>
+              </div>
+            </form>
+
+            <hr className={styles.divider} />
+
+            {activities.length === 0 ? (
+              <p className={styles.cellMuted}>
+                No activity yet. Calls, emails, notes and follow ups will
+                appear here.
+              </p>
+            ) : (
+              <div>
+                {activities.map((activity) => (
+                  <div
+                    key={activity.id}
+                    className={styles.listRow}
+                    style={{ alignItems: "flex-start" }}
+                  >
+                    <div>
+                      <div className={styles.linkRow}>
+                        <span className={styles.cellStrong}>
+                          {activity.title}
+                        </span>
+                        <span
+                          className={`${styles.badge} ${styles.badgePurple}`}
+                        >
+                          {activity.activity_type}
+                        </span>
+                      </div>
+                      {activity.description && (
+                        <p className={styles.cardMeta} style={{ marginTop: 4 }}>
+                          {activity.description}
+                        </p>
+                      )}
                     </div>
-                    {activity.description && (
-                      <p className={styles.cardMeta} style={{ marginTop: 4 }}>
-                        {activity.description}
-                      </p>
-                    )}
+                    <span className={styles.cellMuted}>
+                      {new Date(activity.created_at).toLocaleString()}
+                    </span>
                   </div>
-                  <span className={styles.cellMuted}>
-                    {new Date(activity.created_at).toLocaleString()}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
       </div>
     </main>
   );

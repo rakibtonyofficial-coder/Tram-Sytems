@@ -4,10 +4,32 @@ import { createClient } from "@/lib/supabase/server";
 import type { Company } from "@/types/control/crm";
 import { CrmNotReadyNotice } from "../crm-header";
 import { createCompany } from "./actions";
+import {
+  COMPANY_SIZES,
+  COMPANY_STATUSES,
+  toCompanyRow,
+  type CompanyRow,
+  type CompanyStatus,
+} from "./types";
 import styles from "../../ui/ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
 export const instant = false;
+
+function statusBadgeClass(status: CompanyStatus): string {
+  switch (status) {
+    case "active":
+      return `${styles.badge} ${styles.badgeGreen}`;
+    case "prospect":
+      return `${styles.badge} ${styles.badgePurple}`;
+    default:
+      return styles.badge;
+  }
+}
+
+function normalizedName(name: string): string {
+  return name.trim().toLowerCase().replace(/\s+/g, " ");
+}
 
 export default async function CompaniesPage({
   searchParams,
@@ -30,7 +52,17 @@ export default async function CompaniesPage({
   }
 
   const { data, error } = await query;
-  const companies = (data ?? []) as Company[];
+  const companies = ((data ?? []) as Company[]).map(toCompanyRow);
+
+  // Duplicate detection: group the loaded list by normalised name; any
+  // name shared by more than one company in the workspace is flagged.
+  const nameCounts = new Map<string, number>();
+  for (const company of companies) {
+    const key = normalizedName(company.name);
+    nameCounts.set(key, (nameCounts.get(key) ?? 0) + 1);
+  }
+  const isDuplicate = (company: CompanyRow) =>
+    (nameCounts.get(normalizedName(company.name)) ?? 0) > 1;
 
   const { data: contactRows } = await supabase
     .from("contacts")
@@ -118,23 +150,43 @@ export default async function CompaniesPage({
               <thead>
                 <tr>
                   <th>Company</th>
+                  <th>Status</th>
                   <th>Industry</th>
+                  <th>Size</th>
+                  <th>Country</th>
                   <th>Contacts</th>
                   <th>Email</th>
                   <th>Phone</th>
-                  <th>Website</th>
                 </tr>
               </thead>
               <tbody>
                 {companies.map((company) => (
                   <tr key={company.id}>
                     <td>
-                      <Link href={`/control/crm/companies/${company.id}`}>
-                        {company.name}
-                      </Link>
+                      <span className={styles.linkRow}>
+                        <Link href={`/control/crm/companies/${company.id}`}>
+                          {company.name}
+                        </Link>
+                        {isDuplicate(company) && (
+                          <span
+                            className={`${styles.badge} ${styles.badgeAmber}`}
+                          >
+                            Possible duplicate
+                          </span>
+                        )}
+                      </span>
+                    </td>
+                    <td>
+                      <span className={statusBadgeClass(company.status)}>
+                        {company.status}
+                      </span>
                     </td>
                     <td className={styles.cellMuted}>
                       {company.industry ?? "—"}
+                    </td>
+                    <td className={styles.cellMuted}>{company.size ?? "—"}</td>
+                    <td className={styles.cellMuted}>
+                      {company.country ?? "—"}
                     </td>
                     <td>
                       <span className={styles.cellStrong}>
@@ -143,9 +195,6 @@ export default async function CompaniesPage({
                     </td>
                     <td className={styles.cellMuted}>{company.email ?? "—"}</td>
                     <td className={styles.cellMuted}>{company.phone ?? "—"}</td>
-                    <td className={styles.cellMuted}>
-                      {company.website ?? "—"}
-                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -192,6 +241,50 @@ export default async function CompaniesPage({
             <label className={styles.field}>
               <span className={styles.label}>Address</span>
               <input className={styles.input} name="address" />
+            </label>
+          </div>
+          <div className={styles.formRow}>
+            <label className={styles.field}>
+              <span className={styles.label}>Status</span>
+              <select
+                className={styles.select}
+                name="status"
+                defaultValue="active"
+              >
+                {COMPANY_STATUSES.map((status) => (
+                  <option key={status} value={status}>
+                    {status}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className={styles.field}>
+              <span className={styles.label}>Company size</span>
+              <select className={styles.select} name="size" defaultValue="">
+                <option value="">—</option>
+                {COMPANY_SIZES.map((size) => (
+                  <option key={size} value={size}>
+                    {size} people
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <div className={styles.formRow}>
+            <label className={styles.field}>
+              <span className={styles.label}>Country</span>
+              <input className={styles.input} name="country" />
+            </label>
+            <label className={styles.field}>
+              <span className={styles.label}>Annual revenue</span>
+              <input
+                className={styles.input}
+                name="annual_revenue"
+                type="number"
+                step="0.01"
+                min="0"
+                placeholder="0.00"
+              />
             </label>
           </div>
           <label className={styles.field}>

@@ -1,9 +1,16 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getWorkspaceContext } from "@/lib/control/workspace";
+import { computeInvoiceTotals, formatMoney } from "@/lib/control/invoicing";
 import { createClient } from "@/lib/supabase/server";
 import { contactName, type Company, type Contact, type Deal } from "@/types/control/crm";
 import { updateCompany } from "../actions";
+import {
+  COMPANY_SIZES,
+  COMPANY_STATUSES,
+  toCompanyRow,
+  type CompanyStatus,
+} from "../types";
 import styles from "../../../ui/ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
@@ -36,6 +43,73 @@ function dealStatusBadgeClass(status: string): string {
   }
 }
 
+function companyStatusBadgeClass(status: CompanyStatus): string {
+  switch (status) {
+    case "active":
+      return `${styles.badge} ${styles.badgeGreen}`;
+    case "prospect":
+      return `${styles.badge} ${styles.badgePurple}`;
+    default:
+      return styles.badge;
+  }
+}
+
+function projectStatusBadgeClass(status: string): string {
+  switch (status) {
+    case "active":
+      return `${styles.badge} ${styles.badgeGreen}`;
+    case "planning":
+      return `${styles.badge} ${styles.badgePurple}`;
+    case "on_hold":
+      return `${styles.badge} ${styles.badgeAmber}`;
+    default:
+      return styles.badge;
+  }
+}
+
+type CompanyProject = {
+  id: string;
+  name: string;
+  status: string;
+  due_date: string | null;
+};
+
+type CompanyInvoice = {
+  id: string;
+  status: string;
+  currency: string;
+  tax_rate: number | string;
+};
+
+/**
+ * Summarise a per-currency totals map: the largest currency becomes the
+ * headline value; any others are listed in the hint so nothing is ever
+ * silently merged across currencies.
+ */
+function moneySummary(
+  totals: Map<string, number>,
+  format: (amount: number, currency: string) => string,
+  emptyCurrency = "USD"
+): { value: string; extra: string | null } {
+  if (totals.size === 0) return { value: format(0, emptyCurrency), extra: null };
+  const entries = [...totals.entries()].sort((a, b) => b[1] - a[1]);
+  const [currency, amount] = entries[0];
+  const rest = entries.slice(1);
+  return {
+    value: format(amount, currency),
+    extra:
+      rest.length > 0
+        ? `plus ${rest.map(([c, a]) => format(a, c)).join(", ")}`
+        : null,
+  };
+}
+
+function formatDealMoney(amount: number, currency: string): string {
+  return `${currency} ${amount.toLocaleString("en-US", {
+    maximumFractionDigits: 2,
+  })}`;
+}
+
 export default async function CompanyProfilePage({
   params,
 }: {
@@ -53,25 +127,155 @@ export default async function CompanyProfilePage({
     .maybeSingle();
 
   if (!companyData) notFound();
-  const company = companyData as Company;
+  const company = toCompanyRow(companyData as Company);
 
-  const [{ data: contactsData }, { data: dealsData }] = await Promise.all([
-    supabase
-      .from("contacts")
-      .select("*")
-      .eq("company_id", id)
-      .eq("workspace_id", context.workspace.id)
-      .order("first_name"),
-    supabase
-      .from("deals")
-      .select("*")
-      .eq("company_id", id)
-      .eq("workspace_id", context.workspace.id)
-      .order("created_at", { ascending: false }),
-  ]);
+  const [{ data: contactsData }, { data: dealsData }, { data: projectsData }] =
+    await Promise.all([
+      supabase
+        .from("contacts")
+        .select("*")
+        .eq("company_id", id)
+        .eq("workspace_id", context.workspace.id)
+        .order("first_name"),
+      supabase
+        .from("deals")
+        .select("*")
+        .eq("company_id", id)
+        .eq("workspace_id", context.workspace.id)
+        .order("created_at", { ascending: false }),
+      // Projects link to companies directly via projects.company_id.
+      supabase
+        .from("projects")
+        .select("id, name, status, due_date")
+        .eq("company_id", id)
+        .eq("workspace_id", context.workspace.id)
+        .order("created_at", { ascending: false }),
+    ]);
 
   const contacts = (contactsData ?? []) as Contact[];
   const deals = (dealsData ?? []) as Deal[];
+  const projects = (projectsData ?? []) as CompanyProject[];
+
+  // ---- Revenue overview -------------------------------------------------
+  // Won / open pipeline come straight from this company's deals.
+  const wonByCurrency = new Map<string, number>();
+  const openByCurrency = new Map<string, number>();
+  let wonDealCount = 0;
+  let openDealCount = 0;
+  for (const deal of deals) {
+    if (deal.status === "won") {
+      wonByCurrency.set(
+        deal.currency,
+        (wonByCurrency.get(deal.currency) ?? 0) + Number(deal.value)
+      );
+      wonDealCount += 1;
+    } else if (deal.status === "open") {
+      openByCurrency.set(
+        deal.currency,
+        (openByCurrency.get(deal.currency) ?? 0) + Number(deal.value)
+      );
+      openDealCount += 1;
+    }
+  }
+
+  // Invoiced / collected: invoices carry a direct company_id FK
+  // (20261206235600_invoicing.sql). We also include invoices issued to
+  // one of this company's contacts when the invoice itself has no
+  // company set, so revenue billed through a person still lands here.
+  // Void invoices are excluded; invoice totals are computed from line
+  // items + tax via the shared computeInvoiceTotals helper (there is
+  // no total column on the invoices table).
+  const contactIds = contacts.map((contact) => contact.id);
+  const invoiceSelect = "id, status, currency, tax_rate";
+  const { data: directInvoices } = await supabase
+    .from("invoices")
+    .select(invoiceSelect)
+    .eq("company_id", id)
+    .eq("workspace_id", context.workspace.id)
+    .neq("status", "void");
+
+  let viaContactInvoices: CompanyInvoice[] = [];
+  if (contactIds.length > 0) {
+    const { data: viaContacts } = await supabase
+      .from("invoices")
+      .select(invoiceSelect)
+      .in("contact_id", contactIds)
+      .is("company_id", null)
+      .eq("workspace_id", context.workspace.id)
+      .neq("status", "void");
+    viaContactInvoices = (viaContacts ?? []) as CompanyInvoice[];
+  }
+
+  const companyInvoices = [
+    ...((directInvoices ?? []) as CompanyInvoice[]),
+    ...viaContactInvoices,
+  ];
+  const invoiceIds = companyInvoices.map((invoice) => invoice.id);
+
+  let invoiceItems: {
+    invoice_id: string;
+    quantity: number | string;
+    unit_price_cents: number;
+  }[] = [];
+  let invoicePayments: { invoice_id: string; amount_cents: number }[] = [];
+  if (invoiceIds.length > 0) {
+    const [{ data: itemsData }, { data: paymentsData }] = await Promise.all([
+      supabase
+        .from("invoice_items")
+        .select("invoice_id, quantity, unit_price_cents")
+        .in("invoice_id", invoiceIds)
+        .eq("workspace_id", context.workspace.id),
+      supabase
+        .from("payments")
+        .select("invoice_id, amount_cents")
+        .in("invoice_id", invoiceIds)
+        .eq("workspace_id", context.workspace.id),
+    ]);
+    invoiceItems = itemsData ?? [];
+    invoicePayments = paymentsData ?? [];
+  }
+
+  const itemsByInvoice = new Map<string, typeof invoiceItems>();
+  for (const item of invoiceItems) {
+    const list = itemsByInvoice.get(item.invoice_id) ?? [];
+    list.push(item);
+    itemsByInvoice.set(item.invoice_id, list);
+  }
+
+  const invoicedByCurrency = new Map<string, number>();
+  for (const invoice of companyInvoices) {
+    const totals = computeInvoiceTotals(
+      itemsByInvoice.get(invoice.id) ?? [],
+      Number(invoice.tax_rate),
+      0
+    );
+    invoicedByCurrency.set(
+      invoice.currency,
+      (invoicedByCurrency.get(invoice.currency) ?? 0) + totals.totalCents
+    );
+  }
+
+  const currencyByInvoice = new Map(
+    companyInvoices.map((invoice) => [invoice.id, invoice.currency])
+  );
+  const collectedByCurrency = new Map<string, number>();
+  for (const payment of invoicePayments) {
+    const currency = currencyByInvoice.get(payment.invoice_id) ?? "USD";
+    collectedByCurrency.set(
+      currency,
+      (collectedByCurrency.get(currency) ?? 0) + payment.amount_cents
+    );
+  }
+
+  const wonSummary = moneySummary(wonByCurrency, formatDealMoney);
+  const openSummary = moneySummary(openByCurrency, formatDealMoney);
+  const invoicedSummary = moneySummary(invoicedByCurrency, (cents, currency) =>
+    formatMoney(cents, currency)
+  );
+  const collectedSummary = moneySummary(
+    collectedByCurrency,
+    (cents, currency) => formatMoney(cents, currency)
+  );
 
   return (
     <main className={styles.page}>
@@ -84,12 +288,54 @@ export default async function CompanyProfilePage({
           </p>
         </div>
         <div className={styles.headerActions}>
+          <span className={companyStatusBadgeClass(company.status)}>
+            {company.status}
+          </span>
           <span className={`${styles.badge} ${styles.badgePurple}`}>
             {contacts.length} contact{contacts.length === 1 ? "" : "s"}
           </span>
           <span className={styles.badge}>
             {deals.length} deal{deals.length === 1 ? "" : "s"}
           </span>
+        </div>
+      </div>
+
+      <div className={styles.stats}>
+        <div className={styles.stat}>
+          <p className={styles.statLabel}>Won revenue</p>
+          <p className={styles.statValue}>{wonSummary.value}</p>
+          <p className={styles.statHint}>
+            {wonDealCount} won deal{wonDealCount === 1 ? "" : "s"}
+            {wonSummary.extra ? ` · ${wonSummary.extra}` : ""}
+          </p>
+        </div>
+        <div className={styles.stat}>
+          <p className={styles.statLabel}>Open pipeline</p>
+          <p className={styles.statValue}>{openSummary.value}</p>
+          <p className={styles.statHint}>
+            {openDealCount} open deal{openDealCount === 1 ? "" : "s"}
+            {openSummary.extra ? ` · ${openSummary.extra}` : ""}
+          </p>
+        </div>
+        <div className={styles.stat}>
+          <p className={styles.statLabel}>Invoiced</p>
+          <p className={styles.statValue}>{invoicedSummary.value}</p>
+          <p className={styles.statHint}>
+            {companyInvoices.length} invoice
+            {companyInvoices.length === 1 ? "" : "s"} (excl. void)
+            {viaContactInvoices.length > 0
+              ? ` · incl. ${viaContactInvoices.length} via contacts`
+              : ""}
+            {invoicedSummary.extra ? ` · ${invoicedSummary.extra}` : ""}
+          </p>
+        </div>
+        <div className={styles.stat}>
+          <p className={styles.statLabel}>Collected</p>
+          <p className={styles.statValue}>{collectedSummary.value}</p>
+          <p className={styles.statHint}>
+            payments received on those invoices
+            {collectedSummary.extra ? ` · ${collectedSummary.extra}` : ""}
+          </p>
         </div>
       </div>
 
@@ -154,6 +400,58 @@ export default async function CompanyProfilePage({
                   className={styles.input}
                   name="address"
                   defaultValue={company.address ?? ""}
+                />
+              </label>
+            </div>
+            <div className={styles.formRow}>
+              <label className={styles.field}>
+                <span className={styles.label}>Status</span>
+                <select
+                  className={styles.select}
+                  name="status"
+                  defaultValue={company.status}
+                >
+                  {COMPANY_STATUSES.map((status) => (
+                    <option key={status} value={status}>
+                      {status}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className={styles.field}>
+                <span className={styles.label}>Company size</span>
+                <select
+                  className={styles.select}
+                  name="size"
+                  defaultValue={company.size ?? ""}
+                >
+                  <option value="">—</option>
+                  {COMPANY_SIZES.map((size) => (
+                    <option key={size} value={size}>
+                      {size} people
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <div className={styles.formRow}>
+              <label className={styles.field}>
+                <span className={styles.label}>Country</span>
+                <input
+                  className={styles.input}
+                  name="country"
+                  defaultValue={company.country ?? ""}
+                />
+              </label>
+              <label className={styles.field}>
+                <span className={styles.label}>Annual revenue</span>
+                <input
+                  className={styles.input}
+                  name="annual_revenue"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  defaultValue={company.annual_revenue ?? ""}
                 />
               </label>
             </div>
@@ -230,6 +528,40 @@ export default async function CompanyProfilePage({
           )}
         </section>
       </div>
+
+      <section className={styles.panel}>
+        <h2 className={styles.panelTitle}>Projects</h2>
+        <p className={styles.panelHint}>
+          Delivery work linked to {company.name}.
+        </p>
+        {projects.length === 0 ? (
+          <p className={styles.cellMuted}>
+            No projects linked to this company yet.
+          </p>
+        ) : (
+          projects.map((project) => (
+            <div key={project.id} className={styles.listRow}>
+              <span>
+                <Link
+                  href={`/control/projects/${project.id}`}
+                  style={{ color: "var(--tc-purple-light)", fontWeight: 600 }}
+                >
+                  {project.name}
+                </Link>
+                {project.due_date && (
+                  <span className={styles.cellMuted}>
+                    {" "}
+                    · due {project.due_date}
+                  </span>
+                )}
+              </span>
+              <span className={projectStatusBadgeClass(project.status)}>
+                {project.status.replace("_", " ")}
+              </span>
+            </div>
+          ))
+        )}
+      </section>
     </main>
   );
 }
