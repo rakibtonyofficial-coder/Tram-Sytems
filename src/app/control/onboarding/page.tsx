@@ -3,6 +3,10 @@ import { createClient } from "@/lib/supabase/server";
 import { createWorkspace } from "./actions";
 import { Building2, Sparkles } from "lucide-react";
 
+// Authenticated route: reads the current session on every request, so it
+// cannot be prerendered. Opt out of instant prerendering (Cache Components).
+export const instant = false;
+
 export default async function OnboardingPage({
   searchParams,
 }: {

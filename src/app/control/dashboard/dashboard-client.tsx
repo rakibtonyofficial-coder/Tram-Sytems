@@ -2,6 +2,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import {
   Activity,
   ArrowDownRight,
@@ -33,21 +34,39 @@ import {
   CircleDot,
 } from "lucide-react";
 
-const navigation = [
+export type DashboardStats = {
+  activeLeads: number;
+  openDeals: number;
+  pipelineValue: number;
+  pipelineCurrency: string;
+  companies: number;
+  activities: number;
+};
+
+const navigation: {
+  label: string;
+  items: {
+    name: string;
+    icon: typeof LayoutDashboard;
+    active?: boolean;
+    href?: string;
+    badge?: string;
+  }[];
+}[] = [
   {
     label: "WORKSPACE",
     items: [
-      { name: "Overview", icon: LayoutDashboard, active: true },
-      { name: "CRM & Contacts", icon: Users, badge: "12" },
-      { name: "Sales Pipeline", icon: TrendingUp },
-      { name: "Projects", icon: FolderKanban },
-      { name: "Tasks", icon: CheckCircle2, badge: "8" },
+      { name: "Overview", icon: LayoutDashboard, active: true, href: "/control/dashboard" },
+      { name: "CRM & Contacts", icon: Users, href: "/control/crm/contacts" },
+      { name: "Sales Pipeline", icon: TrendingUp, href: "/control/pipeline" },
+      { name: "Projects", icon: FolderKanban, href: "/control/projects" },
+      { name: "Tasks", icon: CheckCircle2, href: "/control/tasks" },
     ],
   },
   {
     label: "GROWTH",
     items: [
-      { name: "Conversations", icon: MessageSquare, badge: "3" },
+      { name: "Conversations", icon: MessageSquare },
       { name: "Automation", icon: Zap },
       { name: "Marketing", icon: Sparkles },
       { name: "Analytics", icon: Activity },
@@ -55,40 +74,48 @@ const navigation = [
   },
 ];
 
-const metrics = [
-  {
-    title: "Total revenue",
-    value: "$24,580",
-    change: "+18.6%",
-    detail: "vs. last month",
-    icon: CreditCard,
-    positive: true,
-  },
-  {
-    title: "Active leads",
-    value: "128",
-    change: "+12.5%",
-    detail: "vs. last month",
-    icon: Users,
-    positive: true,
-  },
-  {
-    title: "Active projects",
-    value: "08",
-    change: "+2 new",
-    detail: "this month",
-    icon: BriefcaseBusiness,
-    positive: true,
-  },
-  {
-    title: "Completed tasks",
-    value: "86%",
-    change: "+8.2%",
-    detail: "completion rate",
-    icon: CheckCircle2,
-    positive: true,
-  },
-];
+function buildMetrics(stats: DashboardStats) {
+  const money = new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: stats.pipelineCurrency || "USD",
+    maximumFractionDigits: 0,
+  }).format(stats.pipelineValue);
+
+  return [
+    {
+      title: "Open pipeline value",
+      value: money,
+      change: `${stats.openDeals} open`,
+      detail: "deals in play",
+      icon: CreditCard,
+      positive: true,
+    },
+    {
+      title: "Active leads",
+      value: String(stats.activeLeads),
+      change: "Live count",
+      detail: "leads + prospects",
+      icon: Users,
+      positive: true,
+    },
+    {
+      title: "Companies",
+      value: String(stats.companies),
+      change: "Live count",
+      detail: "in this workspace",
+      icon: BriefcaseBusiness,
+      positive: true,
+    },
+    {
+      title: "Activities logged",
+      value: String(stats.activities),
+      change: "Live count",
+      detail: "calls, notes, follow ups",
+      icon: CheckCircle2,
+      positive: true,
+    },
+  ];
+}
 
 const activities = [
   {
@@ -218,19 +245,35 @@ function Sidebar({
               {!collapsed && <p className="tc-nav-label">{group.label}</p>}
               {group.items.map((item) => {
                 const Icon = item.icon;
-                return (
-                  <button
-                    key={item.name}
-                    className={`tc-nav-item ${
-                      item.active ? "tc-nav-active" : ""
-                    }`}
-                    title={collapsed ? item.name : undefined}
-                  >
+                const className = `tc-nav-item ${
+                  item.active ? "tc-nav-active" : ""
+                }`;
+                const content = (
+                  <>
                     <Icon size={18} strokeWidth={1.8} />
                     {!collapsed && <span>{item.name}</span>}
                     {!collapsed && item.badge && (
                       <small>{item.badge}</small>
                     )}
+                  </>
+                );
+                return item.href ? (
+                  <Link
+                    key={item.name}
+                    href={item.href}
+                    className={className}
+                    title={collapsed ? item.name : undefined}
+                    style={{ textDecoration: "none" }}
+                  >
+                    {content}
+                  </Link>
+                ) : (
+                  <button
+                    key={item.name}
+                    className={className}
+                    title={collapsed ? item.name : undefined}
+                  >
+                    {content}
                   </button>
                 );
               })}
@@ -321,13 +364,16 @@ type DashboardClientProps = {
   workspaceName: string;
   userName: string;
   userRole: string;
+  stats: DashboardStats;
 };
 
 export default function ControlDashboard({
   workspaceName,
   userName,
   userRole,
+  stats,
 }: DashboardClientProps) {
+  const metrics = buildMetrics(stats);
   const userInitials = userName
     .split(/\s+/)
     .filter(Boolean)

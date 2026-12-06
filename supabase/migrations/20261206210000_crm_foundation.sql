@@ -337,13 +337,14 @@ TO authenticated;
 -- DEFAULT SALES PIPELINE FOR EXISTING WORKSPACES
 -- =========================================================
 
-INSERT INTO public.pipelines (workspace_id, name, description, is_default, position)
+INSERT INTO public.pipelines (workspace_id, name, description, is_default, position, created_by)
 SELECT
   w.id,
   'Sales Pipeline',
   'Default sales pipeline',
   true,
-  0
+  0,
+  w.created_by
 FROM public.workspaces w
 WHERE NOT EXISTS (
   SELECT 1

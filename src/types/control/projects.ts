@@ -1,0 +1,84 @@
+export type ProjectStatus =
+  | "planning"
+  | "active"
+  | "on_hold"
+  | "completed"
+  | "archived";
+
+export type TaskStatus = "todo" | "in_progress" | "review" | "done";
+
+export type TaskPriority = "low" | "medium" | "high" | "urgent";
+
+export type Project = {
+  id: string;
+  workspace_id: string;
+  company_id: string | null;
+  name: string;
+  description: string | null;
+  status: ProjectStatus;
+  start_date: string | null;
+  due_date: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type Task = {
+  id: string;
+  workspace_id: string;
+  project_id: string;
+  parent_id: string | null;
+  title: string;
+  description: string | null;
+  status: TaskStatus;
+  priority: TaskPriority;
+  assigned_to: string | null;
+  start_date: string | null;
+  due_date: string | null;
+  estimate_minutes: number | null;
+  position: number;
+  completed_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type TaskComment = {
+  id: string;
+  workspace_id: string;
+  task_id: string;
+  body: string;
+  created_by: string;
+  created_at: string;
+};
+
+export type TimeEntry = {
+  id: string;
+  workspace_id: string;
+  task_id: string;
+  user_id: string;
+  minutes: number;
+  note: string | null;
+  logged_on: string;
+  created_at: string;
+};
+
+export const TASK_STATUSES: { value: TaskStatus; label: string }[] = [
+  { value: "todo", label: "To do" },
+  { value: "in_progress", label: "In progress" },
+  { value: "review", label: "Review" },
+  { value: "done", label: "Done" },
+];
+
+export const TASK_PRIORITIES: TaskPriority[] = [
+  "low",
+  "medium",
+  "high",
+  "urgent",
+];
+
+export const PROJECT_STATUSES: ProjectStatus[] = [
+  "planning",
+  "active",
+  "on_hold",
+  "completed",
+  "archived",
+];

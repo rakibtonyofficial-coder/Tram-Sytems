@@ -3,6 +3,10 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createWorkspace } from "./actions";
 
+// Authenticated route: reads the current session on every request, so it
+// cannot be prerendered. Opt out of instant prerendering (Cache Components).
+export const instant = false;
+
 export default async function WorkspaceSetupPage({
   searchParams,
 }: {
