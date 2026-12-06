@@ -162,17 +162,17 @@ export default async function TaskBoardPage({
       {tasks.length === 0 && !error ? (
         <section className={styles.panel}>
           <div className={styles.empty}>
-            <p className={styles.emptyTitle}>Nothing on the board</p>
+            <p className={styles.emptyTitle}>Nothing on the board yet</p>
             <p className={styles.emptyText}>
               {projectFilter
-                ? "No open tasks in this project yet."
-                : "No tasks have been created in this workspace yet."}
+                ? "No open tasks in this project yet — the columns below are ready when they arrive."
+                : "No tasks have been created in this workspace yet — the columns below are ready when they arrive."}
             </p>
           </div>
         </section>
-      ) : (
-        <TaskBoard columns={COLUMNS} tasks={tasks} />
-      )}
+      ) : null}
+
+      {!error ? <TaskBoard columns={COLUMNS} tasks={tasks} /> : null}
     </div>
   );
 }
