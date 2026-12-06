@@ -1,4 +1,5 @@
 
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import type {
@@ -7,7 +8,11 @@ import type {
   WorkspaceContext,
 } from "@/types/control/workspace";
 
-export async function getWorkspaceContext(): Promise<WorkspaceContext> {
+// Wrapped in React cache(): the dashboard layout and every page both call
+// this, and without dedupe each navigation paid for the same auth +
+// membership + workspace queries twice.
+export const getWorkspaceContext = cache(
+  async (): Promise<WorkspaceContext> => {
   const supabase = await createClient();
 
   // 1. Verify authentication
@@ -62,4 +67,5 @@ export async function getWorkspaceContext(): Promise<WorkspaceContext> {
     membership: membership as WorkspaceMembership,
     role: membership.role as WorkspaceMembership["role"],
   };
-}
+  }
+);
