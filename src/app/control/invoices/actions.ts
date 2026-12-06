@@ -52,19 +52,49 @@ export async function createInvoice(formData: FormData) {
 
   const number = `INV-${String((count ?? 0) + 1).padStart(4, "0")}`;
 
-  const { data, error } = await supabase
-    .from("invoices")
-    .insert({
-      workspace_id: context.workspace.id,
-      number,
-      company_id: text(formData, "company_id"),
-      contact_id: text(formData, "contact_id"),
-      due_date: text(formData, "due_date"),
-      tax_rate: numberOr(formData, "tax_rate", 0),
-      notes: text(formData, "notes"),
-    })
-    .select("id")
-    .single();
+  const baseInsert = {
+    workspace_id: context.workspace.id,
+    number,
+    company_id: text(formData, "company_id"),
+    contact_id: text(formData, "contact_id"),
+    due_date: text(formData, "due_date"),
+    tax_rate: numberOr(formData, "tax_rate", 0),
+    notes: text(formData, "notes"),
+  };
+  const projectId = text(formData, "project_id");
+
+  let data: { id: string } | null = null;
+  let error: unknown = null;
+
+  if (projectId) {
+    const attempt = await supabase
+      .from("invoices")
+      .insert({ ...baseInsert, project_id: projectId })
+      .select("id")
+      .single();
+    data = attempt.data;
+    error = attempt.error;
+
+    if (error) {
+      // Finance column not live yet — retry without the project link,
+      // so invoice creation keeps working before the migration runs.
+      const retry = await supabase
+        .from("invoices")
+        .insert(baseInsert)
+        .select("id")
+        .single();
+      data = retry.data;
+      error = retry.error;
+    }
+  } else {
+    const attempt = await supabase
+      .from("invoices")
+      .insert(baseInsert)
+      .select("id")
+      .single();
+    data = attempt.data;
+    error = attempt.error;
+  }
 
   if (error || !data) {
     redirect("/control/invoices?error=create-failed");
@@ -108,18 +138,30 @@ export async function updateInvoiceDetails(formData: FormData) {
     redirect("/control/invoices");
   }
 
-  const { error } = await supabase
+  const baseUpdate = {
+    company_id: text(formData, "company_id"),
+    contact_id: text(formData, "contact_id"),
+    issue_date: text(formData, "issue_date"),
+    due_date: text(formData, "due_date"),
+    tax_rate: numberOr(formData, "tax_rate", 0),
+    notes: text(formData, "notes"),
+  };
+
+  let { error } = await supabase
     .from("invoices")
-    .update({
-      company_id: text(formData, "company_id"),
-      contact_id: text(formData, "contact_id"),
-      issue_date: text(formData, "issue_date"),
-      due_date: text(formData, "due_date"),
-      tax_rate: numberOr(formData, "tax_rate", 0),
-      notes: text(formData, "notes"),
-    })
+    .update({ ...baseUpdate, project_id: text(formData, "project_id") })
     .eq("id", id)
     .eq("workspace_id", context.workspace.id);
+
+  if (error) {
+    // Finance column not live yet — retry with the core fields only,
+    // so editing an invoice keeps working before the migration runs.
+    ({ error } = await supabase
+      .from("invoices")
+      .update(baseUpdate)
+      .eq("id", id)
+      .eq("workspace_id", context.workspace.id));
+  }
 
   if (error) {
     redirect(`${invoicePath(id)}?error=update-failed`);

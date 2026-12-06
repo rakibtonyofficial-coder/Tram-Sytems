@@ -124,18 +124,24 @@ export default async function InvoicesPage({
     0
   );
 
-  const [{ data: companies }, { data: contacts }] = await Promise.all([
-    supabase
-      .from("companies")
-      .select("id, name")
-      .eq("workspace_id", context.workspace.id)
-      .order("name"),
-    supabase
-      .from("contacts")
-      .select("id, first_name, last_name")
-      .eq("workspace_id", context.workspace.id)
-      .order("first_name"),
-  ]);
+  const [{ data: companies }, { data: contacts }, { data: projects }] =
+    await Promise.all([
+      supabase
+        .from("companies")
+        .select("id, name")
+        .eq("workspace_id", context.workspace.id)
+        .order("name"),
+      supabase
+        .from("contacts")
+        .select("id, first_name, last_name")
+        .eq("workspace_id", context.workspace.id)
+        .order("first_name"),
+      supabase
+        .from("projects")
+        .select("id, name")
+        .eq("workspace_id", context.workspace.id)
+        .order("name"),
+    ]);
 
   return (
     <main className={ui.page}>
@@ -273,6 +279,17 @@ export default async function InvoicesPage({
                 {(contacts ?? []).map((contact) => (
                   <option key={contact.id} value={contact.id}>
                     {contactName(contact)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className={ui.field}>
+              <span className={ui.label}>Project</span>
+              <select className={ui.select} name="project_id" defaultValue="">
+                <option value="">No project</option>
+                {(projects ?? []).map((project) => (
+                  <option key={project.id} value={project.id}>
+                    {project.name}
                   </option>
                 ))}
               </select>

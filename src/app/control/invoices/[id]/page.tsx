@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getWorkspaceContext } from "@/lib/control/workspace";
 import {
@@ -27,6 +28,8 @@ import ui from "../../ui/ui.module.css";
 export const instant = false;
 
 type InvoiceRow = Invoice & {
+  // Arrives with the Finance migration; absent (undefined) before it runs.
+  project_id?: string | null;
   companies: { id: string; name: string } | null;
   contacts: { id: string; first_name: string; last_name: string | null } | null;
 };
@@ -92,6 +95,7 @@ export default async function InvoiceDetailPage({
     { data: productsData },
     { data: companies },
     { data: contacts },
+    { data: projects },
   ] = await Promise.all([
     supabase
       .from("invoice_items")
@@ -121,7 +125,27 @@ export default async function InvoiceDetailPage({
       .select("id, first_name, last_name")
       .eq("workspace_id", context.workspace.id)
       .order("first_name"),
+    supabase
+      .from("projects")
+      .select("id, name")
+      .eq("workspace_id", context.workspace.id)
+      .order("name"),
   ]);
+
+  // The linked project is resolved with its own query: the Finance
+  // migration adds invoices.project_id, and folding a projects join into
+  // the main select would break this page before that migration runs.
+  const linkedProjectId = invoice.project_id ?? null;
+  let linkedProject: { id: string; name: string } | null = null;
+  if (linkedProjectId) {
+    const { data: projectData } = await supabase
+      .from("projects")
+      .select("id, name")
+      .eq("id", linkedProjectId)
+      .eq("workspace_id", context.workspace.id)
+      .maybeSingle();
+    linkedProject = projectData;
+  }
 
   const items = (itemsData ?? []) as InvoiceItem[];
   const payments = (paymentsData ?? []) as Payment[];
@@ -160,6 +184,17 @@ export default async function InvoiceDetailPage({
           <section className={ui.panel}>
             <h2 className={ui.panelTitle}>Details</h2>
             <p className={ui.panelHint}>Client, dates and tax for this invoice.</p>
+            {linkedProject && (
+              <p className={ui.panelHint}>
+                Linked project:{" "}
+                <Link
+                  href={`/control/projects/${linkedProject.id}`}
+                  style={{ color: "#c8a8ff", fontWeight: 600 }}
+                >
+                  {linkedProject.name}
+                </Link>
+              </p>
+            )}
             <form action={updateInvoiceDetails} className={ui.form}>
               <input type="hidden" name="id" value={invoice.id} />
               <div className={ui.formRow}>
@@ -181,6 +216,17 @@ export default async function InvoiceDetailPage({
                     {(contacts ?? []).map((contact) => (
                       <option key={contact.id} value={contact.id}>
                         {contactName(contact)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className={ui.field}>
+                  <span className={ui.label}>Project</span>
+                  <select className={ui.select} name="project_id" defaultValue={linkedProjectId ?? ""}>
+                    <option value="">No project</option>
+                    {(projects ?? []).map((project) => (
+                      <option key={project.id} value={project.id}>
+                        {project.name}
                       </option>
                     ))}
                   </select>
