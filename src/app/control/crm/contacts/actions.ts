@@ -97,3 +97,33 @@ export async function addContactNote(formData: FormData) {
   revalidatePath(`/control/crm/contacts/${contactId}`);
   redirect(`/control/crm/contacts/${contactId}`);
 }
+
+export async function addContactFollowUp(formData: FormData) {
+  const context = await getWorkspaceContext();
+  const supabase = await createClient();
+
+  const contactId = text(formData, "contact_id");
+  const title = text(formData, "title");
+  const dueRaw = text(formData, "due_at");
+  const dueParsed = dueRaw ? new Date(dueRaw) : null;
+  const dueAt =
+    dueParsed && !Number.isNaN(dueParsed.getTime())
+      ? dueParsed.toISOString()
+      : null;
+  if (!contactId || !title || !dueAt) {
+    redirect("/control/crm/contacts");
+  }
+
+  await supabase.from("activities").insert({
+    workspace_id: context.workspace.id,
+    contact_id: contactId,
+    activity_type: "follow_up",
+    title,
+    due_at: dueAt,
+    assigned_to: context.userId,
+  });
+
+  revalidatePath(`/control/crm/contacts/${contactId}`);
+  revalidatePath("/control/follow-ups");
+  redirect(`/control/crm/contacts/${contactId}`);
+}

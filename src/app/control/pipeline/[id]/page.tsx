@@ -1,0 +1,589 @@
+import Link from "next/link";
+import { getWorkspaceContext } from "@/lib/control/workspace";
+import { createClient } from "@/lib/supabase/server";
+import {
+  contactName,
+  type Activity,
+  type Deal,
+} from "@/types/control/crm";
+import {
+  addDealFollowUp,
+  addDealNote,
+  deleteDeal,
+  updateDeal,
+} from "./actions";
+import styles from "../../ui/ui.module.css";
+
+// Authenticated route: reads the session and workspace data on every request.
+export const instant = false;
+
+type DealRow = Deal & {
+  pipelines: { id: string; name: string } | null;
+  contacts: { id: string; first_name: string; last_name: string | null } | null;
+  companies: { id: string; name: string } | null;
+};
+
+type StageRow = {
+  id: string;
+  name: string;
+  position: number;
+  probability: number;
+};
+
+type ContactOption = {
+  id: string;
+  first_name: string;
+  last_name: string | null;
+};
+
+type CompanyOption = {
+  id: string;
+  name: string;
+};
+
+type MemberOption = {
+  id: string;
+  name: string;
+};
+
+type ActivityRow = Activity & {
+  created_by: string | null;
+};
+
+function formatMoney(value: number, currency: string): string {
+  try {
+    return new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: currency || "USD",
+      maximumFractionDigits: value % 1 === 0 ? 0 : 2,
+    }).format(value);
+  } catch {
+    return `${currency} ${value.toLocaleString("en-US")}`;
+  }
+}
+
+function formatDate(date: string): string {
+  const parsed = new Date(`${date}T00:00:00`);
+  if (Number.isNaN(parsed.getTime())) {
+    return date;
+  }
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  }).format(parsed);
+}
+
+function todayString(): string {
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${now.getFullYear()}-${month}-${day}`;
+}
+
+function statusBadgeClass(status: string): string {
+  switch (status) {
+    case "won":
+      return `${styles.badge} ${styles.badgeGreen}`;
+    case "lost":
+      return `${styles.badge} ${styles.badgeRed}`;
+    case "open":
+      return `${styles.badge} ${styles.badgePurple}`;
+    default:
+      return styles.badge;
+  }
+}
+
+function activityBadgeClass(type: string): string {
+  return type === "follow_up"
+    ? `${styles.badge} ${styles.badgeAmber}`
+    : `${styles.badge} ${styles.badgePurple}`;
+}
+
+async function loadMembers(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  workspaceId: string,
+): Promise<MemberOption[]> {
+  const { data: memberRows } = await supabase
+    .from("workspace_members")
+    .select("user_id")
+    .eq("workspace_id", workspaceId);
+
+  const userIds = (memberRows ?? []).map((row) => row.user_id as string);
+  if (userIds.length === 0) return [];
+
+  const { data: profileRows } = await supabase
+    .from("profiles")
+    .select("id, full_name")
+    .in("id", userIds);
+
+  const nameById = new Map<string, string>();
+  for (const profile of profileRows ?? []) {
+    nameById.set(
+      profile.id as string,
+      (profile.full_name as string | null)?.trim() || "Team member",
+    );
+  }
+
+  return userIds.map((id) => ({ id, name: nameById.get(id) ?? "Team member" }));
+}
+
+export default async function DealDetailPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = await params;
+  const context = await getWorkspaceContext();
+  const supabase = await createClient();
+  const workspaceId = context.workspace.id;
+
+  const { data: dealData } = await supabase
+    .from("deals")
+    .select(
+      "*, pipelines(id, name), contacts(id, first_name, last_name), companies(id, name)",
+    )
+    .eq("id", id)
+    .eq("workspace_id", workspaceId)
+    .maybeSingle();
+
+  if (!dealData) {
+    return (
+      <main className={styles.page}>
+        <div className={styles.header}>
+          <div>
+            <p className={styles.kicker}>Tram Control / Sales Pipeline</p>
+            <h1 className={styles.title}>Deal</h1>
+          </div>
+          <div className={styles.headerActions}>
+            <Link href="/control/pipeline" className={styles.btnGhost}>
+              ← Pipeline
+            </Link>
+          </div>
+        </div>
+        <div className={styles.empty}>
+          <p className={styles.emptyTitle}>Deal not found</p>
+          <p className={styles.emptyText}>
+            This deal does not exist in this workspace, or it may have been
+            deleted.
+          </p>
+          <Link href="/control/pipeline" className={styles.btnPrimary}>
+            Back to pipeline
+          </Link>
+        </div>
+      </main>
+    );
+  }
+
+  const deal = dealData as DealRow;
+
+  const [
+    { data: stageRows },
+    { data: contactRows },
+    { data: companyRows },
+    { data: activityRows },
+    members,
+  ] = await Promise.all([
+    supabase
+      .from("pipeline_stages")
+      .select("id, name, position, probability")
+      .eq("workspace_id", workspaceId)
+      .eq("pipeline_id", deal.pipeline_id)
+      .order("position"),
+    supabase
+      .from("contacts")
+      .select("id, first_name, last_name")
+      .eq("workspace_id", workspaceId)
+      .order("first_name"),
+    supabase
+      .from("companies")
+      .select("id, name")
+      .eq("workspace_id", workspaceId)
+      .order("name"),
+    supabase
+      .from("activities")
+      .select("*")
+      .eq("deal_id", id)
+      .eq("workspace_id", workspaceId)
+      .order("created_at", { ascending: false })
+      .limit(50),
+    loadMembers(supabase, workspaceId),
+  ]);
+
+  const stages = (stageRows ?? []) as StageRow[];
+  const contacts = (contactRows ?? []) as ContactOption[];
+  const companies = (companyRows ?? []) as CompanyOption[];
+  const activities = (activityRows ?? []) as ActivityRow[];
+
+  const currentStage = stages.find((stage) => stage.id === deal.stage_id);
+  const probability = currentStage?.probability ?? 0;
+  const weightedValue = (Number(deal.value) * probability) / 100;
+
+  // Author names for the timeline (profiles for anyone who logged activity
+  // and is not already covered by the member list).
+  const memberNameById = new Map(members.map((m) => [m.id, m.name]));
+  const authorIds = Array.from(
+    new Set(
+      activities
+        .map((activity) => activity.created_by)
+        .filter((authorId): authorId is string => Boolean(authorId)),
+    ),
+  ).filter((authorId) => !memberNameById.has(authorId));
+  if (authorIds.length > 0) {
+    const { data: authorProfiles } = await supabase
+      .from("profiles")
+      .select("id, full_name")
+      .in("id", authorIds);
+    for (const profile of authorProfiles ?? []) {
+      memberNameById.set(
+        profile.id as string,
+        (profile.full_name as string | null)?.trim() || "Team member",
+      );
+    }
+  }
+
+  const closeOverdue =
+    deal.status === "open" &&
+    deal.expected_close_date !== null &&
+    deal.expected_close_date < todayString();
+
+  const nowTime = new Date().getTime();
+
+  const subtitleParts = [
+    deal.pipelines?.name ?? "Pipeline",
+    currentStage ? `Stage: ${currentStage.name}` : null,
+    deal.contacts ? contactName(deal.contacts) : null,
+    deal.companies?.name ?? null,
+  ].filter(Boolean);
+
+  return (
+    <main className={styles.page}>
+      <div className={styles.header}>
+        <div>
+          <p className={styles.kicker}>Tram Control / Sales Pipeline / Deal</p>
+          <h1 className={styles.title}>{deal.title}</h1>
+          <p className={styles.subtitle}>{subtitleParts.join(" · ")}</p>
+        </div>
+        <div className={styles.headerActions}>
+          <span className={statusBadgeClass(deal.status)}>{deal.status}</span>
+          <Link href="/control/pipeline" className={styles.btnGhost}>
+            ← Pipeline
+          </Link>
+        </div>
+      </div>
+
+      <div className={styles.stats}>
+        <div className={styles.stat}>
+          <p className={styles.statLabel}>Value</p>
+          <p className={styles.statValue}>
+            {formatMoney(Number(deal.value), deal.currency)}
+          </p>
+          <p className={styles.statHint}>
+            {deal.contacts
+              ? contactName(deal.contacts)
+              : "No contact linked"}
+            {deal.companies ? ` · ${deal.companies.name}` : ""}
+          </p>
+        </div>
+        <div className={styles.stat}>
+          <p className={styles.statLabel}>Stage probability</p>
+          <p className={styles.statValue}>{probability}%</p>
+          <p className={styles.statHint}>
+            Weighted value {formatMoney(weightedValue, deal.currency)}
+          </p>
+        </div>
+        <div className={styles.stat}>
+          <p className={styles.statLabel}>Expected close</p>
+          <p className={styles.statValue}>
+            {deal.expected_close_date
+              ? formatDate(deal.expected_close_date)
+              : "Not set"}
+          </p>
+          <p className={styles.statHint}>
+            {deal.expected_close_date
+              ? closeOverdue
+                ? "Overdue — still open"
+                : deal.status === "open"
+                  ? "Still open"
+                  : `Deal ${deal.status}`
+              : "Add a date to track this deal"}
+          </p>
+        </div>
+      </div>
+
+      <div className={styles.grid2}>
+        <div
+          style={{ display: "flex", flexDirection: "column", gap: 22 }}
+        >
+          <section className={styles.panel}>
+            <h2 className={styles.panelTitle}>Details</h2>
+            <p className={styles.panelHint}>
+              Deal information — changing the stage updates the deal status,
+              just like dragging it on the board.
+            </p>
+            <form action={updateDeal} className={styles.form}>
+              <input type="hidden" name="id" value={deal.id} />
+              <label className={styles.field}>
+                <span className={styles.label}>Title *</span>
+                <input
+                  className={styles.input}
+                  name="title"
+                  defaultValue={deal.title}
+                  required
+                />
+              </label>
+              <div className={styles.formRow}>
+                <label className={styles.field}>
+                  <span className={styles.label}>Value</span>
+                  <input
+                    className={styles.input}
+                    name="value"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    defaultValue={Number(deal.value)}
+                  />
+                </label>
+                <label className={styles.field}>
+                  <span className={styles.label}>Currency</span>
+                  <input
+                    className={styles.input}
+                    name="currency"
+                    defaultValue={deal.currency}
+                  />
+                </label>
+              </div>
+              <div className={styles.formRow}>
+                <label className={styles.field}>
+                  <span className={styles.label}>Stage</span>
+                  <select
+                    className={styles.select}
+                    name="stage_id"
+                    defaultValue={deal.stage_id}
+                  >
+                    {stages.map((stage) => (
+                      <option key={stage.id} value={stage.id}>
+                        {stage.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className={styles.field}>
+                  <span className={styles.label}>Expected close</span>
+                  <input
+                    className={styles.input}
+                    name="expected_close_date"
+                    type="date"
+                    defaultValue={deal.expected_close_date ?? ""}
+                  />
+                </label>
+              </div>
+              <div className={styles.formRow}>
+                <label className={styles.field}>
+                  <span className={styles.label}>Contact</span>
+                  <select
+                    className={styles.select}
+                    name="contact_id"
+                    defaultValue={deal.contact_id ?? ""}
+                  >
+                    <option value="">No contact</option>
+                    {contacts.map((contact) => (
+                      <option key={contact.id} value={contact.id}>
+                        {contactName(contact)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className={styles.field}>
+                  <span className={styles.label}>Company</span>
+                  <select
+                    className={styles.select}
+                    name="company_id"
+                    defaultValue={deal.company_id ?? ""}
+                  >
+                    <option value="">No company</option>
+                    {companies.map((company) => (
+                      <option key={company.id} value={company.id}>
+                        {company.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+              <label className={styles.field}>
+                <span className={styles.label}>Assigned to</span>
+                <select
+                  className={styles.select}
+                  name="assigned_to"
+                  defaultValue={deal.assigned_to ?? ""}
+                >
+                  <option value="">Unassigned</option>
+                  {members.map((member) => (
+                    <option key={member.id} value={member.id}>
+                      {member.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className={styles.field}>
+                <span className={styles.label}>Description</span>
+                <textarea
+                  className={styles.textarea}
+                  name="description"
+                  defaultValue={deal.description ?? ""}
+                />
+              </label>
+              <div>
+                <button type="submit" className={styles.btnPrimary}>
+                  Save changes
+                </button>
+              </div>
+            </form>
+          </section>
+
+          <section className={styles.panel}>
+            <h2 className={styles.panelTitle}>Danger zone</h2>
+            <p className={styles.panelHint}>
+              Deleting a deal also removes its activity history. This cannot
+              be undone.
+            </p>
+            <form action={deleteDeal}>
+              <input type="hidden" name="id" value={deal.id} />
+              <button type="submit" className={styles.btnDanger}>
+                Delete deal
+              </button>
+            </form>
+          </section>
+        </div>
+
+        <section className={styles.panel}>
+          <h2 className={styles.panelTitle}>Activity</h2>
+          <p className={styles.panelHint}>
+            Notes and follow ups for this deal — the full story.
+          </p>
+
+          <form action={addDealNote} className={styles.form}>
+            <input type="hidden" name="deal_id" value={deal.id} />
+            <label className={styles.field}>
+              <span className={styles.label}>Add a note</span>
+              <input
+                className={styles.input}
+                name="title"
+                placeholder="Called, sent proposal, met on Zoom..."
+                required
+              />
+            </label>
+            <label className={styles.field}>
+              <span className={styles.label}>Details</span>
+              <textarea className={styles.textarea} name="description" />
+            </label>
+            <div>
+              <button
+                type="submit"
+                className={`${styles.btnGhost} ${styles.btnSmall}`}
+              >
+                Add note
+              </button>
+            </div>
+          </form>
+
+          <hr className={styles.divider} />
+
+          <form action={addDealFollowUp} className={styles.form}>
+            <input type="hidden" name="deal_id" value={deal.id} />
+            <label className={styles.field}>
+              <span className={styles.label}>Schedule a follow up</span>
+              <input
+                className={styles.input}
+                name="title"
+                placeholder="Follow up on the proposal..."
+                required
+              />
+            </label>
+            <label className={styles.field}>
+              <span className={styles.label}>Due</span>
+              <input
+                className={styles.input}
+                name="due_at"
+                type="datetime-local"
+              />
+            </label>
+            <div>
+              <button
+                type="submit"
+                className={`${styles.btnGhost} ${styles.btnSmall}`}
+              >
+                Add follow up
+              </button>
+            </div>
+          </form>
+
+          <hr className={styles.divider} />
+
+          {activities.length === 0 ? (
+            <p className={styles.cellMuted}>
+              No activity yet. Notes and follow ups for this deal will appear
+              here.
+            </p>
+          ) : (
+            <div>
+              {activities.map((activity) => {
+                const authorName = activity.created_by
+                  ? memberNameById.get(activity.created_by)
+                  : undefined;
+                const dueState = activity.completed_at
+                  ? `Completed ${new Date(activity.completed_at).toLocaleString()}`
+                  : activity.due_at
+                    ? `Due ${new Date(activity.due_at).toLocaleString()}${
+                        new Date(activity.due_at).getTime() < nowTime
+                          ? " · Overdue"
+                          : ""
+                      }`
+                    : null;
+
+                return (
+                  <div
+                    key={activity.id}
+                    className={styles.listRow}
+                    style={{ alignItems: "flex-start" }}
+                  >
+                    <div>
+                      <div className={styles.linkRow}>
+                        <span className={styles.cellStrong}>
+                          {activity.title}
+                        </span>
+                        <span
+                          className={activityBadgeClass(activity.activity_type)}
+                        >
+                          {activity.activity_type}
+                        </span>
+                      </div>
+                      {activity.description && (
+                        <p className={styles.cardMeta} style={{ marginTop: 4 }}>
+                          {activity.description}
+                        </p>
+                      )}
+                      {(dueState || authorName) && (
+                        <p className={styles.cardMeta} style={{ marginTop: 4 }}>
+                          {[
+                            dueState,
+                            authorName ? `by ${authorName}` : null,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </p>
+                      )}
+                    </div>
+                    <span className={styles.cellMuted}>
+                      {new Date(activity.created_at).toLocaleString()}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      </div>
+    </main>
+  );
+}

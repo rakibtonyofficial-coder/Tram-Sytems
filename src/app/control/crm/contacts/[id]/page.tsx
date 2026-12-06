@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { getWorkspaceContext } from "@/lib/control/workspace";
 import { createClient } from "@/lib/supabase/server";
 import { contactName, type Activity, type Contact, type Deal } from "@/types/control/crm";
-import { addContactNote, updateContact } from "../actions";
+import { addContactFollowUp, addContactNote, updateContact } from "../actions";
 import styles from "../../../ui/ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
@@ -268,6 +268,40 @@ export default async function ContactProfilePage({
                 className={`${styles.btnGhost} ${styles.btnSmall}`}
               >
                 Add note
+              </button>
+            </div>
+          </form>
+
+          <hr className={styles.divider} />
+
+          <form action={addContactFollowUp} className={styles.form}>
+            <input type="hidden" name="contact_id" value={contact.id} />
+            <div className={styles.formRow}>
+              <label className={styles.field}>
+                <span className={styles.label}>Add follow-up</span>
+                <input
+                  className={styles.input}
+                  name="title"
+                  placeholder="Call back, send the proposal..."
+                  required
+                />
+              </label>
+              <label className={styles.field}>
+                <span className={styles.label}>Due</span>
+                <input
+                  className={styles.input}
+                  type="datetime-local"
+                  name="due_at"
+                  required
+                />
+              </label>
+            </div>
+            <div>
+              <button
+                type="submit"
+                className={`${styles.btnGhost} ${styles.btnSmall}`}
+              >
+                Add follow-up
               </button>
             </div>
           </form>

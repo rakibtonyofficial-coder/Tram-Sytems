@@ -37,6 +37,8 @@ import {
   Package,
   Globe,
   Filter,
+  BellRing,
+  UsersRound,
 } from "lucide-react";
 
 export type DashboardStats = {
@@ -64,6 +66,7 @@ const navigation: {
       { name: "Overview", icon: LayoutDashboard, active: true, href: "/control/dashboard" },
       { name: "CRM & Contacts", icon: Users, href: "/control/crm/contacts" },
       { name: "Sales Pipeline", icon: TrendingUp, href: "/control/pipeline" },
+      { name: "Follow-ups", icon: BellRing, href: "/control/follow-ups" },
       { name: "Projects", icon: FolderKanban, href: "/control/projects" },
       { name: "Tasks", icon: CheckCircle2, href: "/control/tasks" },
       { name: "Forms", icon: ClipboardList, href: "/control/forms" },
@@ -71,6 +74,7 @@ const navigation: {
       { name: "Products", icon: Package, href: "/control/products" },
       { name: "Pages", icon: Globe, href: "/control/pages" },
       { name: "Funnels", icon: Filter, href: "/control/funnels" },
+      { name: "Team", icon: UsersRound, href: "/control/team" },
     ],
   },
   {

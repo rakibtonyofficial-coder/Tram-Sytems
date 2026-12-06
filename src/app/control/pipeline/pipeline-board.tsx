@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type DragEvent } from "react";
 import { createDeal, moveDeal } from "./actions";
 import styles from "../ui/ui.module.css";
@@ -278,7 +279,18 @@ export default function PipelineBoard({
                   draggable
                   onDragStart={(event) => handleDragStart(event, deal.id)}
                 >
-                  <h3 className={styles.cardTitle}>{deal.title}</h3>
+                  <h3 className={styles.cardTitle}>
+                    <Link
+                      href={`/control/pipeline/${deal.id}`}
+                      draggable={false}
+                      style={{
+                        color: "inherit",
+                        textDecoration: "none",
+                      }}
+                    >
+                      {deal.title}
+                    </Link>
+                  </h3>
                   <p
                     style={{
                       fontSize: 16,

@@ -30,3 +30,19 @@ export type WorkspaceContext = {
   membership: WorkspaceMembership;
   role: WorkspaceRole;
 };
+
+export type WorkspaceInviteStatus = "pending" | "accepted" | "revoked";
+
+export type WorkspaceInvite = {
+  id: string;
+  workspace_id: string;
+  email: string;
+  role: Exclude<WorkspaceRole, "owner">;
+  token: string;
+  status: WorkspaceInviteStatus;
+  invited_by: string | null;
+  expires_at: string;
+  accepted_by: string | null;
+  accepted_at: string | null;
+  created_at: string;
+};
