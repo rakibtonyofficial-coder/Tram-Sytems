@@ -7,7 +7,6 @@ import {
   Activity,
   Bell,
   BellRing,
-  Blocks,
   BriefcaseBusiness,
   Check,
   CheckCircle2,
@@ -20,13 +19,11 @@ import {
   LogOut,
   Menu,
   Megaphone,
-  MessageSquare,
   MoreHorizontal,
   Plus,
   Receipt,
   Search,
   Settings2,
-  Sparkles,
   TrendingUp,
   Users,
   UserPlus,
@@ -44,6 +41,7 @@ type IconType = typeof LayoutDashboard;
 type NavChild = {
   name: string;
   href?: string;
+  soon?: boolean;
 };
 
 type NavEntry = {
@@ -54,9 +52,8 @@ type NavEntry = {
   children?: NavChild[];
 };
 
-// Module navigation per the advanced spec (Part 1). Entries without an
-// href and without children are modules that do not exist yet — they
-// render as disabled "Soon" placeholders, never as fake links.
+// Unified workspace navigation. Implemented modules link to their existing
+// routes; planned modules remain visibly disabled until their functionality ships.
 const navigation: NavEntry[] = [
   { name: "Home", icon: LayoutDashboard, href: "/control/dashboard" },
   { name: "Customers", icon: Users, children: [
