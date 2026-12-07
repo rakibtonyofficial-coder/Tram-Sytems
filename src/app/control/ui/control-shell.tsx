@@ -154,6 +154,7 @@ const navigation: NavEntry[] = [
       { name: "Scheduled Reports", href: "/control/analytics/scheduled" },
     ],
   },
+  { name: "AI Assistant", icon: Sparkles, soon: true },
   {
     name: "Team",
     icon: UsersRound,
@@ -370,7 +371,12 @@ export default function ControlShell({
               if (entry.children) {
                 const expanded = openGroups.includes(entry.name);
                 return (
-                  <div key={entry.name}>
+                  <div
+                    key={entry.name}
+                    className={entry.children.some(
+                      (child) => child.href && isChildActive(pathname, child.href),
+                    ) ? "tc-nav-group-active" : undefined}
+                  >
                     <button
                       className="tc-nav-item"
                       title={collapsed ? entry.name : undefined}
@@ -415,13 +421,11 @@ export default function ControlShell({
                         ) : (
                           <span
                             key={child.name}
-                            className="tc-nav-item"
+                            className="tc-nav-item tc-nav-disabled"
                             aria-disabled="true"
                             style={{
                               paddingLeft: 42,
                               height: 38,
-                              cursor: "default",
-                              opacity: 0.75,
                             }}
                           >
                             <span>{child.name}</span>
@@ -437,10 +441,9 @@ export default function ControlShell({
                 return (
                   <span
                     key={entry.name}
-                    className="tc-nav-item"
+                    className="tc-nav-item tc-nav-disabled"
                     aria-disabled="true"
-                    title={collapsed ? entry.name : undefined}
-                    style={{ cursor: "default", opacity: 0.75 }}
+                    title={collapsed ? `${entry.name} — coming soon` : undefined}
                   >
                     <Icon size={18} strokeWidth={1.8} />
                     {!collapsed && <span>{entry.name}</span>}

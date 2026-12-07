@@ -169,6 +169,7 @@ const navigation: NavEntry[] = [
       { name: "Scheduled Reports", href: "/control/analytics/scheduled" },
     ],
   },
+  { name: "AI Assistant", icon: Sparkles, soon: true },
   {
     name: "Team",
     icon: UsersRound,
@@ -550,13 +551,11 @@ function Sidebar({
                         ) : (
                           <span
                             key={child.name}
-                            className="tc-nav-item"
+                            className="tc-nav-item tc-nav-disabled"
                             aria-disabled="true"
                             style={{
                               paddingLeft: 42,
                               height: 38,
-                              cursor: "default",
-                              opacity: 0.75,
                             }}
                           >
                             <span>{child.name}</span>
@@ -572,10 +571,9 @@ function Sidebar({
                 return (
                   <span
                     key={entry.name}
-                    className="tc-nav-item"
+                    className="tc-nav-item tc-nav-disabled"
                     aria-disabled="true"
-                    title={collapsed ? entry.name : undefined}
-                    style={{ cursor: "default", opacity: 0.75 }}
+                    title={collapsed ? `${entry.name} — coming soon` : undefined}
                   >
                     <Icon size={18} strokeWidth={1.8} />
                     {!collapsed && <span>{entry.name}</span>}
