@@ -73,11 +73,66 @@ function mergeSubtaskPatch(
 
 export type TaskState = ReturnType<typeof useTaskState>;
 
+let tempIdCounter = 0;
+
+/** Session-unique id for an optimistic (not yet saved) row. The
+ *  "temp-" prefix can never collide with a server uuid. */
+export function makeTempId(prefix: string): string {
+  tempIdCounter += 1;
+  return `${prefix}-temp-${tempIdCounter}`;
+}
+
+type LocalAdds = { taskIds: Set<string>; subtaskIds: Set<string> };
+
+/**
+ * Merge a fresh server snapshot into local state WITHOUT losing
+ * rows created this session. A plain replace (the old behaviour)
+ * wiped just-created tasks/subtasks: the snapshot that arrives with
+ * a server action's response is rendered before the new row is part
+ * of it, so the created row only ever materialised on a full reload.
+ * Session-created rows the snapshot does not know yet are re-appended
+ * (for subtasks, merged into their parent wherever the parent came
+ * from); everything else takes the server's canonical version.
+ */
+function mergeServerSnapshot(
+  local: TaskViewTask[],
+  incoming: TaskViewTask[],
+  localAdds: LocalAdds
+): TaskViewTask[] {
+  const incomingTaskIds = new Set(incoming.map((task) => task.id));
+  const localById = new Map(local.map((task) => [task.id, task]));
+  const merged = incoming.map((task) => {
+    const localTask = localById.get(task.id);
+    if (!localTask) return task;
+    const knownSubIds = new Set(task.subtasks.map((sub) => sub.id));
+    const extraSubs = localTask.subtasks.filter(
+      (sub) => localAdds.subtaskIds.has(sub.id) && !knownSubIds.has(sub.id)
+    );
+    return extraSubs.length > 0
+      ? { ...task, subtasks: [...task.subtasks, ...extraSubs] }
+      : task;
+  });
+  for (const task of local) {
+    if (localAdds.taskIds.has(task.id) && !incomingTaskIds.has(task.id)) {
+      merged.push(task);
+    }
+  }
+  return merged;
+}
+
 export function useTaskState(initialTasks: TaskViewTask[]) {
   const [tasks, setTasks] = useState(initialTasks);
   const [toast, setToast] = useState<string | null>(null);
   const tasksRef = useRef(tasks);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Ids of tasks/subtasks created in this session (temp or already
+  // confirmed). mergeServerSnapshot uses them to protect local
+  // creates from snapshot replacements; entries are only ever added
+  // or removed in event handlers, never during render.
+  const localAddsRef = useRef<LocalAdds>({
+    taskIds: new Set(),
+    subtaskIds: new Set(),
+  });
 
   // Keep the revert snapshot current (refs are written in effects,
   // never during render).
@@ -88,11 +143,14 @@ export function useTaskState(initialTasks: TaskViewTask[]) {
   // Server refreshes (other forms on the page, board revalidations)
   // replace the dataset; optimistic state follows. Render-phase
   // adjustment is the React-endorsed way to reset state on a prop
-  // change.
+  // change — but the reset MERGES (see mergeServerSnapshot) so a
+  // refresh can never wipe a row created moments earlier.
   const [seenInitial, setSeenInitial] = useState(initialTasks);
   if (seenInitial !== initialTasks) {
     setSeenInitial(initialTasks);
-    setTasks(initialTasks);
+    setTasks((current) =>
+      mergeServerSnapshot(current, initialTasks, localAddsRef.current)
+    );
   }
 
   const showToast = useCallback((message: string) => {
@@ -154,6 +212,16 @@ export function useTaskState(initialTasks: TaskViewTask[]) {
   );
 
   const applyDelete = useCallback((taskId: string) => {
+    // A deleted row is no longer a protected local create.
+    localAddsRef.current.taskIds.delete(taskId);
+    localAddsRef.current.subtaskIds.delete(taskId);
+    for (const task of tasksRef.current) {
+      if (task.id === taskId) {
+        for (const sub of task.subtasks) {
+          localAddsRef.current.subtaskIds.delete(sub.id);
+        }
+      }
+    }
     setTasks((current) =>
       current
         .filter((task) => task.id !== taskId)
@@ -164,8 +232,75 @@ export function useTaskState(initialTasks: TaskViewTask[]) {
     );
   }, []);
 
-  const applyAdd = useCallback((task: TaskViewTask) => {
+  /* Optimistic creates: insert a temp row immediately, swap in the
+     server-returned row on success, drop the temp row on failure.
+     All updates are functional so overlapping creates never lose
+     each other to a stale snapshot. */
+
+  const applyOptimisticAdd = useCallback((task: TaskViewTask) => {
+    localAddsRef.current.taskIds.add(task.id);
     setTasks((current) => [...current, task]);
+  }, []);
+
+  const applyConfirmAdd = useCallback((tempId: string, task: TaskViewTask) => {
+    localAddsRef.current.taskIds.delete(tempId);
+    localAddsRef.current.taskIds.add(task.id);
+    setTasks((current) =>
+      current.map((item) => (item.id === tempId ? task : item))
+    );
+  }, []);
+
+  const applyRollbackAdd = useCallback((tempId: string) => {
+    localAddsRef.current.taskIds.delete(tempId);
+    setTasks((current) => current.filter((item) => item.id !== tempId));
+  }, []);
+
+  const applyAddSubtask = useCallback(
+    (taskId: string, subtask: TaskViewSubtask) => {
+      localAddsRef.current.subtaskIds.add(subtask.id);
+      setTasks((current) =>
+        current.map((task) =>
+          task.id === taskId
+            ? { ...task, subtasks: [...task.subtasks, subtask] }
+            : task
+        )
+      );
+    },
+    []
+  );
+
+  const applyConfirmSubtask = useCallback(
+    (taskId: string, tempId: string, subtask: TaskViewSubtask) => {
+      localAddsRef.current.subtaskIds.delete(tempId);
+      localAddsRef.current.subtaskIds.add(subtask.id);
+      setTasks((current) =>
+        current.map((task) =>
+          task.id === taskId
+            ? {
+                ...task,
+                subtasks: task.subtasks.map((sub) =>
+                  sub.id === tempId ? subtask : sub
+                ),
+              }
+            : task
+        )
+      );
+    },
+    []
+  );
+
+  const applyRollbackSubtask = useCallback((taskId: string, tempId: string) => {
+    localAddsRef.current.subtaskIds.delete(tempId);
+    setTasks((current) =>
+      current.map((task) =>
+        task.id === taskId
+          ? {
+              ...task,
+              subtasks: task.subtasks.filter((sub) => sub.id !== tempId),
+            }
+          : task
+      )
+    );
   }, []);
 
   return {
@@ -177,7 +312,12 @@ export function useTaskState(initialTasks: TaskViewTask[]) {
     applySubtasks,
     applyTime,
     applyDelete,
-    applyAdd,
+    applyOptimisticAdd,
+    applyConfirmAdd,
+    applyRollbackAdd,
+    applyAddSubtask,
+    applyConfirmSubtask,
+    applyRollbackSubtask,
   };
 }
 
@@ -672,58 +812,114 @@ function QuickAddRow({
   status,
   fixedProjectId,
   projects,
-  onAdded,
-  onError,
+  currentUserId,
+  state,
   subtaskOf,
-  applySubtasks,
-  parentTask,
 }: {
   status: TaskStatusValue;
   fixedProjectId?: string;
   projects?: { id: string; name: string }[];
-  onAdded?: (task: TaskViewTask) => void;
-  onError: (message: string) => void;
+  currentUserId: string;
+  state: TaskState;
   subtaskOf?: string;
-  applySubtasks?: (taskId: string, subtasks: TaskViewSubtask[]) => void;
-  parentTask?: TaskViewTask;
 }) {
   const [title, setTitle] = useState("");
   const [projectId, setProjectId] = useState(
     fixedProjectId ?? projects?.[0]?.id ?? ""
   );
-  const [busy, setBusy] = useState(false);
+  const onError = state.showToast;
 
-  async function submit() {
+  // Creates are optimistic, exactly like updates: the temp row lands
+  // in the store and the input clears the moment Enter is pressed;
+  // the server-returned row then replaces the temp row, or the temp
+  // row is rolled back (and the typed text restored) on failure.
+  function submit() {
     const trimmed = title.trim();
-    if (!trimmed || busy) return;
-    if (subtaskOf && parentTask && applySubtasks) {
-      setBusy(true);
-      const result = await addSubtaskInline(subtaskOf, trimmed);
-      setBusy(false);
-      if (result.ok) {
-        applySubtasks(parentTask.id, [...parentTask.subtasks, result.subtask]);
-        setTitle("");
-      } else {
-        onError(result.error);
-      }
+    if (!trimmed) return;
+
+    if (subtaskOf) {
+      const tempId = makeTempId("subtask");
+      const temp: TaskViewSubtask = {
+        id: tempId,
+        parentId: subtaskOf,
+        title: trimmed,
+        status: "todo",
+        priority: "medium",
+        assignedTo: null,
+        dueDate: null,
+        estimateMinutes: null,
+        createdAt: new Date().toISOString(),
+      };
+      state.applyAddSubtask(subtaskOf, temp);
+      setTitle("");
+      void (async () => {
+        try {
+          const result = await addSubtaskInline(subtaskOf, trimmed);
+          if (result.ok) {
+            state.applyConfirmSubtask(subtaskOf, tempId, result.subtask);
+          } else {
+            state.applyRollbackSubtask(subtaskOf, tempId);
+            setTitle(trimmed);
+            onError(result.error);
+          }
+        } catch {
+          state.applyRollbackSubtask(subtaskOf, tempId);
+          setTitle(trimmed);
+          onError("Could not save. Your change was undone.");
+        }
+      })();
       return;
     }
+
     const targetProject = fixedProjectId ?? projectId;
     if (!targetProject) {
       onError("Pick a project for the new task first.");
       return;
     }
-    setBusy(true);
-    const result = await quickAddTaskInline(targetProject, trimmed, status, {
-      assignToMe: !fixedProjectId,
-    });
-    setBusy(false);
-    if (result.ok) {
-      onAdded?.(result.task);
-      setTitle("");
-    } else {
-      onError(result.error);
-    }
+    const assignToMe = !fixedProjectId;
+    const tempId = makeTempId("task");
+    const now = new Date().toISOString();
+    const temp: TaskViewTask = {
+      id: tempId,
+      projectId: targetProject,
+      projectName:
+        projects?.find((project) => project.id === targetProject)?.name ??
+        null,
+      title: trimmed,
+      description: null,
+      status,
+      priority: "medium",
+      assignedTo: assignToMe ? currentUserId : null,
+      startDate: null,
+      dueDate: null,
+      estimateMinutes: null,
+      position: 0,
+      createdAt: now,
+      completedAt: status === "done" ? now : null,
+      loggedMinutes: 0,
+      runningEntry: null,
+      subtasks: [],
+    };
+    state.applyOptimisticAdd(temp);
+    setTitle("");
+    void (async () => {
+      try {
+        const result = await quickAddTaskInline(targetProject, trimmed, status, {
+          assignToMe,
+        });
+        if (result.ok) {
+          state.applyConfirmAdd(tempId, result.task);
+        } else {
+          state.applyRollbackAdd(tempId);
+          setTitle(trimmed);
+          onError(result.error);
+        }
+      } catch {
+        state.applyRollbackAdd(tempId);
+        setTitle(trimmed);
+        onError("Could not save. Your change was undone.");
+      }
+    })();
   }
 
   return (
@@ -905,9 +1101,8 @@ export function TaskListView({
                                 <QuickAddRow
                                   status={status}
                                   subtaskOf={task.id}
-                                  parentTask={task}
-                                  applySubtasks={state.applySubtasks}
-                                  onError={state.showToast}
+                                  currentUserId={currentUserId}
+                                  state={state}
                                 />
                               </>
                             )}
@@ -918,8 +1113,8 @@ export function TaskListView({
                         status={status}
                         fixedProjectId={fixedProjectId}
                         projects={projects}
-                        onAdded={state.applyAdd}
-                        onError={state.showToast}
+                        currentUserId={currentUserId}
+                        state={state}
                       />
                     </div>
                   )}
@@ -952,6 +1147,9 @@ export function TaskListView({
           onClose={() => setModalTaskId(null)}
           applyPatch={state.applyPatch}
           applySubtasks={state.applySubtasks}
+          applyAddSubtask={state.applyAddSubtask}
+          applyConfirmSubtask={state.applyConfirmSubtask}
+          applyRollbackSubtask={state.applyRollbackSubtask}
           applyTime={state.applyTime}
           applyDelete={state.applyDelete}
           onError={state.showToast}

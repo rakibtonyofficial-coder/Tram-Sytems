@@ -12,6 +12,7 @@ import {
   stopTimerInline,
   updateTaskInline,
   type TaskDetail,
+  type TaskDetailComment,
 } from "../tasks/inline-actions";
 import {
   PRIORITY_META,
@@ -24,6 +25,7 @@ import {
   type TaskViewTask,
 } from "@/types/control/task-view";
 import { Avatar, Menu, PriorityFlag, StatusPill, dueLabel, todayStr } from "./task-bits";
+import { makeTempId } from "./task-list";
 import styles from "./task-list.module.css";
 
 export type TaskModalProps = {
@@ -34,6 +36,15 @@ export type TaskModalProps = {
   /** Optimistically patch a task (or subtask); resolves false when reverted. */
   applyPatch: (taskId: string, patch: TaskPatch) => Promise<boolean>;
   applySubtasks: (taskId: string, subtasks: TaskViewSubtask[]) => void;
+  /** Optimistic subtask create: insert temp row, confirm with the
+   *  server row, or roll back — same contract as the list quick-add. */
+  applyAddSubtask: (taskId: string, subtask: TaskViewSubtask) => void;
+  applyConfirmSubtask: (
+    taskId: string,
+    tempId: string,
+    subtask: TaskViewSubtask
+  ) => void;
+  applyRollbackSubtask: (taskId: string, tempId: string) => void;
   applyTime: (
     taskId: string,
     loggedMinutes: number,
@@ -52,6 +63,9 @@ export default function TaskModal({
   onClose,
   applyPatch,
   applySubtasks,
+  applyAddSubtask,
+  applyConfirmSubtask,
+  applyRollbackSubtask,
   applyTime,
   applyDelete,
   onError,
@@ -107,7 +121,23 @@ export default function TaskModal({
     void getTaskDetailInline(task.id).then((result) => {
       if (cancelled) return;
       if (result.ok) {
-        setDetail(result.detail);
+        // Keep any comments posted while this fetch was in flight —
+        // the fetched thread may predate them.
+        setDetail((current) => {
+          if (!current) return result.detail;
+          const fetchedIds = new Set(
+            result.detail.comments.map((comment) => comment.id)
+          );
+          const extras = current.comments.filter(
+            (comment) => !fetchedIds.has(comment.id)
+          );
+          return extras.length > 0
+            ? {
+                ...result.detail,
+                comments: [...result.detail.comments, ...extras],
+              }
+            : result.detail;
+        });
         const running = result.detail.myRunningEntry
           ? {
               id: result.detail.myRunningEntry.id,
@@ -210,11 +240,34 @@ export default function TaskModal({
     const title = subtaskDraft.trim();
     if (!title) return;
     setSubtaskDraft("");
-    const result = await addSubtaskInline(task.id, title);
-    if (result.ok) {
-      applySubtasks(task.id, [...task.subtasks, result.subtask]);
-    } else {
-      onError(result.error);
+    // Optimistic: the temp subtask renders (and counts toward the
+    // progress bar) in this same render; the server row replaces it,
+    // or it is rolled back with the draft restored on failure.
+    const tempId = makeTempId("subtask");
+    const temp: TaskViewSubtask = {
+      id: tempId,
+      parentId: task.id,
+      title,
+      status: "todo",
+      priority: "medium",
+      assignedTo: null,
+      dueDate: null,
+      estimateMinutes: null,
+      createdAt: new Date().toISOString(),
+    };
+    applyAddSubtask(task.id, temp);
+    try {
+      const result = await addSubtaskInline(task.id, title);
+      if (result.ok) {
+        applyConfirmSubtask(task.id, tempId, result.subtask);
+      } else {
+        applyRollbackSubtask(task.id, tempId);
+        onError(result.error);
+        setSubtaskDraft(title);
+      }
+    } catch {
+      applyRollbackSubtask(task.id, tempId);
+      onError("Could not save. Your change was undone.");
       setSubtaskDraft(title);
     }
   }
@@ -236,17 +289,58 @@ export default function TaskModal({
     const body = commentDraft.trim();
     if (!body || posting) return;
     setPosting(true);
-    const result = await addTaskCommentInline(task.id, body);
-    setPosting(false);
-    if (result.ok) {
-      setCommentDraft("");
+    setCommentDraft("");
+    // Optimistic append into the rendered thread (detail.comments is
+    // what the list renders); the server comment replaces the temp
+    // one, or the temp one is removed and the draft restored.
+    const tempId = makeTempId("comment");
+    const tempComment: TaskDetailComment = {
+      id: tempId,
+      body,
+      createdAt: new Date().toISOString(),
+      authorId: currentUserId,
+      authorName: memberName(currentUserId),
+    };
+    const dropTemp = () =>
       setDetail((current) =>
         current
-          ? { ...current, comments: [...current.comments, result.comment] }
+          ? {
+              ...current,
+              comments: current.comments.filter(
+                (comment) => comment.id !== tempId
+              ),
+            }
           : current
       );
-    } else {
-      onError(result.error);
+    setDetail((current) =>
+      current
+        ? { ...current, comments: [...current.comments, tempComment] }
+        : current
+    );
+    try {
+      const result = await addTaskCommentInline(task.id, body);
+      if (result.ok) {
+        setDetail((current) =>
+          current
+            ? {
+                ...current,
+                comments: current.comments.map((comment) =>
+                  comment.id === tempId ? result.comment : comment
+                ),
+              }
+            : current
+        );
+      } else {
+        dropTemp();
+        setCommentDraft(body);
+        onError(result.error);
+      }
+    } catch {
+      dropTemp();
+      setCommentDraft(body);
+      onError("Could not save. Your change was undone.");
+    } finally {
+      setPosting(false);
     }
   }
 

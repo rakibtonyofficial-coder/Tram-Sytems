@@ -220,6 +220,9 @@ export default function TaskBoard({
           onClose={() => setModalTaskId(null)}
           applyPatch={state.applyPatch}
           applySubtasks={state.applySubtasks}
+          applyAddSubtask={state.applyAddSubtask}
+          applyConfirmSubtask={state.applyConfirmSubtask}
+          applyRollbackSubtask={state.applyRollbackSubtask}
           applyTime={state.applyTime}
           applyDelete={state.applyDelete}
           onError={state.showToast}
