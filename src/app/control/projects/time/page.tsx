@@ -135,15 +135,32 @@ export default async function TimeTrackingPage({
   const weekStart = mondayOf(isDateString(params.week) ? params.week : today);
   const weekEnd = addDays(weekStart, 6);
 
-  // Open tasks for the timer + manual-entry selects (done/cancelled are
-  // not timeable). Mine first, then by project and title.
-  const { data: taskData } = await supabase
-    .from("tasks")
-    .select("id, title, project_id, assigned_to, status, projects(name)")
-    .eq("workspace_id", workspaceId)
-    .neq("status", "done")
-    .order("title", { ascending: true })
-    .limit(300);
+  // Open tasks and this week's entries are independent — fetch both in
+  // one round trip. The legacy-column retry below still runs only when
+  // the full select errors.
+  const [{ data: taskData }, weekQuery] = await Promise.all([
+    // Open tasks for the timer + manual-entry selects (done/cancelled
+    // are not timeable). Mine first, then by project and title.
+    supabase
+      .from("tasks")
+      .select("id, title, project_id, assigned_to, status, projects(name)")
+      .eq("workspace_id", workspaceId)
+      .neq("status", "done")
+      .order("title", { ascending: true })
+      .limit(300),
+    // This week's stopped entries. The full select needs the Projects
+    // depth columns (started_at / ended_at / billable).
+    supabase
+      .from("time_entries")
+      .select(ENTRY_SELECT)
+      .eq("workspace_id", workspaceId)
+      .gte("logged_on", weekStart)
+      .lte("logged_on", weekEnd)
+      .not("minutes", "is", null)
+      .order("logged_on", { ascending: false })
+      .order("created_at", { ascending: false })
+      .limit(500),
+  ]);
 
   const openTasks = ((taskData ?? []) as unknown as TaskRow[])
     .filter((task) => task.status !== "cancelled")
@@ -165,21 +182,9 @@ export default async function TimeTrackingPage({
     mine: task.assigned_to === context.userId,
   }));
 
-  // This week's stopped entries. The full select needs the Projects depth
-  // columns (started_at / ended_at / billable); if it errors, the timer is
-  // not live yet and we retry with the legacy column set.
+  // If the full select errored, the timer is not live yet and we retry
+  // with the legacy column set.
   let timerReady = true;
-  const weekQuery = await supabase
-    .from("time_entries")
-    .select(ENTRY_SELECT)
-    .eq("workspace_id", workspaceId)
-    .gte("logged_on", weekStart)
-    .lte("logged_on", weekEnd)
-    .not("minutes", "is", null)
-    .order("logged_on", { ascending: false })
-    .order("created_at", { ascending: false })
-    .limit(500);
-
   let weekData: unknown = weekQuery.data;
   if (weekQuery.error) {
     timerReady = false;

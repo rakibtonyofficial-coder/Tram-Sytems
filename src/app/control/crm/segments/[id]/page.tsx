@@ -72,29 +72,53 @@ export default async function SegmentDetailPage({
   };
   const filters = parseSegmentFilters(segment.filters);
 
-  // Options for the filter builder (all degrade to empty lists).
-  const { data: companyRows } = await supabase
-    .from("companies")
-    .select("id, name")
-    .eq("workspace_id", context.workspace.id)
-    .order("name")
-    .limit(500);
-  const companies: BuilderOption[] = (companyRows ?? []).map((company) => ({
-    id: company.id as string,
-    name: company.name as string,
-  }));
+  // Options for the filter builder (all degrade to empty lists) and the
+  // live evaluation are independent of each other — run them together.
+  // Only the profiles lookup chains off the member list.
+  const [companyResult, memberResult, tagResult, evaluation] =
+    await Promise.all([
+      supabase
+        .from("companies")
+        .select("id, name")
+        .eq("workspace_id", context.workspace.id)
+        .order("name")
+        .limit(500),
+      (async () => {
+        const { data: memberRows } = await supabase
+          .from("workspace_members")
+          .select("user_id")
+          .eq("workspace_id", context.workspace.id)
+          .limit(200);
+        const memberIds = (memberRows ?? []).map(
+          (row) => row.user_id as string
+        );
+        const { data: profileRows } =
+          memberIds.length > 0
+            ? await supabase
+                .from("profiles")
+                .select("id, full_name")
+                .in("id", memberIds)
+            : { data: [] as Array<{ id: string; full_name: string | null }> };
+        return { memberIds, profileRows };
+      })(),
+      supabase
+        .from("tags")
+        .select("id, name")
+        .eq("workspace_id", context.workspace.id)
+        .order("name")
+        .limit(500),
+      evaluateSegment(supabase, context.workspace.id, segment.filters),
+    ]);
+
+  const companies: BuilderOption[] = (companyResult.data ?? []).map(
+    (company) => ({
+      id: company.id as string,
+      name: company.name as string,
+    })
+  );
   const companyNameById = new Map(companies.map((c) => [c.id, c.name]));
 
-  const { data: memberRows } = await supabase
-    .from("workspace_members")
-    .select("user_id")
-    .eq("workspace_id", context.workspace.id)
-    .limit(200);
-  const memberIds = (memberRows ?? []).map((row) => row.user_id as string);
-  const { data: profileRows } =
-    memberIds.length > 0
-      ? await supabase.from("profiles").select("id, full_name").in("id", memberIds)
-      : { data: [] as Array<{ id: string; full_name: string | null }> };
+  const { memberIds, profileRows } = memberResult;
   const profileNameById = new Map(
     (profileRows ?? []).map((profile) => [
       profile.id as string,
@@ -106,22 +130,10 @@ export default async function SegmentDetailPage({
     name: profileNameById.get(memberId) ?? "Team member",
   }));
 
-  const { data: tagRows } = await supabase
-    .from("tags")
-    .select("id, name")
-    .eq("workspace_id", context.workspace.id)
-    .order("name")
-    .limit(500);
-  const tags: BuilderOption[] = (tagRows ?? []).map((tag) => ({
+  const tags: BuilderOption[] = (tagResult.data ?? []).map((tag) => ({
     id: tag.id as string,
     name: tag.name as string,
   }));
-
-  const evaluation = await evaluateSegment(
-    supabase,
-    context.workspace.id,
-    segment.filters
-  );
 
   return (
     <main className={styles.page}>

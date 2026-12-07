@@ -85,36 +85,37 @@ export default async function TeamTasksPage({
   const statusFilter = params.status ?? "";
   const priorityFilter = params.priority ?? "";
 
-  // Workspace members (for the workload strip and the member filter).
-  const { data: memberRows } = await supabase
-    .from("workspace_members")
-    .select("user_id, created_at")
-    .eq("workspace_id", context.workspace.id)
-    .order("created_at", { ascending: true })
-    .limit(200);
+  // Workspace members (for the workload strip and the member filter),
+  // top-level tasks across every project, and the project list (for the
+  // project filter) are independent — fetch them in one round trip.
+  const [{ data: memberRows }, { data, error }, { data: projectRows }] =
+    await Promise.all([
+      supabase
+        .from("workspace_members")
+        .select("user_id, created_at")
+        .eq("workspace_id", context.workspace.id)
+        .order("created_at", { ascending: true })
+        .limit(200),
+      supabase
+        .from("tasks")
+        .select(
+          "id, project_id, title, status, priority, assigned_to, due_date, completed_at, projects(name)"
+        )
+        .eq("workspace_id", context.workspace.id)
+        .is("parent_id", null)
+        .order("due_date", { ascending: true, nullsFirst: false })
+        .limit(500),
+      supabase
+        .from("projects")
+        .select("id, name")
+        .eq("workspace_id", context.workspace.id)
+        .order("name", { ascending: true })
+        .limit(200),
+    ]);
 
   const memberIds = (memberRows ?? []).map((row) => row.user_id as string);
 
-  // Top-level tasks across every project in the workspace.
-  const { data, error } = await supabase
-    .from("tasks")
-    .select(
-      "id, project_id, title, status, priority, assigned_to, due_date, completed_at, projects(name)"
-    )
-    .eq("workspace_id", context.workspace.id)
-    .is("parent_id", null)
-    .order("due_date", { ascending: true, nullsFirst: false })
-    .limit(500);
-
   const tasks = (data ?? []) as unknown as TaskRow[];
-
-  // Projects (for the project filter).
-  const { data: projectRows } = await supabase
-    .from("projects")
-    .select("id, name")
-    .eq("workspace_id", context.workspace.id)
-    .order("name", { ascending: true })
-    .limit(200);
 
   const projects = (projectRows ?? []) as { id: string; name: string }[];
 

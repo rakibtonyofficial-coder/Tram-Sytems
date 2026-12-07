@@ -645,7 +645,11 @@ export default async function ContactProfilePage({
 
             <hr className={styles.divider} />
 
-            <form action={addContactFollowUp} className={styles.form}>
+            <form
+              action={addContactFollowUp}
+              className={styles.form}
+              id="followup"
+            >
               <input type="hidden" name="contact_id" value={contact.id} />
               <div className={styles.formRow}>
                 <label className={styles.field}>

@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import Link from "next/link";
+import Drawer from "../../ui/drawer";
 import styles from "../../ui/ui.module.css";
 import { bulkAddTag, bulkArchive } from "./actions";
 import type { TagColor } from "./types";
@@ -16,8 +17,39 @@ export type ContactTableRow = {
   phone: string | null;
   source: string | null;
   archived: boolean;
+  leadStatus: string | null;
+  leadScore: number | null;
+  ownerName: string | null;
+  createdAt: string;
   tags: { id: string; name: string; color: TagColor }[];
 };
+
+function formatCreatedDate(value: string): string {
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return value;
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  }).format(parsed);
+}
+
+function DetailRow({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div style={{ marginBottom: 14 }}>
+      <p className={styles.label} style={{ margin: "0 0 4px" }}>
+        {label}
+      </p>
+      <div style={{ fontSize: 13, color: "var(--tc-text)" }}>{children}</div>
+    </div>
+  );
+}
 
 export type TagOption = { id: string; name: string; color: TagColor };
 
@@ -58,6 +90,7 @@ export default function ContactsTable({
   bulkTags: TagOption[];
 }) {
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  const [active, setActive] = useState<ContactTableRow | null>(null);
   const selectAllRef = useRef<HTMLInputElement>(null);
 
   const allSelected = rows.length > 0 && selected.size === rows.length;
@@ -82,7 +115,22 @@ export default function ContactsTable({
     setSelected(checked ? new Set(rows.map((row) => row.id)) : new Set());
   }
 
+  // Row click opens the quick-view drawer — unless the click landed on
+  // an interactive element (the bulk-select checkbox, the name link),
+  // which keeps its own behaviour.
+  function handleRowClick(
+    event: MouseEvent<HTMLTableRowElement>,
+    row: ContactTableRow,
+  ) {
+    const target = event.target as HTMLElement;
+    if (target.closest("a, button, input, select, textarea, label")) {
+      return;
+    }
+    setActive(row);
+  }
+
   return (
+    <>
     <form>
       {selected.size > 0 && (
         <div className={styles.toolbar} style={{ marginBottom: 14 }}>
@@ -153,7 +201,11 @@ export default function ContactsTable({
             {rows.map((row) => (
               <tr
                 key={row.id}
-                style={row.archived ? { opacity: 0.55 } : undefined}
+                onClick={(event) => handleRowClick(event, row)}
+                style={{
+                  cursor: "pointer",
+                  ...(row.archived ? { opacity: 0.55 } : undefined),
+                }}
               >
                 <td>
                   <input
@@ -208,5 +260,110 @@ export default function ContactsTable({
         </table>
       </div>
     </form>
+
+    <Drawer
+      open={active !== null}
+      onClose={() => setActive(null)}
+      title={active?.name ?? ""}
+      subtitle={
+        active
+          ? [active.jobTitle, active.companyName].filter(Boolean).join(" · ") ||
+            null
+          : null
+      }
+      footer={
+        active ? (
+          <>
+            <Link
+              href={`/control/crm/contacts/${active.id}`}
+              className={`${styles.btnPrimary} ${styles.btnSmall}`}
+            >
+              Open full profile
+            </Link>
+            <Link
+              href={`/control/crm/contacts/${active.id}#followup`}
+              className={`${styles.btnGhost} ${styles.btnSmall}`}
+            >
+              Add follow-up
+            </Link>
+            <Link
+              href={`/control/pipeline?contact=${active.id}`}
+              className={`${styles.btnGhost} ${styles.btnSmall}`}
+            >
+              New deal
+            </Link>
+          </>
+        ) : undefined
+      }
+    >
+      {active && (
+        <div>
+          <div
+            className={styles.linkRow}
+            style={{ flexWrap: "wrap", marginBottom: 18 }}
+          >
+            <span className={stageBadgeClass(active.stage)}>
+              {active.stage}
+            </span>
+            {active.leadStatus && (
+              <span className={styles.badge}>
+                Lead · {active.leadStatus}
+              </span>
+            )}
+            {active.archived && <span className={styles.badge}>Archived</span>}
+          </div>
+
+          <DetailRow label="Company">
+            {active.companyName ?? "—"}
+          </DetailRow>
+          <DetailRow label="Email">
+            {active.email ? (
+              <a
+                href={`mailto:${active.email}`}
+                style={{ color: "var(--tc-purple-light)" }}
+              >
+                {active.email}
+              </a>
+            ) : (
+              "—"
+            )}
+          </DetailRow>
+          <DetailRow label="Phone">
+            {active.phone ? (
+              <a
+                href={`tel:${active.phone}`}
+                style={{ color: "var(--tc-purple-light)" }}
+              >
+                {active.phone}
+              </a>
+            ) : (
+              "—"
+            )}
+          </DetailRow>
+          <DetailRow label="Owner">{active.ownerName ?? "Unassigned"}</DetailRow>
+          {active.leadScore !== null && (
+            <DetailRow label="Lead score">{active.leadScore}</DetailRow>
+          )}
+          <DetailRow label="Source">{active.source ?? "—"}</DetailRow>
+          <DetailRow label="Tags">
+            {active.tags.length === 0 ? (
+              "—"
+            ) : (
+              <span className={styles.linkRow} style={{ flexWrap: "wrap" }}>
+                {active.tags.map((tag) => (
+                  <span key={tag.id} className={tagBadgeClass(tag.color)}>
+                    {tag.name}
+                  </span>
+                ))}
+              </span>
+            )}
+          </DetailRow>
+          <DetailRow label="Added">
+            {formatCreatedDate(active.createdAt)}
+          </DetailRow>
+        </div>
+      )}
+    </Drawer>
+    </>
   );
 }

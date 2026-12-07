@@ -48,13 +48,23 @@ export default async function ContactsPage({
   const tagFilter =
     params.tag && params.tag.length > 0 ? params.tag : null;
 
-  // Workspace tags (toolbar filter, bulk actions). Missing table → the
-  // CRM-depth migration is not live yet; degrade to "no tags".
-  const { data: tagData, error: tagError } = await supabase
-    .from("tags")
-    .select("id, name, color")
-    .eq("workspace_id", context.workspace.id)
-    .order("name");
+  // Workspace tags (toolbar filter, bulk actions) and the company list
+  // for the add-contact form are independent — fetch them together.
+  // Missing tags table → the CRM-depth migration is not live yet;
+  // degrade to "no tags".
+  const [{ data: tagData, error: tagError }, { data: companies }] =
+    await Promise.all([
+      supabase
+        .from("tags")
+        .select("id, name, color")
+        .eq("workspace_id", context.workspace.id)
+        .order("name"),
+      supabase
+        .from("companies")
+        .select("id, name")
+        .eq("workspace_id", context.workspace.id)
+        .order("name"),
+    ]);
   const tagsReady = !tagError;
   const allTags = (tagData ?? []) as TagOption[];
 
@@ -156,11 +166,32 @@ export default async function ContactsPage({
     }
   }
 
-  const { data: companies } = await supabase
-    .from("companies")
-    .select("id, name")
-    .eq("workspace_id", context.workspace.id)
-    .order("name");
+  // Owner names for the quick-view drawer (profiles lookup, same
+  // pattern as the Leads page). Defensive: a failed lookup just leaves
+  // the drawer showing "Team member".
+  const ownerIds = Array.from(
+    new Set(
+      contacts
+        .map((contact) => contact.assigned_to)
+        .filter((id): id is string => Boolean(id)),
+    ),
+  );
+  const ownerNames = new Map<string, string>();
+  if (ownerIds.length > 0) {
+    const { data: profileRows } = await supabase
+      .from("profiles")
+      .select("id, full_name")
+      .in("id", ownerIds);
+    for (const profile of (profileRows ?? []) as {
+      id: string;
+      full_name: string | null;
+    }[]) {
+      ownerNames.set(
+        profile.id,
+        profile.full_name?.trim() || "Team member",
+      );
+    }
+  }
 
   const leadCount = contacts.filter((c) => c.lifecycle_stage === "lead").length;
   const customerCount = contacts.filter(
@@ -177,6 +208,12 @@ export default async function ContactsPage({
     phone: contact.phone,
     source: contact.source,
     archived: Boolean(contact.archived_at),
+    leadStatus: contact.lead_status ?? null,
+    leadScore: contact.lead_score ?? null,
+    ownerName: contact.assigned_to
+      ? (ownerNames.get(contact.assigned_to) ?? "Team member")
+      : null,
+    createdAt: contact.created_at,
     tags: (tagsByContact.get(contact.id) ?? []).map((tag) => ({
       id: tag.id,
       name: tag.name,

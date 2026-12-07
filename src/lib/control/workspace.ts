@@ -1,4 +1,3 @@
-
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -16,11 +15,11 @@ export const getWorkspaceContext = cache(
   async (): Promise<WorkspaceContext> => {
   const supabase = await createClient();
 
-  // 1. Verify authentication
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
+  // 1. Verify authentication. The cookie read is local to the request,
+  // so it runs alongside the auth round trip instead of waiting for it.
+  const [{ data: authData, error: authError }, cookieStore] =
+    await Promise.all([supabase.auth.getUser(), cookies()]);
+  const user = authData.user;
 
   if (authError || !user) {
     redirect("/control/login");
@@ -30,42 +29,46 @@ export const getWorkspaceContext = cache(
   // workspace via the profile-menu switcher, a cookie names it — honour
   // it only when a membership for THIS user exists (never trust the
   // cookie alone); otherwise fall back to their first membership.
-  const cookieStore = await cookies();
+  // The two lookups are independent, so they run in parallel; the
+  // selection below applies the original precedence exactly: a cookie
+  // hit wins outright (the fallback result, including any error, is
+  // ignored), and only on a cookie miss does the fallback decide.
   const preferredWorkspaceId = cookieStore.get("tc_active_workspace")?.value;
 
-  let membership = null;
-
-  if (preferredWorkspaceId) {
-    const { data } = await supabase
-      .from("workspace_members")
-      .select("id, workspace_id, user_id, role, created_at")
-      .eq("user_id", user.id)
-      .eq("workspace_id", preferredWorkspaceId)
-      .maybeSingle();
-    membership = data;
-  }
-
-  if (!membership) {
-    const { data, error: membershipError } = await supabase
+  const [preferredResult, fallbackResult] = await Promise.all([
+    preferredWorkspaceId
+      ? supabase
+          .from("workspace_members")
+          .select("id, workspace_id, user_id, role, created_at")
+          .eq("user_id", user.id)
+          .eq("workspace_id", preferredWorkspaceId)
+          .maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
+    supabase
       .from("workspace_members")
       .select("id, workspace_id, user_id, role, created_at")
       .eq("user_id", user.id)
       .order("created_at", { ascending: true })
       .limit(1)
-      .maybeSingle();
+      .maybeSingle(),
+  ]);
 
-    if (membershipError) {
+  let membership = preferredResult.data;
+
+  if (!membership) {
+    if (fallbackResult.error) {
       throw new Error("Unable to verify workspace membership.");
     }
 
-    membership = data;
+    membership = fallbackResult.data;
   }
 
   if (!membership) {
     redirect("/control/onboarding");
   }
 
-  // 3. Load the workspace belonging to that membership
+  // 3. Load the workspace belonging to that membership. This depends on
+  // step 2's result, so it stays sequential.
   const {
     data: workspace,
     error: workspaceError,

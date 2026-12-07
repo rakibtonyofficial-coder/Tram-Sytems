@@ -12,17 +12,6 @@ export default async function ControlDashboardPage() {
   const context = await getWorkspaceContext();
   const supabase = await createClient();
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("full_name")
-    .eq("id", context.userId)
-    .maybeSingle();
-
-  const userName =
-    profile?.full_name?.trim() ||
-    context.email?.split("@")[0] ||
-    "Workspace member";
-
   const roleLabels: Record<string, string> = {
     owner: "Workspace Owner",
     admin: "Administrator",
@@ -31,31 +20,60 @@ export default async function ControlDashboardPage() {
     client: "Client",
   };
 
-  // Real CRM counts for the overview metrics. If the CRM migration has not
-  // been run yet these queries fail softly and the dashboard shows zeroes
-  // instead of breaking.
+  // Everything on this page is independent once the workspace context is
+  // known, so it all runs in ONE parallel wave: the profile display
+  // name, the CRM stat queries, the unread notification badge and the
+  // membership list behind the profile-menu workspace switcher.
+  // Real CRM counts for the overview metrics. If the CRM migration has
+  // not been run yet these queries fail softly and the dashboard shows
+  // zeroes instead of breaking.
   const workspaceId = context.workspace.id;
-  const [contactsResult, dealsResult, companiesResult, activitiesResult] =
-    await Promise.all([
-      supabase
-        .from("contacts")
-        .select("id", { count: "exact", head: true })
-        .eq("workspace_id", workspaceId)
-        .in("lifecycle_stage", ["lead", "prospect"]),
-      supabase
-        .from("deals")
-        .select("value, currency")
-        .eq("workspace_id", workspaceId)
-        .eq("status", "open"),
-      supabase
-        .from("companies")
-        .select("id", { count: "exact", head: true })
-        .eq("workspace_id", workspaceId),
-      supabase
-        .from("activities")
-        .select("id", { count: "exact", head: true })
-        .eq("workspace_id", workspaceId),
-    ]);
+  const [
+    profileResult,
+    contactsResult,
+    dealsResult,
+    companiesResult,
+    activitiesResult,
+    notificationCount,
+    membershipResult,
+  ] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select("full_name")
+      .eq("id", context.userId)
+      .maybeSingle(),
+    supabase
+      .from("contacts")
+      .select("id", { count: "exact", head: true })
+      .eq("workspace_id", workspaceId)
+      .in("lifecycle_stage", ["lead", "prospect"]),
+    supabase
+      .from("deals")
+      .select("value, currency")
+      .eq("workspace_id", workspaceId)
+      .eq("status", "open"),
+    supabase
+      .from("companies")
+      .select("id", { count: "exact", head: true })
+      .eq("workspace_id", workspaceId),
+    supabase
+      .from("activities")
+      .select("id", { count: "exact", head: true })
+      .eq("workspace_id", workspaceId),
+    getUnreadNotificationCount(supabase, context.userId),
+    supabase
+      .from("workspace_members")
+      .select("workspace_id, role")
+      .eq("user_id", context.userId)
+      .order("created_at", { ascending: true }),
+  ]);
+
+  const profile = profileResult.data;
+
+  const userName =
+    profile?.full_name?.trim() ||
+    context.email?.split("@")[0] ||
+    "Workspace member";
 
   const openDeals = dealsResult.data ?? [];
   const stats = {
@@ -70,37 +88,31 @@ export default async function ControlDashboardPage() {
     activities: activitiesResult.count ?? 0,
   };
 
-  // Shell extras: unread notification badge + profile-menu data
-  // (signed-in email and every workspace the user can switch to).
-  const notificationCount = await getUnreadNotificationCount(
-    supabase,
-    context.userId,
-  );
+  const memberships = membershipResult.data ?? [];
 
-  const { data: membershipRows } = await supabase
-    .from("workspace_members")
-    .select("workspace_id, role")
-    .eq("user_id", context.userId)
-    .order("created_at", { ascending: true });
+  // The active workspace's name already arrived with the context, so
+  // only the user's OTHER workspaces need a fetch — for the common
+  // single-workspace user this second wave disappears entirely.
+  const workspaceNameById = new Map<string, string>([
+    [context.workspace.id, context.workspace.name],
+  ]);
+  const missingWorkspaceIds = memberships
+    .map((membership) => membership.workspace_id as string)
+    .filter((workspaceId) => !workspaceNameById.has(workspaceId));
 
-  const memberships = membershipRows ?? [];
-  const { data: workspaceRows } =
-    memberships.length > 0
-      ? await supabase
-          .from("workspaces")
-          .select("id, name")
-          .in(
-            "id",
-            memberships.map((membership) => membership.workspace_id),
-          )
-      : { data: [] as Array<{ id: string; name: string }> };
+  if (missingWorkspaceIds.length > 0) {
+    const { data: workspaceRows } = await supabase
+      .from("workspaces")
+      .select("id, name")
+      .in("id", missingWorkspaceIds);
 
-  const workspaceNameById = new Map(
-    (workspaceRows ?? []).map((workspace) => [
-      workspace.id as string,
-      workspace.name as string,
-    ]),
-  );
+    for (const workspace of workspaceRows ?? []) {
+      workspaceNameById.set(
+        workspace.id as string,
+        workspace.name as string,
+      );
+    }
+  }
 
   const workspaces = memberships.map((membership) => ({
     id: membership.workspace_id as string,

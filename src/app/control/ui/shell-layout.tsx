@@ -21,11 +21,26 @@ export default async function ShellLayout({
   const context = await getWorkspaceContext();
   const supabase = await createClient();
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("full_name")
-    .eq("id", context.userId)
-    .maybeSingle();
+  // Shell extras in ONE parallel wave: the profile display name, the
+  // unread notification badge and the membership list behind the
+  // profile-menu workspace switcher. None of them depends on another's
+  // result (previously these ran as three sequential round trips).
+  const [profileResult, notificationCount, membershipResult] =
+    await Promise.all([
+      supabase
+        .from("profiles")
+        .select("full_name")
+        .eq("id", context.userId)
+        .maybeSingle(),
+      getUnreadNotificationCount(supabase, context.userId),
+      supabase
+        .from("workspace_members")
+        .select("workspace_id, role")
+        .eq("user_id", context.userId)
+        .order("created_at", { ascending: true }),
+    ]);
+
+  const profile = profileResult.data;
 
   const userName =
     profile?.full_name?.trim() ||
@@ -38,37 +53,31 @@ export default async function ShellLayout({
     .map((part: string) => part.charAt(0).toUpperCase())
     .join("");
 
-  // Shell extras: unread notification badge + profile-menu data
-  // (signed-in email and every workspace the user can switch to).
-  const notificationCount = await getUnreadNotificationCount(
-    supabase,
-    context.userId,
-  );
+  const memberships = membershipResult.data ?? [];
 
-  const { data: membershipRows } = await supabase
-    .from("workspace_members")
-    .select("workspace_id, role")
-    .eq("user_id", context.userId)
-    .order("created_at", { ascending: true });
+  // The active workspace's name already arrived with the context, so
+  // only the user's OTHER workspaces need a fetch — for the common
+  // single-workspace user this second wave disappears entirely.
+  const workspaceNameById = new Map<string, string>([
+    [context.workspace.id, context.workspace.name],
+  ]);
+  const missingWorkspaceIds = memberships
+    .map((membership) => membership.workspace_id as string)
+    .filter((workspaceId) => !workspaceNameById.has(workspaceId));
 
-  const memberships = membershipRows ?? [];
-  const { data: workspaceRows } =
-    memberships.length > 0
-      ? await supabase
-          .from("workspaces")
-          .select("id, name")
-          .in(
-            "id",
-            memberships.map((membership) => membership.workspace_id),
-          )
-      : { data: [] as Array<{ id: string; name: string }> };
+  if (missingWorkspaceIds.length > 0) {
+    const { data: workspaceRows } = await supabase
+      .from("workspaces")
+      .select("id, name")
+      .in("id", missingWorkspaceIds);
 
-  const workspaceNameById = new Map(
-    (workspaceRows ?? []).map((workspace) => [
-      workspace.id as string,
-      workspace.name as string,
-    ]),
-  );
+    for (const workspace of workspaceRows ?? []) {
+      workspaceNameById.set(
+        workspace.id as string,
+        workspace.name as string,
+      );
+    }
+  }
 
   const workspaces = memberships.map((membership) => ({
     id: membership.workspace_id as string,

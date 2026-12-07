@@ -213,28 +213,27 @@ export async function loadAnalyticsOverview(
   const today = new Date().toISOString().slice(0, 10);
 
   // Finance figures (collected, expenses, top clients, receivables) come
-  // from the Finance reports engine so both pages always agree.
-  const finance = await loadFinanceReport(
-    supabase,
-    workspaceId,
-    FINANCE_PRESET[preset],
-  );
-
-  // Projects gained budget/currency in the Projects Depth migration —
-  // probe so the page still works if it has not run.
-  const projectProbe = await supabase
-    .from("projects")
-    .select("id, budget")
-    .eq("workspace_id", workspaceId)
-    .limit(1);
+  // from the Finance reports engine so both pages always agree. The
+  // finance load and the two migration probes are independent of each
+  // other — run them together; the batch below still waits for the
+  // probes because its column lists depend on them.
+  // Projects gained budget/currency in the Projects Depth migration and
+  // invoices gained project_id in the Finance migration — probe so the
+  // page still works if either has not run.
+  const [finance, projectProbe, invoiceProbe] = await Promise.all([
+    loadFinanceReport(supabase, workspaceId, FINANCE_PRESET[preset]),
+    supabase
+      .from("projects")
+      .select("id, budget")
+      .eq("workspace_id", workspaceId)
+      .limit(1),
+    supabase
+      .from("invoices")
+      .select("id, project_id")
+      .eq("workspace_id", workspaceId)
+      .limit(1),
+  ]);
   const budgetReady = !projectProbe.error;
-
-  // Invoices gained project_id in the Finance migration — probe likewise.
-  const invoiceProbe = await supabase
-    .from("invoices")
-    .select("id, project_id")
-    .eq("workspace_id", workspaceId)
-    .limit(1);
   const projectLinkReady = !invoiceProbe.error;
 
   const projectColumns =

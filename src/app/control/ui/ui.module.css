@@ -183,7 +183,9 @@
   background: var(--tc-panel);
   border: 1px solid var(--tc-border);
   border-radius: 20px;
-  overflow: hidden;
+  /* Scrolls internally past 72vh so .table th can stick (below). */
+  overflow: auto;
+  max-height: 72vh;
 }
 .table {
   width: 100%;
@@ -197,12 +199,20 @@
   text-transform: uppercase;
   color: var(--tc-muted);
   font-weight: 700;
-  padding: 14px 18px;
+  padding: 10px 18px;
   border-bottom: 1px solid var(--tc-border);
-  background: rgba(255, 255, 255, 0.02);
+  /* Sticky header: solid panel-toned background (the usual translucent
+     tint layered over the app's solid surface colour) so rows scroll
+     cleanly underneath. */
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0.02)),
+    #12101b;
 }
 .table td {
-  padding: 14px 18px;
+  padding: 10px 18px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.04);
   color: var(--tc-text);
   vertical-align: middle;

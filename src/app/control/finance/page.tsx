@@ -93,37 +93,43 @@ export default async function FinanceOverviewPage() {
   const today = new Date().toISOString().slice(0, 10);
   const currentMonth = today.slice(0, 7);
 
-  const [{ data: invoiceData }, { data: itemRows }, { data: paymentRows }] =
-    await Promise.all([
-      supabase
-        .from("invoices")
-        .select("*, companies(name), contacts(first_name, last_name)")
-        .eq("workspace_id", context.workspace.id)
-        .order("created_at", { ascending: false })
-        .limit(500),
-      supabase
-        .from("invoice_items")
-        .select("invoice_id, quantity, unit_price_cents")
-        .eq("workspace_id", context.workspace.id),
-      supabase
-        .from("payments")
-        .select("id, invoice_id, amount_cents, method, paid_at")
-        .eq("workspace_id", context.workspace.id)
-        .order("paid_at", { ascending: false })
-        .limit(1000),
-    ]);
+  // Expenses arrive with the Finance migration; until it runs the query
+  // errors and every expense figure below honestly reads as zero. The
+  // expenses query is independent, so it rides along in the same batch.
+  const [
+    { data: invoiceData },
+    { data: itemRows },
+    { data: paymentRows },
+    { data: expenseRows, error: expensesError },
+  ] = await Promise.all([
+    supabase
+      .from("invoices")
+      .select(
+        "id, number, status, currency, tax_rate, due_date, companies(name), contacts(first_name, last_name)",
+      )
+      .eq("workspace_id", context.workspace.id)
+      .order("created_at", { ascending: false })
+      .limit(500),
+    supabase
+      .from("invoice_items")
+      .select("invoice_id, quantity, unit_price_cents")
+      .eq("workspace_id", context.workspace.id),
+    supabase
+      .from("payments")
+      .select("id, invoice_id, amount_cents, method, paid_at")
+      .eq("workspace_id", context.workspace.id)
+      .order("paid_at", { ascending: false })
+      .limit(1000),
+    supabase
+      .from("expenses")
+      .select("amount_cents, currency, expense_date")
+      .eq("workspace_id", context.workspace.id)
+      .limit(1000),
+  ]);
 
-  const invoices = (invoiceData ?? []) as InvoiceRow[];
+  const invoices = (invoiceData ?? []) as unknown as InvoiceRow[];
   const payments = (paymentRows ?? []) as PaymentRow[];
   const invoiceById = new Map(invoices.map((invoice) => [invoice.id, invoice]));
-
-  // Expenses arrive with the Finance migration; until it runs the query
-  // errors and every expense figure below honestly reads as zero.
-  const { data: expenseRows, error: expensesError } = await supabase
-    .from("expenses")
-    .select("amount_cents, currency, expense_date")
-    .eq("workspace_id", context.workspace.id)
-    .limit(1000);
   const expensesLive = !expensesError;
   const expenses = expensesLive ? (expenseRows ?? []) : [];
 

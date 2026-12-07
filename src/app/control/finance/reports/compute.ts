@@ -253,18 +253,20 @@ export async function loadFinanceReport(
 
   // Probe whether the Finance migration is live: invoices.project_id and
   // the expenses table arrive together in 20261207004000_finance.sql.
-  const projectProbe = await supabase
-    .from("invoices")
-    .select("id, project_id")
-    .eq("workspace_id", workspaceId)
-    .limit(1);
+  // The two probes are independent — run them together.
+  const [projectProbe, expensesProbe] = await Promise.all([
+    supabase
+      .from("invoices")
+      .select("id, project_id")
+      .eq("workspace_id", workspaceId)
+      .limit(1),
+    supabase
+      .from("expenses")
+      .select("id")
+      .eq("workspace_id", workspaceId)
+      .limit(1),
+  ]);
   const projectReady = !projectProbe.error;
-
-  const expensesProbe = await supabase
-    .from("expenses")
-    .select("id")
-    .eq("workspace_id", workspaceId)
-    .limit(1);
   const expensesReady = !expensesProbe.error;
 
   const invoiceColumns =

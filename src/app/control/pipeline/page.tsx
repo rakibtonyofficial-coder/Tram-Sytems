@@ -34,6 +34,7 @@ type DealRow = {
   currency: string | null;
   status: string;
   expected_close_date: string | null;
+  assigned_to: string | null;
 };
 
 type ContactRow = {
@@ -54,10 +55,15 @@ function contactDisplayName(contact: ContactRow): string {
     .trim();
 }
 
-export default async function ControlPipelinePage() {
+export default async function ControlPipelinePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ contact?: string }>;
+}) {
   const context = await getWorkspaceContext();
   const supabase = await createClient();
   const workspaceId = context.workspace.id;
+  const params = await searchParams;
 
   // Default pipeline first (is_default = true), falling back to the
   // earliest-positioned pipeline in the workspace.
@@ -94,12 +100,33 @@ export default async function ControlPipelinePage() {
     );
   }
 
-  const { data: stageData } = await supabase
-    .from("pipeline_stages")
-    .select("id, name, position, probability")
-    .eq("workspace_id", workspaceId)
-    .eq("pipeline_id", pipeline.id)
-    .order("position", { ascending: true });
+  // Stages, deals and the "Add deal" contact options are independent
+  // once the pipeline is known — fetch them together.
+  const [{ data: stageData }, { data: dealData }, { data: allContactData }] =
+    await Promise.all([
+      supabase
+        .from("pipeline_stages")
+        .select("id, name, position, probability")
+        .eq("workspace_id", workspaceId)
+        .eq("pipeline_id", pipeline.id)
+        .order("position", { ascending: true }),
+      supabase
+        .from("deals")
+        .select(
+          "id, stage_id, contact_id, company_id, title, value, currency, status, expected_close_date, assigned_to",
+        )
+        .eq("workspace_id", workspaceId)
+        .eq("pipeline_id", pipeline.id)
+        .eq("status", "open")
+        .order("created_at", { ascending: false }),
+      // Contact options for the "Add deal" form.
+      supabase
+        .from("contacts")
+        .select("id, first_name, last_name")
+        .eq("workspace_id", workspaceId)
+        .order("first_name", { ascending: true })
+        .limit(200),
+    ]);
 
   const stages: PipelineStage[] = ((stageData ?? []) as StageRow[]).map(
     (stage) => ({
@@ -109,16 +136,6 @@ export default async function ControlPipelinePage() {
       probability: stage.probability,
     }),
   );
-
-  const { data: dealData } = await supabase
-    .from("deals")
-    .select(
-      "id, stage_id, contact_id, company_id, title, value, currency, status, expected_close_date",
-    )
-    .eq("workspace_id", workspaceId)
-    .eq("pipeline_id", pipeline.id)
-    .eq("status", "open")
-    .order("created_at", { ascending: false });
 
   const dealRows = (dealData ?? []) as DealRow[];
 
@@ -130,29 +147,53 @@ export default async function ControlPipelinePage() {
     new Set(dealRows.map((deal) => deal.company_id).filter(Boolean)),
   ) as string[];
 
-  const contactNames = new Map<string, string>();
-  if (contactIds.length > 0) {
-    const { data: contactData } = await supabase
-      .from("contacts")
-      .select("id, first_name, last_name")
-      .eq("workspace_id", workspaceId)
-      .in("id", contactIds);
+  // Contact and company name lookups are independent of each other.
+  const [{ data: contactData }, { data: companyData }] = await Promise.all([
+    contactIds.length > 0
+      ? supabase
+          .from("contacts")
+          .select("id, first_name, last_name")
+          .eq("workspace_id", workspaceId)
+          .in("id", contactIds)
+      : Promise.resolve({ data: null }),
+    companyIds.length > 0
+      ? supabase
+          .from("companies")
+          .select("id, name")
+          .eq("workspace_id", workspaceId)
+          .in("id", companyIds)
+      : Promise.resolve({ data: null }),
+  ]);
 
-    for (const contact of (contactData ?? []) as ContactRow[]) {
-      contactNames.set(contact.id, contactDisplayName(contact));
-    }
+  const contactNames = new Map<string, string>();
+  for (const contact of (contactData ?? []) as ContactRow[]) {
+    contactNames.set(contact.id, contactDisplayName(contact));
   }
 
   const companyNames = new Map<string, string>();
-  if (companyIds.length > 0) {
-    const { data: companyData } = await supabase
-      .from("companies")
-      .select("id, name")
-      .eq("workspace_id", workspaceId)
-      .in("id", companyIds);
+  for (const company of (companyData ?? []) as CompanyRow[]) {
+    companyNames.set(company.id, company.name);
+  }
 
-    for (const company of (companyData ?? []) as CompanyRow[]) {
-      companyNames.set(company.id, company.name);
+  // Owner names for the deal quick-view drawer (profiles lookup).
+  const ownerIds = Array.from(
+    new Set(
+      dealRows
+        .map((deal) => deal.assigned_to)
+        .filter((id): id is string => Boolean(id)),
+    ),
+  );
+  const ownerNames = new Map<string, string>();
+  if (ownerIds.length > 0) {
+    const { data: profileRows } = await supabase
+      .from("profiles")
+      .select("id, full_name")
+      .in("id", ownerIds);
+    for (const profile of (profileRows ?? []) as {
+      id: string;
+      full_name: string | null;
+    }[]) {
+      ownerNames.set(profile.id, profile.full_name?.trim() || "Team member");
     }
   }
 
@@ -170,15 +211,10 @@ export default async function ControlPipelinePage() {
     companyName: deal.company_id
       ? (companyNames.get(deal.company_id) ?? null)
       : null,
+    ownerName: deal.assigned_to
+      ? (ownerNames.get(deal.assigned_to) ?? "Team member")
+      : null,
   }));
-
-  // Contact options for the "Add deal" form.
-  const { data: allContactData } = await supabase
-    .from("contacts")
-    .select("id, first_name, last_name")
-    .eq("workspace_id", workspaceId)
-    .order("first_name", { ascending: true })
-    .limit(200);
 
   const contacts: PipelineContactOption[] = (
     (allContactData ?? []) as ContactRow[]
@@ -187,6 +223,14 @@ export default async function ControlPipelinePage() {
     name: contactDisplayName(contact),
   }));
 
+  // ?contact=<id> preselects that contact in the "Add a deal" form
+  // (used by the contact quick-view drawer's "New deal" action). An id
+  // that is not among the loaded options is ignored.
+  const defaultContactId =
+    params.contact && contacts.some((contact) => contact.id === params.contact)
+      ? params.contact
+      : null;
+
   return (
     <PipelineBoard
       pipelineName={pipeline.name}
@@ -194,6 +238,7 @@ export default async function ControlPipelinePage() {
       stages={stages}
       deals={deals}
       contacts={contacts}
+      defaultContactId={defaultContactId}
     />
   );
 }

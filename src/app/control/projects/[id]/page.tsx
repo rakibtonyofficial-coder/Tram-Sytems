@@ -163,7 +163,7 @@ export default async function ProjectDetailPage({
     await Promise.all([
       supabase
         .from("tasks")
-        .select("*")
+        .select("id, title, status, priority, due_date, assigned_to")
         .eq("project_id", id)
         .eq("workspace_id", workspaceId)
         .is("parent_id", null)
@@ -198,32 +198,39 @@ export default async function ProjectDetailPage({
   // or columns are not live yet, and the panel renders a muted note
   // instead of breaking the page.
 
-  const { data: milestoneData, error: milestonesError } = await supabase
-    .from("project_milestones")
-    .select("id, name, due_date, completed_at")
-    .eq("project_id", id)
-    .eq("workspace_id", workspaceId)
-    .order("position", { ascending: true })
-    .order("created_at", { ascending: true });
+  // Milestones, member links and files are independent of each other —
+  // fetch them in one round trip.
+  const [
+    { data: milestoneData, error: milestonesError },
+    { data: memberLinkData, error: memberLinksError },
+    { data: fileData, error: filesError },
+  ] = await Promise.all([
+    supabase
+      .from("project_milestones")
+      .select("id, name, due_date, completed_at")
+      .eq("project_id", id)
+      .eq("workspace_id", workspaceId)
+      .order("position", { ascending: true })
+      .order("created_at", { ascending: true }),
+    supabase
+      .from("project_members")
+      .select("user_id")
+      .eq("project_id", id)
+      .eq("workspace_id", workspaceId),
+    supabase
+      .from("project_files")
+      .select("id, name, size_bytes, uploaded_by, created_at, storage_path")
+      .eq("project_id", id)
+      .eq("workspace_id", workspaceId)
+      .order("created_at", { ascending: false }),
+  ]);
   const milestones: MilestoneRow[] | null = milestonesError
     ? null
     : ((milestoneData ?? []) as MilestoneRow[]);
 
-  const { data: memberLinkData, error: memberLinksError } = await supabase
-    .from("project_members")
-    .select("user_id")
-    .eq("project_id", id)
-    .eq("workspace_id", workspaceId);
   const addedMemberIds: string[] | null = memberLinksError
     ? null
     : (memberLinkData ?? []).map((row) => row.user_id as string);
-
-  const { data: fileData, error: filesError } = await supabase
-    .from("project_files")
-    .select("id, name, size_bytes, uploaded_by, created_at, storage_path")
-    .eq("project_id", id)
-    .eq("workspace_id", workspaceId)
-    .order("created_at", { ascending: false });
   let projectFiles: ProjectFileRow[] | null = null;
   if (!filesError) {
     projectFiles = await Promise.all(

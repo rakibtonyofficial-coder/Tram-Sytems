@@ -7,6 +7,7 @@ import {
   type TaskPriority,
 } from "@/types/control/projects";
 import { setTaskStatus } from "./actions";
+import QuickAddTask, { type QuickAddProjectOption } from "./quick-add-task";
 import styles from "../ui/ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
@@ -113,14 +114,24 @@ export default async function MyWorkPage() {
   const context = await getWorkspaceContext();
   const supabase = await createClient();
 
-  const { data, error } = await supabase
-    .from("tasks")
-    .select("*, projects(name)")
-    .eq("workspace_id", context.workspace.id)
-    .order("due_date", { ascending: true, nullsFirst: false })
-    .limit(300);
+  // Tasks and the quick-add bar's project options are independent.
+  const [{ data, error }, { data: projectData }] = await Promise.all([
+    supabase
+      .from("tasks")
+      .select("*, projects(name)")
+      .eq("workspace_id", context.workspace.id)
+      .order("due_date", { ascending: true, nullsFirst: false })
+      .limit(300),
+    supabase
+      .from("projects")
+      .select("id, name")
+      .eq("workspace_id", context.workspace.id)
+      .order("name", { ascending: true })
+      .limit(200),
+  ]);
 
   const tasks = (data ?? []) as TaskRow[];
+  const projectOptions = (projectData ?? []) as QuickAddProjectOption[];
   const today = new Date().toISOString().slice(0, 10);
 
   const open = tasks.filter((task) => task.status !== "done");
@@ -153,6 +164,8 @@ export default async function MyWorkPage() {
           reload this page.
         </div>
       )}
+
+      <QuickAddTask projects={projectOptions} />
 
       <Section title="Assigned to me" count={mine.length}>
         <TaskList tasks={mine} emptyText="Nothing assigned to you right now." />

@@ -224,7 +224,9 @@ export default async function DealDetailPage({
       .order("name"),
     supabase
       .from("activities")
-      .select("*")
+      .select(
+        "id, activity_type, title, description, due_at, completed_at, created_at, created_by",
+      )
       .eq("deal_id", id)
       .eq("workspace_id", workspaceId)
       .order("created_at", { ascending: false })

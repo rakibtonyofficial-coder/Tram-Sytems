@@ -299,28 +299,32 @@ export default async function OpportunitiesPage({
     new Set(deals.map((deal) => deal.company_id).filter(Boolean)),
   ) as string[];
 
+  // Contact and company name lookups are independent of each other.
+  const [{ data: contactData }, { data: companyData }] = await Promise.all([
+    contactIds.length > 0
+      ? supabase
+          .from("contacts")
+          .select("id, first_name, last_name")
+          .eq("workspace_id", workspaceId)
+          .in("id", contactIds)
+      : Promise.resolve({ data: null }),
+    companyIds.length > 0
+      ? supabase
+          .from("companies")
+          .select("id, name")
+          .eq("workspace_id", workspaceId)
+          .in("id", companyIds)
+      : Promise.resolve({ data: null }),
+  ]);
+
   const contactById = new Map<string, ContactRow>();
-  if (contactIds.length > 0) {
-    const { data: contactData } = await supabase
-      .from("contacts")
-      .select("id, first_name, last_name")
-      .eq("workspace_id", workspaceId)
-      .in("id", contactIds);
-    for (const contact of (contactData ?? []) as ContactRow[]) {
-      contactById.set(contact.id, contact);
-    }
+  for (const contact of (contactData ?? []) as ContactRow[]) {
+    contactById.set(contact.id, contact);
   }
 
   const companyById = new Map<string, CompanyRow>();
-  if (companyIds.length > 0) {
-    const { data: companyData } = await supabase
-      .from("companies")
-      .select("id, name")
-      .eq("workspace_id", workspaceId)
-      .in("id", companyIds);
-    for (const company of (companyData ?? []) as CompanyRow[]) {
-      companyById.set(company.id, company);
-    }
+  for (const company of (companyData ?? []) as CompanyRow[]) {
+    companyById.set(company.id, company);
   }
 
   const probabilityOf = (deal: DealRow): number =>

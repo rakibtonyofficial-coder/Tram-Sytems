@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type DragEvent } from "react";
+import { useRef, useState, type DragEvent, type MouseEvent } from "react";
+import Drawer from "../ui/drawer";
 import { createDeal, moveDeal } from "./actions";
 import styles from "../ui/ui.module.css";
 
@@ -22,6 +23,7 @@ export type PipelineDeal = {
   expectedCloseDate: string | null;
   contactName: string | null;
   companyName: string | null;
+  ownerName: string | null;
 };
 
 export type PipelineContactOption = {
@@ -35,6 +37,7 @@ export type PipelineBoardProps = {
   stages: PipelineStage[];
   deals: PipelineDeal[];
   contacts: PipelineContactOption[];
+  defaultContactId?: string | null;
 };
 
 function formatMoney(value: number, currency: string): string {
@@ -67,8 +70,13 @@ export default function PipelineBoard({
   stages,
   deals,
   contacts,
+  defaultContactId,
 }: PipelineBoardProps) {
   const [dragOverStageId, setDragOverStageId] = useState<string | null>(null);
+  const [activeDeal, setActiveDeal] = useState<PipelineDeal | null>(null);
+  // True from dragstart until just after dragend, so the click a
+  // cancelled drag can leave behind never opens the quick-view drawer.
+  const dragInProgress = useRef(false);
 
   const dealsByStage = new Map<string, PipelineDeal[]>();
   for (const stage of stages) {
@@ -93,9 +101,61 @@ export default function PipelineBoard({
     0
   );
 
+  // Quick-view drawer: neighbours of the active deal's stage plus the
+  // Won/Lost stages (identified by name, the same rule moveDeal uses
+  // to derive deal status).
+  const activeStageIndex = activeDeal
+    ? stages.findIndex((stage) => stage.id === activeDeal.stageId)
+    : -1;
+  const activeStage =
+    activeStageIndex >= 0 ? stages[activeStageIndex] : null;
+  const prevStage = activeStageIndex > 0 ? stages[activeStageIndex - 1] : null;
+  const nextStage =
+    activeStageIndex >= 0 && activeStageIndex < stages.length - 1
+      ? stages[activeStageIndex + 1]
+      : null;
+  const wonStage =
+    stages.find((stage) => stage.name.trim().toLowerCase() === "won") ?? null;
+  const lostStage =
+    stages.find((stage) => stage.name.trim().toLowerCase() === "lost") ??
+    null;
+
   function handleDragStart(event: DragEvent<HTMLElement>, dealId: string) {
+    dragInProgress.current = true;
     event.dataTransfer.setData("text/plain", dealId);
     event.dataTransfer.effectAllowed = "move";
+  }
+
+  function handleDragEnd() {
+    // Clear on the next tick: a click dispatched right after dragend
+    // (cancelled drag) still sees the flag and is ignored.
+    window.setTimeout(() => {
+      dragInProgress.current = false;
+    }, 0);
+  }
+
+  // A plain click on the card body opens the quick-view drawer. Clicks
+  // on the title link keep navigating, and a click that belongs to a
+  // drag never opens it.
+  function handleCardClick(
+    event: MouseEvent<HTMLElement>,
+    deal: PipelineDeal,
+  ) {
+    if (dragInProgress.current) return;
+    const target = event.target as HTMLElement;
+    if (target.closest("a, button, input, select, textarea")) return;
+    setActiveDeal(deal);
+  }
+
+  // Quick stage move from the drawer — same server action and payload
+  // the drag-and-drop path uses.
+  function quickMove(deal: PipelineDeal, stageId: string) {
+    if (deal.stageId === stageId) return;
+    const formData = new FormData();
+    formData.set("deal_id", deal.id);
+    formData.set("stage_id", stageId);
+    void moveDeal(formData);
+    setActiveDeal(null);
   }
 
   function handleDragOver(event: DragEvent<HTMLElement>, stageId: string) {
@@ -197,7 +257,7 @@ export default function PipelineBoard({
           </select>
           <select
             name="contact_id"
-            defaultValue=""
+            defaultValue={defaultContactId ?? ""}
             className={styles.select}
             aria-label="Contact (optional)"
           >
@@ -278,6 +338,9 @@ export default function PipelineBoard({
                   className={styles.card}
                   draggable
                   onDragStart={(event) => handleDragStart(event, deal.id)}
+                  onDragEnd={handleDragEnd}
+                  onClick={(event) => handleCardClick(event, deal)}
+                  style={{ cursor: "pointer" }}
                 >
                   <h3 className={styles.cardTitle}>
                     <Link
@@ -333,6 +396,121 @@ export default function PipelineBoard({
           <p className={styles.cardMeta}>This pipeline has no stages yet.</p>
         )}
       </div>
+
+      <Drawer
+        open={activeDeal !== null}
+        onClose={() => setActiveDeal(null)}
+        title={activeDeal?.title ?? ""}
+        subtitle={
+          activeDeal
+            ? [activeDeal.contactName, activeDeal.companyName]
+                .filter(Boolean)
+                .join(" · ") || null
+            : null
+        }
+        footer={
+          activeDeal ? (
+            <Link
+              href={`/control/pipeline/${activeDeal.id}`}
+              className={`${styles.btnPrimary} ${styles.btnSmall}`}
+            >
+              Open deal
+            </Link>
+          ) : undefined
+        }
+      >
+        {activeDeal && (
+          <div>
+            <p
+              style={{
+                fontSize: 24,
+                fontWeight: 700,
+                letterSpacing: "-0.6px",
+                color: "var(--tc-text)",
+                margin: "0 0 14px",
+              }}
+            >
+              {formatMoney(activeDeal.value, activeDeal.currency)}
+            </p>
+
+            <div
+              className={styles.linkRow}
+              style={{ flexWrap: "wrap", marginBottom: 18 }}
+            >
+              {activeStage && (
+                <span className={`${styles.badge} ${styles.badgePurple}`}>
+                  {activeStage.name}
+                </span>
+              )}
+              {activeDeal.expectedCloseDate && (
+                <span className={styles.badge}>
+                  Close {formatCloseDate(activeDeal.expectedCloseDate)}
+                </span>
+              )}
+            </div>
+
+            <div style={{ marginBottom: 14 }}>
+              <p className={styles.label} style={{ margin: "0 0 4px" }}>
+                Owner
+              </p>
+              <div style={{ fontSize: 13, color: "var(--tc-text)" }}>
+                {activeDeal.ownerName ?? "Unassigned"}
+              </div>
+            </div>
+
+            <hr className={styles.divider} />
+
+            <p className={styles.label} style={{ margin: "6px 0 10px" }}>
+              Move stage
+            </p>
+            <div
+              style={{
+                display: "flex",
+                gap: 8,
+                flexWrap: "wrap",
+                marginBottom: 12,
+              }}
+            >
+              <button
+                type="button"
+                className={`${styles.btnGhost} ${styles.btnSmall}`}
+                disabled={!prevStage}
+                onClick={() => prevStage && quickMove(activeDeal, prevStage.id)}
+              >
+                ← {prevStage ? prevStage.name : "Previous"}
+              </button>
+              <button
+                type="button"
+                className={`${styles.btnGhost} ${styles.btnSmall}`}
+                disabled={!nextStage}
+                onClick={() => nextStage && quickMove(activeDeal, nextStage.id)}
+              >
+                {nextStage ? nextStage.name : "Next"} →
+              </button>
+            </div>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              {wonStage && activeDeal.stageId !== wonStage.id && (
+                <button
+                  type="button"
+                  className={`${styles.btnGhost} ${styles.btnSmall}`}
+                  onClick={() => quickMove(activeDeal, wonStage.id)}
+                >
+                  Mark won
+                </button>
+              )}
+              {lostStage && activeDeal.stageId !== lostStage.id && (
+                <button
+                  type="button"
+                  className={`${styles.btnGhost} ${styles.btnSmall}`}
+                  onClick={() => quickMove(activeDeal, lostStage.id)}
+                >
+                  Mark lost
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+      </Drawer>
     </main>
   );
 }
