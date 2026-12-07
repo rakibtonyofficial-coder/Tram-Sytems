@@ -225,7 +225,7 @@ const menuPanelStyle: React.CSSProperties = {
   top: "calc(100% + 10px)",
   right: 0,
   minWidth: 232,
-  background: "linear-gradient(145deg, #F4EEE3, #FFFFFF)",
+  background: "linear-gradient(145deg, #30263F, #211B2B)",
   border: "1px solid var(--tc-border-bright)",
   borderRadius: 12,
   boxShadow: "0 18px 50px rgba(0,0,0,.55)",
@@ -234,7 +234,7 @@ const menuPanelStyle: React.CSSProperties = {
 };
 
 const menuLabelStyle: React.CSSProperties = {
-  color: "#9A8F83",
+  color: "#A99BB9",
   fontSize: 9,
   fontWeight: 750,
   letterSpacing: 1.7,
@@ -332,11 +332,11 @@ export default function ControlShell({
         }`}
       >
         <div className="tc-brand">
-          <div className="tc-brand-mark">B</div>
+          <div className="tc-brand-mark">T</div>
           {!collapsed && (
             <div className="tc-brand-copy">
               <strong>
-                Brand You <span>Brain</span>
+                Tram <span>Control</span>
               </strong>
               <small>BUSINESS OS</small>
             </div>
@@ -349,13 +349,13 @@ export default function ControlShell({
           </button>
         </div>
 
-        <button className="tc-workspace">
+        <button type="button" className="tc-workspace" onClick={() => { setCreateOpen(false); setProfileOpen(true); }}>
           <div className="tc-workspace-icon">T</div>
           {!collapsed && (
             <>
               <div className="tc-workspace-copy">
                 <strong>{workspaceName}</strong>
-                <span>Agency workspace</span>
+                <span>Workspace</span>
               </div>
               <ChevronDown size={15} />
             </>
@@ -583,7 +583,7 @@ export default function ControlShell({
                     height: 17,
                     padding: "0 5px",
                     borderRadius: 9,
-                    background: "#B42318",
+                    background: "#8961C7",
                     color: "#fff",
                     fontSize: 10,
                     fontWeight: 700,
@@ -676,7 +676,7 @@ export default function ControlShell({
                               {workspace.role}
                             </small>
                             {isCurrent && (
-                              <Check size={15} style={{ color: "#B42318" }} />
+                              <Check size={15} style={{ color: "#8961C7" }} />
                             )}
                           </button>
                         </form>
@@ -688,7 +688,7 @@ export default function ControlShell({
                       style={{ height: 38, cursor: "default" }}
                     >
                       <span>{workspaceName}</span>
-                      <Check size={15} style={{ color: "#B42318" }} />
+                      <Check size={15} style={{ color: "#8961C7" }} />
                     </div>
                   )}
 

@@ -13,8 +13,8 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Brand You Brain",
-  description: "The operating workspace for Brand You Brain.",
+  title: { default: "Tram Control", template: "%s · Tram Control" },
+  description: "Run your agency and client operations from one connected workspace.",
 };
 
 export default function ControlLayout({
