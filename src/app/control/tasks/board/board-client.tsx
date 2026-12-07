@@ -21,8 +21,16 @@ export type BoardTask = {
   priority: "low" | "medium" | "high" | "urgent";
   assigneeName: string | null;
   dueDate: string | null;
+  estimateMinutes: number | null;
   overdue: boolean;
 };
+
+function formatEstimate(total: number): string {
+  if (total < 60) return `${total}m`;
+  const hours = Math.floor(total / 60);
+  const minutes = total % 60;
+  return minutes > 0 ? `${hours}h ${minutes}m` : `${hours}h`;
+}
 
 export type BoardColumn = {
   status: BoardStatus;
@@ -161,6 +169,11 @@ export default function TaskBoard({
                   {task.assigneeName && (
                     <span className={styles.badge}>
                       {initials(task.assigneeName)} · {task.assigneeName}
+                    </span>
+                  )}
+                  {task.estimateMinutes != null && task.estimateMinutes > 0 && (
+                    <span className={styles.badge}>
+                      Est {formatEstimate(task.estimateMinutes)}
                     </span>
                   )}
                   {task.dueDate && (

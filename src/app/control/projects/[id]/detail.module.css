@@ -1,0 +1,153 @@
+/* Project detail extras: tab bar, timeline, docs.
+   Uses the shell's --tc-* tokens like the shared UI kit. */
+
+/* ---------- Tabs ---------- */
+.tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--tc-border);
+  padding-bottom: 12px;
+}
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 999px;
+  padding: 8px 16px;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  color: var(--tc-muted);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--tc-border);
+  text-decoration: none;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.tab:hover {
+  color: var(--tc-text);
+  background: var(--tc-panel-hover);
+}
+.tabActive {
+  color: #fff;
+  background: linear-gradient(135deg, #ef4444, #b91c1c);
+  border-color: transparent;
+  box-shadow: 0 6px 18px rgba(239, 68, 68, 0.3);
+}
+.tabActive:hover {
+  color: #fff;
+}
+
+/* ---------- Timeline ---------- */
+.timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.timelineAxis {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--tc-muted);
+  padding: 0 0 10px 190px;
+}
+.timelineRow {
+  display: grid;
+  grid-template-columns: 182px 1fr;
+  gap: 8px;
+  align-items: center;
+  padding: 5px 0;
+}
+.timelineLabel {
+  font-size: 12px;
+  color: var(--tc-text);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.timelineLabel a {
+  color: inherit;
+  text-decoration: none;
+}
+.timelineLabel a:hover {
+  text-decoration: underline;
+}
+.timelineMeta {
+  display: block;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--tc-muted);
+}
+.timelineTrack {
+  position: relative;
+  height: 18px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.03);
+}
+.timelineToday {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 1px;
+  background: rgba(255, 255, 255, 0.35);
+}
+.timelineBar {
+  position: absolute;
+  top: 4px;
+  height: 10px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ef4444, #ff9d9d);
+  min-width: 8px;
+}
+.timelineBarDone {
+  background: rgba(255, 255, 255, 0.22);
+}
+.timelineBarOverdue {
+  background: linear-gradient(90deg, #dc2626, #f87171);
+  box-shadow: 0 0 0 1px rgba(248, 113, 113, 0.5);
+}
+.timelineDot {
+  position: absolute;
+  top: 5px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ff9d9d;
+  transform: translateX(-4px);
+}
+.timelineDiamond {
+  position: absolute;
+  top: 4px;
+  width: 10px;
+  height: 10px;
+  background: #fcd34d;
+  transform: translateX(-5px) rotate(45deg);
+  border-radius: 2px;
+}
+.timelineDiamondDone {
+  background: #86efac;
+}
+@media (max-width: 700px) {
+  .timelineAxis {
+    padding-left: 0;
+  }
+  .timelineRow {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- Docs ---------- */
+.docBody {
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--tc-text);
+}
+.docBody p {
+  margin: 0 0 10px;
+}
+.docTextarea {
+  min-height: 320px;
+  font-family: inherit;
+  line-height: 1.6;
+}

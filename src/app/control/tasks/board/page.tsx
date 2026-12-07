@@ -30,6 +30,7 @@ type TaskRow = {
   priority: BoardTask["priority"];
   assigned_to: string | null;
   due_date: string | null;
+  estimate_minutes: number | null;
   projects: { name: string } | null;
 };
 
@@ -56,7 +57,7 @@ export default async function TaskBoardPage({
   let query = supabase
     .from("tasks")
     .select(
-      "id, project_id, title, status, priority, assigned_to, due_date, projects(name)"
+      "id, project_id, title, status, priority, assigned_to, due_date, estimate_minutes, projects(name)"
     )
     .eq("workspace_id", context.workspace.id)
     .is("parent_id", null)
@@ -104,6 +105,7 @@ export default async function TaskBoardPage({
         ? (nameById.get(row.assigned_to) ?? "Team member")
         : null,
       dueDate: row.due_date,
+      estimateMinutes: row.estimate_minutes ?? null,
       overdue:
         !!row.due_date && row.due_date < today && row.status !== "done",
     }));

@@ -285,6 +285,23 @@
   border-color: rgba(248, 113, 113, 0.35);
   background: rgba(239, 68, 68, 0.12);
 }
+/* "SOON" pill for planned features: a muted red outline label,
+   never a button — planned work is labelled, never faked. */
+.soonBadge {
+  display: inline-flex;
+  align-items: center;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 77, 77, 0.45);
+  color: #ff9d9d;
+  background: rgba(239, 68, 68, 0.08);
+  white-space: nowrap;
+  vertical-align: middle;
+}
 
 /* ---------- Forms ---------- */
 .form {

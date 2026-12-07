@@ -14,7 +14,15 @@ export type BoardTask = {
   dueDate: string | null;
   assigneeName: string | null;
   subtaskCount: number;
+  estimateMinutes: number | null;
 };
+
+function formatEstimate(total: number): string {
+  if (total < 60) return `${total}m`;
+  const hours = Math.floor(total / 60);
+  const minutes = total % 60;
+  return minutes > 0 ? `${hours}h ${minutes}m` : `${hours}h`;
+}
 
 export type ProjectBoardProps = {
   projectId: string;
@@ -132,6 +140,11 @@ export default function ProjectBoard({ projectId, tasks }: ProjectBoardProps) {
                   {task.subtaskCount > 0 && (
                     <span className={styles.badge}>
                       {task.subtaskCount} subtask{task.subtaskCount === 1 ? "" : "s"}
+                    </span>
+                  )}
+                  {task.estimateMinutes != null && task.estimateMinutes > 0 && (
+                    <span className={styles.badge}>
+                      Est {formatEstimate(task.estimateMinutes)}
                     </span>
                   )}
                 </div>

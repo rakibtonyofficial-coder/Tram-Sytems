@@ -160,11 +160,13 @@ export default async function DealDetailPage({
   const supabase = await createClient();
   const workspaceId = context.workspace.id;
 
+  // Plain column select only: deals has NO foreign key to pipelines (only a
+  // composite FK to pipeline_stages), so an embedded pipelines(...) select
+  // makes PostgREST error the whole query and every deal looks "not found".
+  // Related display data is fetched with separate lookups below instead.
   const { data: dealData } = await supabase
     .from("deals")
-    .select(
-      "*, pipelines(id, name), contacts(id, first_name, last_name), companies(id, name)",
-    )
+    .select("*")
     .eq("id", id)
     .eq("workspace_id", workspaceId)
     .maybeSingle();
@@ -197,7 +199,45 @@ export default async function DealDetailPage({
     );
   }
 
-  const deal = dealData as DealRow;
+  const dealBase = dealData as Omit<
+    DealRow,
+    "pipelines" | "contacts" | "companies"
+  >;
+
+  // Separate parallel lookups for the related display data, adapted into the
+  // shape the rest of the page consumes (deal.pipelines / .contacts /
+  // .companies).
+  const [pipelineResult, contactResult, companyResult] = await Promise.all([
+    supabase
+      .from("pipelines")
+      .select("id, name")
+      .eq("id", dealBase.pipeline_id)
+      .eq("workspace_id", workspaceId)
+      .maybeSingle(),
+    dealBase.contact_id
+      ? supabase
+          .from("contacts")
+          .select("id, first_name, last_name")
+          .eq("id", dealBase.contact_id)
+          .eq("workspace_id", workspaceId)
+          .maybeSingle()
+      : null,
+    dealBase.company_id
+      ? supabase
+          .from("companies")
+          .select("id, name")
+          .eq("id", dealBase.company_id)
+          .eq("workspace_id", workspaceId)
+          .maybeSingle()
+      : null,
+  ]);
+
+  const deal: DealRow = {
+    ...dealBase,
+    pipelines: (pipelineResult.data as DealRow["pipelines"]) ?? null,
+    contacts: (contactResult?.data as DealRow["contacts"]) ?? null,
+    companies: (companyResult?.data as DealRow["companies"]) ?? null,
+  };
 
   const [
     { data: stageRows },

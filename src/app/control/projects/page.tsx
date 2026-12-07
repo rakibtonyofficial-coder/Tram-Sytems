@@ -3,6 +3,7 @@ import { getWorkspaceContext } from "@/lib/control/workspace";
 import { createClient } from "@/lib/supabase/server";
 import { PROJECT_STATUSES, type Project } from "@/types/control/projects";
 import { createProject } from "./actions";
+import ComingSoonStrip from "../ui/coming-soon";
 import SubmitButton from "../ui/submit-button";
 import styles from "../ui/ui.module.css";
 
@@ -24,14 +25,29 @@ function projectStatusBadge(status: Project["status"]): string {
   }
 }
 
+// Board columns use the widened status set from the
+// projects-depth migration (the shared PROJECT_STATUSES list
+// predates it and only drives the filter dropdown).
+const BOARD_STATUS_ORDER = [
+  "planning",
+  "not_started",
+  "active",
+  "on_hold",
+  "at_risk",
+  "completed",
+  "cancelled",
+  "archived",
+];
+
 export default async function ProjectsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string; error?: string }>;
+  searchParams: Promise<{ status?: string; error?: string; view?: string }>;
 }) {
   const context = await getWorkspaceContext();
   const supabase = await createClient();
   const params = await searchParams;
+  const view = params.view === "board" ? "board" : "list";
 
   let query = supabase
     .from("projects")
@@ -103,26 +119,54 @@ export default async function ProjectsPage({
       )}
 
       <section className={styles.panel}>
-        <form method="get" className={styles.toolbar}>
-          <select
-            className={styles.select}
-            name="status"
-            defaultValue={params.status ?? ""}
+        <div className={styles.toolbar}>
+          <form method="get" className={styles.toolbar}>
+            <input type="hidden" name="view" value={view} />
+            <select
+              className={styles.select}
+              name="status"
+              defaultValue={params.status ?? ""}
+            >
+              <option value="">All statuses</option>
+              {PROJECT_STATUSES.map((status) => (
+                <option key={status} value={status}>
+                  {status}
+                </option>
+              ))}
+            </select>
+            <button
+              type="submit"
+              className={`${styles.btnGhost} ${styles.btnSmall}`}
+            >
+              Filter
+            </button>
+          </form>
+          <span className={styles.grow} />
+          <Link
+            href={`/control/projects?view=list${
+              params.status ? `&status=${params.status}` : ""
+            }`}
+            className={
+              view === "list"
+                ? `${styles.btnPrimary} ${styles.btnSmall}`
+                : `${styles.btnGhost} ${styles.btnSmall}`
+            }
           >
-            <option value="">All statuses</option>
-            {PROJECT_STATUSES.map((status) => (
-              <option key={status} value={status}>
-                {status}
-              </option>
-            ))}
-          </select>
-          <button
-            type="submit"
-            className={`${styles.btnGhost} ${styles.btnSmall}`}
+            List
+          </Link>
+          <Link
+            href={`/control/projects?view=board${
+              params.status ? `&status=${params.status}` : ""
+            }`}
+            className={
+              view === "board"
+                ? `${styles.btnPrimary} ${styles.btnSmall}`
+                : `${styles.btnGhost} ${styles.btnSmall}`
+            }
           >
-            Filter
-          </button>
-        </form>
+            Board
+          </Link>
+        </div>
       </section>
 
       {projects.length === 0 && !error ? (
@@ -132,6 +176,65 @@ export default async function ProjectsPage({
             Create the first one below — client work, internal builds and
             growth sprints all live here.
           </p>
+        </div>
+      ) : view === "board" ? (
+        <div className={styles.board}>
+          {BOARD_STATUS_ORDER.map((status) => {
+            const columnProjects = projects.filter(
+              (project) => project.status === status
+            );
+            return (
+              <section key={status} className={styles.column}>
+                <header className={styles.columnHead}>
+                  <h3 className={styles.columnTitle}>{status}</h3>
+                  <span className={styles.columnMeta}>
+                    {columnProjects.length}
+                  </span>
+                </header>
+                {columnProjects.map((project) => {
+                  const p = progress.get(project.id) ?? { total: 0, done: 0 };
+                  const pct =
+                    p.total > 0 ? Math.round((p.done / p.total) * 100) : 0;
+                  return (
+                    <article key={project.id} className={styles.card}>
+                      <p className={styles.cardTitle}>
+                        <Link
+                          href={`/control/projects/${project.id}`}
+                          style={{ color: "inherit", textDecoration: "none" }}
+                        >
+                          {project.name}
+                        </Link>
+                      </p>
+                      <p className={styles.cardMeta}>
+                        {project.companies?.name ?? "No client linked"}
+                        {project.due_date ? ` · due ${project.due_date}` : ""}
+                      </p>
+                      <div
+                        className={styles.progressTrack}
+                        style={{ marginTop: 10 }}
+                      >
+                        <div
+                          className={styles.progressFill}
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                      <p className={styles.cardMeta} style={{ marginTop: 6 }}>
+                        {p.done} of {p.total} tasks done · {pct}%
+                      </p>
+                    </article>
+                  );
+                })}
+                {columnProjects.length === 0 && (
+                  <p
+                    className={styles.cardMeta}
+                    style={{ textAlign: "center", padding: "10px 0" }}
+                  >
+                    No projects here.
+                  </p>
+                )}
+              </section>
+            );
+          })}
         </div>
       ) : (
         <div className={styles.grid3}>
@@ -175,6 +278,8 @@ export default async function ProjectsPage({
           })}
         </div>
       )}
+
+      <ComingSoonStrip />
 
       <section className={styles.panel}>
         <h2 className={styles.panelTitle}>Create a project</h2>

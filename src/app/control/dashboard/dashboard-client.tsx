@@ -164,8 +164,9 @@ const navigation: NavEntry[] = [
     icon: UsersRound,
     children: [
       { name: "Members", href: "/control/team" },
+      { name: "People", href: "/control/team/people" },
       { name: "Roles & Permissions" },
-      { name: "Departments" },
+      { name: "Departments", href: "/control/team/departments" },
     ],
   },
   { name: "Client Portal", icon: Globe, soon: true },

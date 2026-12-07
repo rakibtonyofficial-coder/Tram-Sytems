@@ -6,9 +6,12 @@ import {
   TASK_PRIORITIES,
   TASK_STATUSES,
   type Project,
+  type ProjectDoc,
   type Task,
 } from "@/types/control/projects";
 import ProjectBoard, { type BoardTask } from "./project-board";
+import { createDoc, deleteDoc, updateDoc } from "./docs-actions";
+import detail from "./detail.module.css";
 import {
   addMilestone,
   addProjectMember,
@@ -141,10 +144,12 @@ export default async function ProjectDetailPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; tab?: string; doc?: string }>;
 }) {
   const { id } = await params;
   const query = await searchParams;
+  const tab =
+    query.tab === "timeline" || query.tab === "docs" ? query.tab : "overview";
   const context = await getWorkspaceContext();
   const supabase = await createClient();
   const workspaceId = context.workspace.id;
@@ -163,7 +168,9 @@ export default async function ProjectDetailPage({
     await Promise.all([
       supabase
         .from("tasks")
-        .select("id, title, status, priority, due_date, assigned_to")
+        .select(
+          "id, title, status, priority, due_date, assigned_to, created_at, estimate_minutes"
+        )
         .eq("project_id", id)
         .eq("workspace_id", workspaceId)
         .is("parent_id", null)
@@ -307,6 +314,7 @@ export default async function ProjectDetailPage({
       ? (memberName.get(task.assigned_to) ?? null)
       : null,
     subtaskCount: subtaskCounts.get(task.id) ?? 0,
+    estimateMinutes: task.estimate_minutes ?? null,
   }));
 
   const doneCount = tasks.filter((task) => task.status === "done").length;
@@ -344,6 +352,58 @@ export default async function ProjectDetailPage({
       ? `${Number(project.budget).toLocaleString()} ${project.currency ?? "BDT"}`
       : null;
 
+  // ---- Timeline geometry (server-computed positions) ----
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const toDayNumber = (dateStr: string) =>
+    new Date(`${dateStr}T00:00:00Z`).getTime() / 86400000;
+  const timelineDates: string[] = [todayStr];
+  if (project.start_date) timelineDates.push(project.start_date);
+  if (project.due_date) timelineDates.push(project.due_date);
+  for (const task of tasks) {
+    timelineDates.push(task.created_at.slice(0, 10));
+    if (task.due_date) timelineDates.push(task.due_date);
+  }
+  for (const milestone of milestones ?? []) {
+    if (milestone.due_date) timelineDates.push(milestone.due_date);
+  }
+  const timelineMin = timelineDates.reduce((a, b) => (a < b ? a : b));
+  const timelineMax = timelineDates.reduce((a, b) => (a > b ? a : b));
+  const timelineRange = Math.max(
+    1,
+    toDayNumber(timelineMax) - toDayNumber(timelineMin)
+  );
+  const timelinePct = (dateStr: string) =>
+    Math.min(
+      100,
+      Math.max(
+        0,
+        ((toDayNumber(dateStr) - toDayNumber(timelineMin)) / timelineRange) *
+          100
+      )
+    );
+  const timelineTodayPct = timelinePct(todayStr);
+  const datedMilestones = (milestones ?? []).filter(
+    (milestone) => milestone.due_date
+  );
+
+  // ---- Docs tab data (project_docs; degrades like the other
+  // depth panels when the migration has not run) ----
+  let docs: ProjectDoc[] | null = null;
+  if (tab === "docs") {
+    const { data: docData, error: docsError } = await supabase
+      .from("project_docs")
+      .select("*")
+      .eq("project_id", id)
+      .eq("workspace_id", workspaceId)
+      .order("position", { ascending: true })
+      .order("created_at", { ascending: true });
+    docs = docsError ? null : ((docData ?? []) as ProjectDoc[]);
+  }
+  const activeDoc =
+    docs && query.doc
+      ? (docs.find((doc) => doc.id === query.doc) ?? null)
+      : null;
+
   return (
     <div className={styles.page}>
       <header className={styles.header}>
@@ -376,6 +436,29 @@ export default async function ProjectDetailPage({
         </div>
       )}
 
+      <nav className={detail.tabs} aria-label="Project views">
+        <Link
+          href={`/control/projects/${project.id}`}
+          className={`${detail.tab} ${tab === "overview" ? detail.tabActive : ""}`}
+        >
+          Overview
+        </Link>
+        <Link
+          href={`/control/projects/${project.id}?tab=timeline`}
+          className={`${detail.tab} ${tab === "timeline" ? detail.tabActive : ""}`}
+        >
+          Timeline
+        </Link>
+        <Link
+          href={`/control/projects/${project.id}?tab=docs`}
+          className={`${detail.tab} ${tab === "docs" ? detail.tabActive : ""}`}
+        >
+          Docs
+        </Link>
+      </nav>
+
+      {tab === "overview" ? (
+        <>
       <section className={styles.panel}>
         <div
           className={styles.linkRow}
@@ -924,6 +1007,279 @@ export default async function ProjectDetailPage({
           </div>
         </form>
       </section>
+        </>
+      ) : tab === "timeline" ? (
+        <section className={styles.panel}>
+          <h2 className={styles.panelTitle}>Timeline</h2>
+          <p className={styles.panelHint}>
+            Each task runs from the day it was created to its due date; a
+            dot marks a task with no due date yet. Milestones appear as
+            diamonds on their due dates, and the pale line is today.
+          </p>
+          {tasks.length === 0 && datedMilestones.length === 0 ? (
+            <p className={styles.cellMuted}>
+              Nothing to place on a timeline yet — add a task or a
+              milestone and it will show up here.
+            </p>
+          ) : (
+            <div className={detail.timeline}>
+              <div className={detail.timelineAxis}>
+                <span>{timelineMin}</span>
+                <span>{timelineMax}</span>
+              </div>
+              {tasks.map((task) => {
+                const startDate = task.created_at.slice(0, 10);
+                const startPct = timelinePct(startDate);
+                const isDone = task.status === "done";
+                const isOverdue =
+                  !!task.due_date &&
+                  task.due_date < todayStr &&
+                  !isDone &&
+                  (task.status as string) !== "cancelled";
+                return (
+                  <div key={task.id} className={detail.timelineRow}>
+                    <div className={detail.timelineLabel}>
+                      <Link
+                        href={`/control/projects/${project.id}/tasks/${task.id}`}
+                      >
+                        {task.title}
+                      </Link>
+                      <span className={detail.timelineMeta}>
+                        {task.status}
+                        {task.due_date
+                          ? ` · due ${task.due_date}`
+                          : " · no due date"}
+                        {isDone ? " · ✓ done" : ""}
+                        {isOverdue ? " · overdue" : ""}
+                      </span>
+                    </div>
+                    <div className={detail.timelineTrack}>
+                      <span
+                        className={detail.timelineToday}
+                        style={{ left: `${timelineTodayPct}%` }}
+                      />
+                      {task.due_date ? (
+                        <span
+                          className={`${detail.timelineBar} ${
+                            isDone
+                              ? detail.timelineBarDone
+                              : isOverdue
+                                ? detail.timelineBarOverdue
+                                : ""
+                          }`}
+                          style={{
+                            left: `${startPct}%`,
+                            width: `${Math.max(
+                              timelinePct(task.due_date) - startPct,
+                              1.5
+                            )}%`,
+                          }}
+                        />
+                      ) : (
+                        <span
+                          className={detail.timelineDot}
+                          style={{ left: `${startPct}%` }}
+                        />
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+              {datedMilestones.map((milestone) => (
+                <div key={milestone.id} className={detail.timelineRow}>
+                  <div className={detail.timelineLabel}>
+                    ◆ {milestone.name}
+                    <span className={detail.timelineMeta}>
+                      milestone · due {milestone.due_date}
+                      {milestone.completed_at ? " · ✓ complete" : ""}
+                    </span>
+                  </div>
+                  <div className={detail.timelineTrack}>
+                    <span
+                      className={detail.timelineToday}
+                      style={{ left: `${timelineTodayPct}%` }}
+                    />
+                    <span
+                      className={`${detail.timelineDiamond} ${
+                        milestone.completed_at
+                          ? detail.timelineDiamondDone
+                          : ""
+                      }`}
+                      style={{
+                        left: `${timelinePct(milestone.due_date as string)}%`,
+                      }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      ) : (
+        <>
+          <section className={styles.panel}>
+            <h2 className={styles.panelTitle}>Docs</h2>
+            <p className={styles.panelHint}>
+              Project notes and documents, Notion-style — plain text with
+              line breaks, kept with the project.
+            </p>
+            {docs === null ? (
+              <MigrationNote>
+                Project docs arrive with the People &amp; Projects
+                migration (20261207007000).
+              </MigrationNote>
+            ) : (
+              <>
+                {docs.length === 0 ? (
+                  <p className={styles.cellMuted}>
+                    No docs yet. Write the first one below.
+                  </p>
+                ) : (
+                  <div>
+                    {docs.map((doc) => (
+                      <div key={doc.id} className={styles.listRow}>
+                        <div className={styles.grow}>
+                          <Link
+                            href={`/control/projects/${project.id}?tab=docs&doc=${doc.id}`}
+                          >
+                            {doc.title}
+                          </Link>{" "}
+                          <span className={styles.cellMuted}>
+                            updated {doc.updated_at.slice(0, 10)} ·{" "}
+                            {doc.updated_by
+                              ? (memberName.get(doc.updated_by) ??
+                                "Team member")
+                              : (memberName.get(doc.created_by) ??
+                                "Team member")}
+                          </span>
+                        </div>
+                        {activeDoc?.id === doc.id && (
+                          <span className={styles.badge}>Open</span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <form
+                  action={createDoc}
+                  className={styles.form}
+                  style={{ marginTop: 16 }}
+                >
+                  <input
+                    type="hidden"
+                    name="project_id"
+                    value={project.id}
+                  />
+                  <div className={styles.formRow}>
+                    <label className={styles.field}>
+                      <span className={styles.label}>New doc title *</span>
+                      <input
+                        className={styles.input}
+                        name="title"
+                        required
+                        placeholder="Kickoff notes"
+                      />
+                    </label>
+                  </div>
+                  <div>
+                    <button type="submit" className={styles.btnPrimary}>
+                      Create doc
+                    </button>
+                  </div>
+                </form>
+              </>
+            )}
+          </section>
+
+          {docs !== null && activeDoc && (
+            <section className={styles.panel}>
+              <div
+                className={styles.linkRow}
+                style={{ justifyContent: "space-between" }}
+              >
+                <h2 className={styles.panelTitle}>{activeDoc.title}</h2>
+                <form action={deleteDoc}>
+                  <input
+                    type="hidden"
+                    name="project_id"
+                    value={project.id}
+                  />
+                  <input type="hidden" name="doc_id" value={activeDoc.id} />
+                  <button
+                    type="submit"
+                    className={`${styles.btnDanger} ${styles.btnSmall}`}
+                  >
+                    Delete doc
+                  </button>
+                </form>
+              </div>
+              <p className={styles.panelHint}>
+                Last updated {activeDoc.updated_at.slice(0, 10)} by{" "}
+                {activeDoc.updated_by
+                  ? (memberName.get(activeDoc.updated_by) ?? "Team member")
+                  : (memberName.get(activeDoc.created_by) ?? "Team member")}
+              </p>
+              {activeDoc.content.trim() === "" ? (
+                <p className={styles.cellMuted}>
+                  This doc is empty — write it with Edit doc below.
+                </p>
+              ) : (
+                <div className={detail.docBody}>
+                  {activeDoc.content.split("\n").map((line, index) =>
+                    line.trim() === "" ? (
+                      <p key={index}>&nbsp;</p>
+                    ) : (
+                      <p key={index}>{line}</p>
+                    )
+                  )}
+                </div>
+              )}
+              <details style={{ marginTop: 18 }}>
+                <summary
+                  className={styles.panelTitle}
+                  style={{ cursor: "pointer", fontSize: 13 }}
+                >
+                  Edit doc
+                </summary>
+                <form
+                  action={updateDoc}
+                  className={styles.form}
+                  style={{ marginTop: 14 }}
+                >
+                  <input
+                    type="hidden"
+                    name="project_id"
+                    value={project.id}
+                  />
+                  <input type="hidden" name="doc_id" value={activeDoc.id} />
+                  <label className={styles.field}>
+                    <span className={styles.label}>Title *</span>
+                    <input
+                      className={styles.input}
+                      name="title"
+                      required
+                      defaultValue={activeDoc.title}
+                    />
+                  </label>
+                  <label className={styles.field}>
+                    <span className={styles.label}>Content</span>
+                    <textarea
+                      className={`${styles.textarea} ${detail.docTextarea}`}
+                      name="content"
+                      defaultValue={activeDoc.content}
+                    />
+                  </label>
+                  <div>
+                    <button type="submit" className={styles.btnPrimary}>
+                      Save doc
+                    </button>
+                  </div>
+                </form>
+              </details>
+            </section>
+          )}
+        </>
+      )}
     </div>
   );
 }

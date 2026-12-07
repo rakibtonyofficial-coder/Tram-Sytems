@@ -41,6 +41,19 @@ export type Task = {
   updated_at: string;
 };
 
+export type ProjectDoc = {
+  id: string;
+  workspace_id: string;
+  project_id: string;
+  title: string;
+  content: string;
+  position: number;
+  created_by: string;
+  updated_by: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
 export type TaskComment = {
   id: string;
   workspace_id: string;

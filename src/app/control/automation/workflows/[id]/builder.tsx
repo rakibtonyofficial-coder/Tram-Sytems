@@ -21,6 +21,7 @@ import {
   type Option,
 } from "../../lib";
 import { saveWorkflow } from "./actions";
+import SoonBadge from "../../../ui/soon-badge";
 import styles from "../../../ui/ui.module.css";
 
 // ---------------------------------------------------------
@@ -735,6 +736,7 @@ export default function WorkflowBuilder(props: BuilderProps) {
               }}
             >
               <span className={styles.badge}>{disabled.label}</span>
+              <SoonBadge />
               <span className={styles.cellMuted}>
                 Not available yet — {disabled.reason}.
               </span>

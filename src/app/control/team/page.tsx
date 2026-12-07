@@ -11,6 +11,7 @@ import {
   removeMember,
   revokeInvite,
 } from "./actions";
+import ComingSoonStrip from "../ui/coming-soon";
 import ui from "../ui/ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
@@ -141,6 +142,8 @@ export default async function TeamPage({
       {params.saved && (
         <div className={ui.notice}>Saved — the team has been updated.</div>
       )}
+
+      <ComingSoonStrip />
 
       <section>
         <h2 className={ui.panelTitle}>Members</h2>

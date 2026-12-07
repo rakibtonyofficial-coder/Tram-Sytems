@@ -10,6 +10,7 @@ import {
   type TaskComment,
   type TimeEntry,
 } from "@/types/control/projects";
+import { entryMinutes } from "@/lib/control/people";
 import {
   addComment,
   addDependency,
@@ -177,8 +178,17 @@ export default async function TaskDetailPage({
   const personName = (userId: string | null): string =>
     userId ? (nameById.get(userId) ?? "Team member") : "Unassigned";
 
+  // Logged total includes running timers at their elapsed
+  // value (minutes IS NULL + started_at, the depth-migration
+  // timer convention); started_at is not on the shared
+  // TimeEntry type, so it is read defensively here.
   const totalMinutes = timeEntries.reduce(
-    (sum, entry) => sum + (entry.minutes ?? 0),
+    (sum, entry) =>
+      sum +
+      entryMinutes(
+        entry as { minutes: number | null; started_at?: string | null },
+        new Date().getTime()
+      ),
     0
   );
   const today = new Date().toISOString().slice(0, 10);
