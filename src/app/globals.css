@@ -1325,7 +1325,7 @@ button {
 
 .tc-nav-active {
   color: #A82024;
-  background: linear-gradient(100deg, rgba(201, 52, 53, .10), rgba(137, 97, 199,.035));
+  background: linear-gradient(100deg, rgba(201, 52, 53, .10), rgba(201, 52, 53,.025));
   border-color: rgba(201, 52, 53, .10);
   box-shadow: inset 2px 0 #A82024, 0 5px 20px rgba(201,52,53,.045);
 }
@@ -1759,7 +1759,7 @@ button {
   font-weight: 700;
 }
 
-.tc-activity-avatar.purple { background: rgba(137, 97, 199,.16); color: #A82024; }
+.tc-activity-avatar.purple { background: rgba(201, 52, 53,.10); color: #A82024; }
 .tc-activity-avatar.pink { background: rgba(190, 24, 93,.10); color: #9D2463; }
 .tc-activity-avatar.blue { background: rgba(23, 92, 211,.12); color: #175CD3; }
 .tc-activity-avatar.green { background: rgba(18, 128, 92,.12); color: #12805C; }
@@ -1841,7 +1841,7 @@ button {
   flex-shrink: 0;
 }
 
-.tc-project-symbol.purple { color: #A82024; background: rgba(137, 97, 199,.13); }
+.tc-project-symbol.purple { color: #A82024; background: rgba(201, 52, 53,.09); }
 .tc-project-symbol.blue { color: #175CD3; background: rgba(23, 92, 211,.12); }
 .tc-project-symbol.pink { color: #9D2463; background: rgba(190, 24, 93,.11); }
 
@@ -1976,7 +1976,7 @@ button {
   margin-top: 20px;
   color: #A82024;
   background: rgba(201, 52, 53,.07);
-  border: 1px solid rgba(137, 97, 199,.16);
+  border: 1px solid rgba(201, 52, 53,.10);
   border-radius: 8px;
   font-size: 10px;
   font-weight: 600;
@@ -1984,7 +1984,7 @@ button {
   transition: .2s;
 }
 
-.tc-focus-button:hover { background: rgba(137, 97, 199,.18); }
+.tc-focus-button:hover { background: rgba(201, 52, 53,.11); }
 
 .tc-footer {
   display: flex;
@@ -2572,7 +2572,7 @@ button {
   place-items: center;
   border-radius: 16px;
   color: #A82024;
-  background: rgba(137, 97, 199,.13);
+  background: rgba(201, 52, 53,.09);
   border: 1px solid rgba(201, 52, 53,.13);
   margin-bottom: 28px;
 }
