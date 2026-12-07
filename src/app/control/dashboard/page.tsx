@@ -1,7 +1,7 @@
 import { getUnreadNotificationCount } from "@/lib/control/notify";
 import { getWorkspaceContext } from "@/lib/control/workspace";
 import { createClient } from "@/lib/supabase/server";
-import DashboardClient from "./dashboard-client";
+import DashboardClient, { type DashboardRevenue } from "./dashboard-client";
 
 // Authenticated route: it reads the session and workspace data on every
 // request, so it cannot be prerendered. Opt out of instant prerendering
@@ -36,8 +36,7 @@ export default async function ControlDashboardPage() {
     activitiesResult,
     notificationCount,
     membershipResult,
-    paymentsResult,
-    paymentInvoicesResult,
+    revenueResult,
     recentActivitiesResult,
     activeProjectsResult,
     focusRemainingResult,
@@ -72,19 +71,12 @@ export default async function ControlDashboardPage() {
       .select("workspace_id, role")
       .eq("user_id", context.userId)
       .order("created_at", { ascending: true }),
-    // Revenue card data: payments carry no currency of their own, so
-    // they are joined in JS to their invoice's currency (see below).
-    supabase
-      .from("payments")
-      .select("amount_cents, paid_at, invoice_id")
-      .eq("workspace_id", workspaceId)
-      .order("paid_at", { ascending: false })
-      .limit(5000),
-    supabase
-      .from("invoices")
-      .select("id, currency")
-      .eq("workspace_id", workspaceId)
-      .limit(5000),
+    // Aggregate revenue inside Postgres. The previous implementation
+    // transferred up to 10,000 payment + invoice rows to Node and joined
+    // them in memory on every dashboard request.
+    supabase.rpc("get_dashboard_revenue", {
+      p_workspace_id: workspaceId,
+    }),
     // Recent activity card: the latest few activity rows; author and
     // linked-entity names are resolved in a second small wave below.
     supabase
@@ -147,158 +139,15 @@ export default async function ControlDashboardPage() {
     activities: activitiesResult.count ?? 0,
   };
 
-  // ---- Revenue (real payments, headline currency only) ----------------
-  // Payments have no currency column: each payment inherits the
-  // currency of its invoice. Currencies are NEVER merged — every
-  // figure below is in the headline currency (the one with the
-  // largest all-time collected total).
-  const invoiceCurrencyById = new Map<string, string>();
-  for (const invoice of paymentInvoicesResult.data ?? []) {
-    invoiceCurrencyById.set(
-      invoice.id as string,
-      (invoice.currency as string) || "EUR",
-    );
-  }
-
-  type JoinedPayment = {
-    amountCents: number;
-    paidAt: string;
-    currency: string;
-  };
-  const joinedPayments: JoinedPayment[] = [];
-  for (const payment of paymentsResult.data ?? []) {
-    const currency = invoiceCurrencyById.get(payment.invoice_id as string);
-    if (!currency) continue; // invoice outside the fetch — cannot attribute honestly
-    joinedPayments.push({
-      amountCents: Number(payment.amount_cents ?? 0),
-      paidAt: payment.paid_at as string,
-      currency,
-    });
-  }
-
-  const totalsByCurrency = new Map<string, number>();
-  for (const payment of joinedPayments) {
-    totalsByCurrency.set(
-      payment.currency,
-      (totalsByCurrency.get(payment.currency) ?? 0) + payment.amountCents,
-    );
-  }
-
-  let revenueCurrency = "EUR";
-  let bestTotal = -1;
-  for (const [currency, total] of totalsByCurrency) {
-    if (total > bestTotal) {
-      bestTotal = total;
-      revenueCurrency = currency;
-    }
-  }
-  if (joinedPayments.length === 0) {
-    // No payments at all: fall back to the workspace's most common
-    // invoice currency so the card still speaks the right currency.
-    const invoiceCurrencies = new Map<string, number>();
-    for (const invoice of paymentInvoicesResult.data ?? []) {
-      const currency = (invoice.currency as string) || "EUR";
-      invoiceCurrencies.set(
-        currency,
-        (invoiceCurrencies.get(currency) ?? 0) + 1,
-      );
-    }
-    let bestCount = -1;
-    for (const [currency, count] of invoiceCurrencies) {
-      if (count > bestCount) {
-        bestCount = count;
-        revenueCurrency = currency;
-      }
-    }
-  }
-
-  const headlinePayments = joinedPayments.filter(
-    (payment) => payment.currency === revenueCurrency,
-  );
-
-  const DAY_MS = 24 * 60 * 60 * 1000;
-  const nowDate = new Date();
-  const todayStart = Date.UTC(
-    nowDate.getUTCFullYear(),
-    nowDate.getUTCMonth(),
-    nowDate.getUTCDate(),
-  );
-
-  // Daily buckets: the last 30 days ending today (UTC).
-  const daily: { date: string; total: number }[] = [];
-  for (let i = 29; i >= 0; i--) {
-    daily.push({
-      date: new Date(todayStart - i * DAY_MS).toISOString().slice(0, 10),
-      total: 0,
-    });
-  }
-  const dailyIndexByDate = new Map(daily.map((day, index) => [day.date, index]));
-
-  // Monthly buckets: the last 24 months ending with the current month.
-  // 24 (not 12) so the client can compare the displayed 12 months
-  // against the prior 12.
-  const monthly: { label: string; total: number }[] = [];
-  const monthIndexByKey = new Map<string, number>();
-  for (let i = 23; i >= 0; i--) {
-    const monthDate = new Date(
-      Date.UTC(nowDate.getUTCFullYear(), nowDate.getUTCMonth() - i, 1),
-    );
-    monthIndexByKey.set(
-      `${monthDate.getUTCFullYear()}-${monthDate.getUTCMonth()}`,
-      monthly.length,
-    );
-    monthly.push({
-      label: monthDate.toLocaleString("en-US", {
-        month: "short",
-        timeZone: "UTC",
-      }),
-      total: 0,
-    });
-  }
-
-  let totalAllTime = 0;
-  let prev30 = 0;
-  let prev7 = 0;
-  for (const payment of headlinePayments) {
-    totalAllTime += payment.amountCents;
-    const paidDate = new Date(payment.paidAt);
-
-    const monthIndex = monthIndexByKey.get(
-      `${paidDate.getUTCFullYear()}-${paidDate.getUTCMonth()}`,
-    );
-    if (monthIndex !== undefined) {
-      monthly[monthIndex].total += payment.amountCents;
-    }
-
-    const dayIndex = dailyIndexByDate.get(paidDate.toISOString().slice(0, 10));
-    if (dayIndex !== undefined) {
-      daily[dayIndex].total += payment.amountCents;
-    }
-
-    const paidDayStart = Date.UTC(
-      paidDate.getUTCFullYear(),
-      paidDate.getUTCMonth(),
-      paidDate.getUTCDate(),
-    );
-    const ageDays = Math.round((todayStart - paidDayStart) / DAY_MS);
-    if (ageDays >= 30 && ageDays < 60) prev30 += payment.amountCents;
-    if (ageDays >= 7 && ageDays < 14) prev7 += payment.amountCents;
-  }
-
-  const last30 = daily.reduce((sum, day) => sum + day.total, 0);
-  const last7 = daily
-    .slice(-7)
-    .reduce((sum, day) => sum + day.total, 0);
-
-  const revenue = {
-    currency: revenueCurrency,
-    totalAllTime,
-    monthly,
-    daily,
-    last30,
-    prev30,
-    last7,
-    prev7,
+  const revenue = (revenueResult.data as DashboardRevenue | null) ?? {
+    currency: "EUR",
+    totalAllTime: 0,
+    monthly: [],
+    daily: [],
+    last30: 0,
+    prev30: 0,
+    last7: 0,
+    prev7: 0,
   };
 
   // ---- Recent activity (names resolved in one small parallel wave) ---

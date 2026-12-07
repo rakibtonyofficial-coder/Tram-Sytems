@@ -13,8 +13,8 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: { default: "Tram Control", template: "%s · Tram Control" },
-  description: "Run your agency and client operations from one connected workspace.",
+  title: { default: "Brand You OS", template: "%s · Brand You OS" },
+  description: "Your brand's complete operating system for CRM, sales, projects, websites, automation and finance.",
 };
 
 export default function ControlLayout({

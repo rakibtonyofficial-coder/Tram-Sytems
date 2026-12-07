@@ -332,11 +332,11 @@ export default function ControlShell({
         }`}
       >
         <div className="tc-brand">
-          <div className="tc-brand-mark">T</div>
+          <div className="tc-brand-mark" aria-label="Brand You logo">B</div>
           {!collapsed && (
             <div className="tc-brand-copy">
               <strong>
-                Tram <span>Control</span>
+                Brand <span>You</span>
               </strong>
               <small>BUSINESS OS</small>
             </div>
@@ -350,7 +350,7 @@ export default function ControlShell({
         </div>
 
         <button type="button" className="tc-workspace" onClick={() => { setCreateOpen(false); setProfileOpen(true); }}>
-          <div className="tc-workspace-icon">T</div>
+          <div className="tc-workspace-icon">B</div>
           {!collapsed && (
             <>
               <div className="tc-workspace-copy">

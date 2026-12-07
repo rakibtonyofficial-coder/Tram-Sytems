@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: { default: "Tram Control — Business Operating System", template: "%s · Tram Control" },
+  title: { default: "Brand You OS — Business Operating System", template: "%s · Brand You OS" },
   description: "The operating system for agencies and growing businesses — CRM, sales, projects, automation and finance in one workspace.",
 };
 
