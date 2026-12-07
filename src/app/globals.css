@@ -1122,34 +1122,34 @@ button {
 }
 
 /* =========================================
-   TRAM CONTROL — OBSIDIAN GLASS SYSTEM
+   TRAM CONTROL — WARM WHITE & RED SYSTEM
 ========================================= */
 
 .tram-control {
-  --tc-bg: #17131E;
-  --tc-panel: #211B2B;
-  --tc-panel-hover: #30263F;
-  --tc-border: #3D334B;
-  --tc-border-bright: #59496A;
-  --tc-purple: #8961C7;
-  --tc-purple-light: #A77CE0;
-  --tc-text: #F4EFFA;
-  --tc-muted: #B9ADC8;
-  --tc-subtle: #A99BB9;
-  --tc-surface-muted: #30263F;
-  --tc-hover: #F1EADD;
-  --tc-red: #8961C7;
-  --tc-red-hover: #7650B5;
-  --tc-red-deep: #4C356B;
-  --tc-red-tint: rgba(137,97,199,.14);
+  --tc-bg: #F7F5F2;
+  --tc-panel: #FFFFFF;
+  --tc-panel-hover: #F1EEEA;
+  --tc-border: #E7E1DB;
+  --tc-border-bright: #D6CDC5;
+  --tc-purple: #C93435;
+  --tc-purple-light: #E45454;
+  --tc-text: #241F1D;
+  --tc-muted: #756D68;
+  --tc-subtle: #918780;
+  --tc-surface-muted: #F1EEEA;
+  --tc-hover: #F5E8E5;
+  --tc-red: #C93435;
+  --tc-red-hover: #A82024;
+  --tc-red-deep: #7C1D20;
+  --tc-red-tint: rgba(201,52,53,.10);
   --tc-green: #12805C;
   --tc-amber: #B54708;
   --tc-blue: #175CD3;
-  --tc-shadow: 0 1px 2px rgba(0, 0, 0, 0.05), 0 8px 24px rgba(0, 0, 0, 0.06);
+  --tc-shadow: 0 1px 2px rgba(45, 35, 28, 0.035), 0 8px 24px rgba(45, 35, 28, 0.04);
   min-height: 100vh;
   background:
-    radial-gradient(ellipse at 72% -15%, rgba(137, 97, 199, 0.05), transparent 37%),
-    radial-gradient(ellipse at 0% 65%, rgba(137, 97, 199, 0.03), transparent 34%),
+    radial-gradient(ellipse at 72% -15%, rgba(201, 52, 53, 0.045), transparent 37%),
+    radial-gradient(ellipse at 0% 65%, rgba(201, 52, 53, 0.025), transparent 34%),
     var(--tc-bg);
   color: var(--tc-text);
   font-family: var(--font-sans), Inter, -apple-system, "Segoe UI", sans-serif;
@@ -1181,7 +1181,7 @@ button {
   display: flex;
   flex-direction: column;
   padding: 24px 15px 16px;
-  background: #211B2B;
+  background: #FFFFFF;
   border-right: 1px solid var(--tc-border);
   backdrop-filter: blur(30px);
   -webkit-backdrop-filter: blur(30px);
@@ -1210,8 +1210,8 @@ button {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(145deg, #A77CE0, #7650B5);
-  box-shadow: 0 0 25px rgba(137, 97, 199, .34);
+  background: linear-gradient(145deg, #E45454, #A82024);
+  box-shadow: 0 0 25px rgba(201, 52, 53, .22);
   transform: rotate(-7deg);
   color: white;
   font-size: 16px;
@@ -1248,7 +1248,7 @@ button {
   gap: 11px;
   padding: 11px;
   border: 1px solid var(--tc-border);
-  background: linear-gradient(130deg, rgba(255, 255, 255, .055), rgba(255, 255, 255, .018));
+  background: linear-gradient(130deg, rgba(45, 35, 28, .035), rgba(45, 35, 28, .018));
   border-radius: 12px;
   color: var(--tc-text);
   text-align: left;
@@ -1262,7 +1262,7 @@ button {
   height: 34px;
   display: grid;
   place-items: center;
-  background: linear-gradient(140deg, #8961C7, #7650B5);
+  background: linear-gradient(140deg, #C93435, #A82024);
   color: white;
   border-radius: 9px;
   font-weight: 800;
@@ -1292,7 +1292,7 @@ button {
 .tc-nav-group { margin-bottom: 27px; }
 
 .tc-nav-label {
-  color: #A99BB9;
+  color: #918780;
   font-size: 9px;
   font-weight: 750;
   letter-spacing: 1.7px;
@@ -1310,7 +1310,7 @@ button {
   border: 1px solid transparent;
   background: transparent;
   border-radius: 9px;
-  color: #B9ADC8;
+  color: #756D68;
   cursor: pointer;
   text-align: left;
   font-size: 12px;
@@ -1319,23 +1319,23 @@ button {
 }
 
 .tc-nav-item:hover {
-  color: #F4EFFA;
-  background: rgba(255, 255, 255, .045);
+  color: #241F1D;
+  background: rgba(45, 35, 28, .03);
 }
 
 .tc-nav-active {
-  color: #7650B5;
-  background: linear-gradient(100deg, rgba(137, 97, 199, .16), rgba(137, 97, 199,.035));
-  border-color: rgba(137, 97, 199, .13);
-  box-shadow: inset 2px 0 #7650B5, 0 5px 20px rgba(137,97,199,.06);
+  color: #A82024;
+  background: linear-gradient(100deg, rgba(201, 52, 53, .10), rgba(137, 97, 199,.035));
+  border-color: rgba(201, 52, 53, .10);
+  box-shadow: inset 2px 0 #A82024, 0 5px 20px rgba(201,52,53,.045);
 }
 
 .tc-nav-item > span { flex: 1; }
 
 .tc-nav-item small {
   font-size: 10px;
-  color: #7650B5;
-  background: rgba(137, 97, 199,.12);
+  color: #A82024;
+  background: rgba(201, 52, 53,.09);
   border-radius: 5px;
   padding: 3px 6px;
 }
@@ -1366,7 +1366,7 @@ button {
 .tc-avatar-owner, .tc-top-avatar {
   width: 34px;
   height: 34px;
-  background: linear-gradient(145deg, #A77CE0, #7650B5);
+  background: linear-gradient(145deg, #E45454, #A82024);
   color: white;
 }
 
@@ -1384,7 +1384,7 @@ button {
   align-items: center;
   padding: 0 38px;
   border-bottom: 1px solid var(--tc-border);
-  background: rgba(23, 19, 30, .85);
+  background: rgba(247, 245, 242, .92);
   backdrop-filter: blur(20px);
   position: sticky;
   top: 0;
@@ -1399,7 +1399,7 @@ button {
 
 .tc-breadcrumb { gap: 10px; font-size: 12px; }
 .tc-breadcrumb span { color: var(--tc-muted); }
-.tc-breadcrumb svg { color: #A99BB9; }
+.tc-breadcrumb svg { color: #918780; }
 .tc-breadcrumb strong { font-weight: 550; }
 
 .tc-icon-button, .tc-more-button {
@@ -1407,7 +1407,7 @@ button {
   place-items: center;
   border: 1px solid transparent;
   background: transparent;
-  color: #B9ADC8;
+  color: #756D68;
   cursor: pointer;
   border-radius: 9px;
   transition: .2s;
@@ -1420,7 +1420,7 @@ button {
 
 .tc-icon-button:hover, .tc-more-button:hover {
   background: var(--tc-panel-hover);
-  color: #F4EFFA;
+  color: #241F1D;
   border-color: var(--tc-border);
 }
 
@@ -1431,7 +1431,7 @@ button {
   width: 225px;
   height: 37px;
   padding: 0 10px;
-  background: rgba(255, 255, 255, .035);
+  background: rgba(45, 35, 28, .025);
   border: 1px solid var(--tc-border);
   border-radius: 9px;
   color: var(--tc-muted);
@@ -1444,11 +1444,11 @@ button {
   display: flex;
   align-items: center;
   gap: 3px;
-  background: rgba(255, 255, 255, .06);
+  background: rgba(45, 35, 28, .04);
   border: 1px solid var(--tc-border);
   border-radius: 4px;
   padding: 3px 5px;
-  color: #B9ADC8;
+  color: #756D68;
   font-size: 10px;
 }
 
@@ -1457,11 +1457,11 @@ button {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #7650B5;
+  background: #A82024;
   position: absolute;
   top: 7px;
   right: 7px;
-  box-shadow: 0 0 9px #7650B5;
+  box-shadow: 0 0 9px #A82024;
 }
 
 .tc-content {
@@ -1482,7 +1482,7 @@ button {
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #7650B5;
+  color: #A82024;
   font-size: 9px;
   font-weight: 750;
   letter-spacing: 1.8px;
@@ -1491,9 +1491,9 @@ button {
 .tc-live-dot {
   width: 6px;
   height: 6px;
-  background: #8961C7;
+  background: #C93435;
   border-radius: 50%;
-  box-shadow: 0 0 10px #8961C7;
+  box-shadow: 0 0 10px #C93435;
 }
 
 .tc-welcome h1 {
@@ -1504,8 +1504,8 @@ button {
   margin: 12px 0 8px;
 }
 
-.tc-welcome h1 span { color: #7650B5; }
-.tc-welcome h1 em { color: #7650B5; font-style: normal; }
+.tc-welcome h1 span { color: #A82024; }
+.tc-welcome h1 em { color: #A82024; font-style: normal; }
 
 .tc-welcome p, .tc-section-heading p {
   color: var(--tc-muted);
@@ -1530,15 +1530,15 @@ button {
 }
 
 .tc-button-secondary {
-  color: #F4EFFA;
-  background: rgba(255, 255, 255, .035);
+  color: #241F1D;
+  background: rgba(45, 35, 28, .025);
   border: 1px solid var(--tc-border);
 }
 
 .tc-button-primary {
   color: white;
-  background: linear-gradient(115deg, #8961C7, #7650B5);
-  border: 1px solid rgba(137, 97, 199,.3);
+  background: linear-gradient(115deg, #C93435, #A82024);
+  border: 1px solid rgba(201, 52, 53,.18);
   box-shadow: 0 5px 24px rgba(217,45,32,.24), inset 0 1px rgba(255,255,255,.24);
 }
 
@@ -1552,7 +1552,7 @@ button {
 }
 
 .tc-glass {
-  background: #211B2B;
+  background: #FFFFFF;
   border: 1px solid var(--tc-border);
   border-radius: 14px;
   box-shadow: var(--tc-shadow);
@@ -1567,15 +1567,15 @@ button {
 
 .tc-metric-card:hover {
   transform: translateY(-3px);
-  border-color: rgba(137, 97, 199,.2);
-  background: linear-gradient(145deg, rgba(137, 97, 199,.085), rgba(255, 255, 255, .025));
+  border-color: rgba(201, 52, 53,.12);
+  background: linear-gradient(145deg, rgba(201, 52, 53,.06), rgba(45, 35, 28, .02));
 }
 
 .tc-metric-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  color: #B9ADC8;
+  color: #756D68;
   font-size: 11px;
 }
 
@@ -1584,9 +1584,9 @@ button {
   place-items: center;
   width: 34px;
   height: 34px;
-  color: #7650B5;
-  border: 1px solid rgba(137, 97, 199,.17);
-  background: rgba(137, 97, 199,.1);
+  color: #A82024;
+  border: 1px solid rgba(201, 52, 53,.11);
+  background: rgba(201, 52, 53,.07);
   border-radius: 9px;
 }
 
@@ -1635,7 +1635,7 @@ button {
 
 .tc-card-kicker {
   font-size: 8px;
-  color: #B9ADC8;
+  color: #756D68;
   margin-bottom: 8px;
 }
 
@@ -1649,8 +1649,8 @@ button {
 .tc-section-heading p { font-size: 10px; }
 
 .tc-period-select {
-  color: #F4EFFA;
-  background: #211B2B;
+  color: #241F1D;
+  background: #FFFFFF;
   border: 1px solid var(--tc-border);
   border-radius: 7px;
   padding: 8px 9px;
@@ -1698,7 +1698,7 @@ button {
   flex-direction: column;
   justify-content: space-between;
   padding-bottom: 22px;
-  color: #B9ADC8;
+  color: #756D68;
   font-size: 9px;
 }
 
@@ -1716,7 +1716,7 @@ button {
   justify-content: space-between;
 }
 
-.tc-chart-grid div { border-top: 1px dashed #3D334B; }
+.tc-chart-grid div { border-top: 1px dashed #E7E1DB; }
 
 .tc-chart-svg {
   position: absolute;
@@ -1732,7 +1732,7 @@ button {
   width: 100%;
   display: flex;
   justify-content: space-between;
-  color: #B9ADC8;
+  color: #756D68;
   font-size: 8px;
 }
 
@@ -1745,7 +1745,7 @@ button {
   align-items: flex-start;
   gap: 11px;
   padding: 12px 0;
-  border-bottom: 1px solid #3D334B;
+  border-bottom: 1px solid #E7E1DB;
 }
 
 .tc-activity-avatar {
@@ -1759,7 +1759,7 @@ button {
   font-weight: 700;
 }
 
-.tc-activity-avatar.purple { background: rgba(137, 97, 199,.16); color: #7650B5; }
+.tc-activity-avatar.purple { background: rgba(137, 97, 199,.16); color: #A82024; }
 .tc-activity-avatar.pink { background: rgba(190, 24, 93,.10); color: #9D2463; }
 .tc-activity-avatar.blue { background: rgba(23, 92, 211,.12); color: #175CD3; }
 .tc-activity-avatar.green { background: rgba(18, 128, 92,.12); color: #12805C; }
@@ -1767,19 +1767,19 @@ button {
 .tc-activity-copy { min-width: 0; }
 
 .tc-activity-copy p {
-  color: #B9ADC8;
+  color: #756D68;
   font-size: 10px;
   line-height: 1.6;
   margin: 0 0 5px;
 }
 
-.tc-activity-copy strong { color: #F4EFFA; font-weight: 600; }
+.tc-activity-copy strong { color: #241F1D; font-weight: 600; }
 
 .tc-activity-copy > span {
   display: flex;
   align-items: center;
   gap: 5px;
-  color: #B9ADC8;
+  color: #756D68;
   font-size: 9px;
 }
 
@@ -1787,7 +1787,7 @@ button {
   display: flex;
   align-items: center;
   gap: 5px;
-  color: #7650B5;
+  color: #A82024;
   font-size: 10px;
   font-weight: 600;
   background: none;
@@ -1814,7 +1814,7 @@ button {
 
 .tc-project-table-head {
   padding: 0 0 12px;
-  color: #A99BB9;
+  color: #918780;
   font-size: 8px;
   letter-spacing: 1px;
   border-bottom: 1px solid var(--tc-border);
@@ -1822,7 +1822,7 @@ button {
 
 .tc-project-row {
   min-height: 66px;
-  border-bottom: 1px solid #3D334B;
+  border-bottom: 1px solid #E7E1DB;
 }
 
 .tc-project-name {
@@ -1841,7 +1841,7 @@ button {
   flex-shrink: 0;
 }
 
-.tc-project-symbol.purple { color: #7650B5; background: rgba(137, 97, 199,.13); }
+.tc-project-symbol.purple { color: #A82024; background: rgba(137, 97, 199,.13); }
 .tc-project-symbol.blue { color: #175CD3; background: rgba(23, 92, 211,.12); }
 .tc-project-symbol.pink { color: #9D2463; background: rgba(190, 24, 93,.11); }
 
@@ -1853,7 +1853,7 @@ button {
 }
 
 .tc-project-name strong {
-  color: #F4EFFA;
+  color: #241F1D;
   font-size: 10px;
   font-weight: 600;
   white-space: nowrap;
@@ -1876,18 +1876,18 @@ button {
   height: 5px;
   border-radius: 9px;
   overflow: hidden;
-  background: rgba(255, 255, 255, .07);
+  background: rgba(45, 35, 28, .045);
 }
 
 .tc-project-progress > div span, .tc-focus-bar span {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, #7650B5, #8961C7);
+  background: linear-gradient(90deg, #A82024, #C93435);
 }
 
 .tc-project-progress small {
-  color: #B9ADC8;
+  color: #756D68;
   font-size: 9px;
 }
 
@@ -1899,13 +1899,13 @@ button {
   white-space: nowrap;
 }
 
-.tc-status.purple { color: #7650B5; background: rgba(137, 97, 199,.12); }
+.tc-status.purple { color: #A82024; background: rgba(201, 52, 53,.09); }
 .tc-status.blue { color: #175CD3; background: rgba(23, 92, 211,.12); }
 .tc-status.pink { color: #9D2463; background: rgba(190, 24, 93,.11); }
 
-.tc-deadline { color: #B9ADC8; font-size: 9px; }
+.tc-deadline { color: #756D68; font-size: 9px; }
 
-.tc-focus-icon { color: #7650B5; }
+.tc-focus-icon { color: #A82024; }
 
 .tc-focus-progress {
   display: flex;
@@ -1921,7 +1921,7 @@ button {
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: conic-gradient(#8961C7 0deg 245deg, rgba(255, 255, 255, .08) 245deg 360deg);
+  background: conic-gradient(#C93435 0deg 245deg, rgba(45, 35, 28, .055) 245deg 360deg);
   position: relative;
 }
 
@@ -1929,7 +1929,7 @@ button {
   content: "";
   position: absolute;
   inset: 7px;
-  background: #211B2B;
+  background: #FFFFFF;
   border-radius: 50%;
 }
 
@@ -1974,8 +1974,8 @@ button {
   width: 100%;
   height: 36px;
   margin-top: 20px;
-  color: #7650B5;
-  background: rgba(137, 97, 199,.1);
+  color: #A82024;
+  background: rgba(201, 52, 53,.07);
   border: 1px solid rgba(137, 97, 199,.16);
   border-radius: 8px;
   font-size: 10px;
@@ -1990,7 +1990,7 @@ button {
   display: flex;
   justify-content: space-between;
   padding: 24px 2px 8px;
-  color: #A99BB9;
+  color: #918780;
   font-size: 9px;
 }
 
@@ -2005,7 +2005,7 @@ button {
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: #8961C7;
+  background: #C93435;
 }
 
 .tc-desktop-toggle { display: grid; }
@@ -2044,7 +2044,7 @@ button {
     min-width: 280px;
     transform: translateX(-105%);
     z-index: 100;
-    box-shadow: 20px 0 70px rgba(0,0,0,.4);
+    box-shadow: 20px 0 70px rgba(45,35,28,.08);
   }
 
   .tc-sidebar-mobile-open { transform: translateX(0); }
@@ -2052,7 +2052,7 @@ button {
     display: block;
     position: fixed;
     inset: 0;
-    background: rgba(0,0,0,.65);
+    background: rgba(45,35,28,.12);
     backdrop-filter: blur(4px);
     border: 0;
     z-index: 90;
@@ -2062,7 +2062,7 @@ button {
     display: grid;
     place-items: center;
     margin-left: auto;
-    color: #B9ADC8;
+    color: #756D68;
     background: none;
     border: none;
     width: 32px;
@@ -2153,8 +2153,8 @@ button {
   justify-content: center;
   align-items: center;
   padding: 64px 24px 36px;
-  background: #17131E;
-  color: #F4EFFA;
+  background: #F7F5F2;
+  color: #241F1D;
   font-family: inherit;
 }
 
@@ -2164,8 +2164,8 @@ button {
   z-index: -2;
   opacity: 0.16;
   background-image:
-    linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px);
+    linear-gradient(rgba(45,35,28,0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(45,35,28,0.025) 1px, transparent 1px);
   background-size: 64px 64px;
   mask-image: linear-gradient(to bottom, black, transparent 85%);
 }
@@ -2183,7 +2183,7 @@ button {
   height: 520px;
   top: -250px;
   left: -160px;
-  background: rgba(137, 97, 199, 0.18);
+  background: rgba(201, 52, 53, 0.10);
 }
 
 .tc-login-glow-two {
@@ -2191,7 +2191,7 @@ button {
   height: 480px;
   right: -180px;
   bottom: -250px;
-  background: rgba(137, 97, 199, 0.16);
+  background: rgba(201, 52, 53, 0.10);
 }
 
 .tc-login-shell {
@@ -2199,12 +2199,12 @@ button {
   min-height: 620px;
   display: grid;
   grid-template-columns: 1fr 0.9fr;
-  border: 1px solid #3D334B;
+  border: 1px solid #E7E1DB;
   border-radius: 28px;
   overflow: hidden;
-  background: #211B2B;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.12);
-  box-shadow: 0 35px 120px rgba(0,0,0,0.48);
+  background: #FFFFFF;
+  box-shadow: 0 24px 60px rgba(45, 35, 28, 0.06);
+  box-shadow: 0 35px 120px rgba(45,35,28,0.10);
   backdrop-filter: blur(32px);
   -webkit-backdrop-filter: blur(32px);
 }
@@ -2217,9 +2217,9 @@ button {
   position: relative;
   overflow: hidden;
   background:
-    radial-gradient(ellipse at 15% 75%, rgba(137, 97, 199, 0.23), transparent 48%),
-    linear-gradient(145deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.008));
-  border-right: 1px solid #3D334B;
+    radial-gradient(ellipse at 15% 75%, rgba(201, 52, 53, 0.14), transparent 48%),
+    linear-gradient(145deg, rgba(45, 35, 28, 0.03), rgba(45, 35, 28, 0.008));
+  border-right: 1px solid #E7E1DB;
 }
 
 .tc-login-brand-top {
@@ -2232,7 +2232,7 @@ button {
 }
 
 .tc-login-brand-top b {
-  color: #7650B5;
+  color: #A82024;
   font-weight: 400;
 }
 
@@ -2243,11 +2243,11 @@ button {
   display: grid;
   place-items: center;
   border-radius: 12px;
-  background: linear-gradient(145deg, #A77CE0, #7650B5);
+  background: linear-gradient(145deg, #E45454, #A82024);
   color: white;
   font-size: 22px;
   font-weight: 700;
-  box-shadow: 0 0 30px rgba(137, 97, 199, 0.3);
+  box-shadow: 0 0 30px rgba(201, 52, 53, 0.18);
 }
 
 .tc-login-brand-copy {
@@ -2259,7 +2259,7 @@ button {
   display: flex;
   align-items: center;
   gap: 9px;
-  color: #B9ADC8;
+  color: #756D68;
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.17em;
@@ -2269,8 +2269,8 @@ button {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #8961C7;
-  box-shadow: 0 0 12px #8961C7;
+  background: #C93435;
+  box-shadow: 0 0 12px #C93435;
 }
 
 .tc-login-brand-copy h1 {
@@ -2282,12 +2282,12 @@ button {
 }
 
 .tc-login-brand-copy h1 span {
-  color: #7650B5;
+  color: #A82024;
 }
 
 .tc-login-brand-copy p {
   max-width: 365px;
-  color: #B9ADC8;
+  color: #756D68;
   font-size: 14px;
   line-height: 1.9;
 }
@@ -2302,12 +2302,12 @@ button {
   display: flex;
   align-items: center;
   gap: 9px;
-  color: #B9ADC8;
+  color: #756D68;
   font-size: 11px;
 }
 
 .tc-login-feature svg {
-  color: #7650B5;
+  color: #A82024;
 }
 
 .tc-login-form-panel {
@@ -2334,7 +2334,7 @@ button {
 }
 
 .tc-login-form-heading p {
-  color: #B9ADC8;
+  color: #756D68;
   font-size: 13px;
 }
 
@@ -2351,7 +2351,7 @@ button {
 }
 
 .tc-login-field > span {
-  color: #B9ADC8;
+  color: #756D68;
   font-size: 10px;
   letter-spacing: 0.13em;
   font-weight: 700;
@@ -2363,20 +2363,20 @@ button {
   align-items: center;
   gap: 12px;
   padding: 0 15px;
-  border: 1px solid #3D334B;
+  border: 1px solid #E7E1DB;
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.035);
   transition: border-color 0.2s, background 0.2s;
 }
 
 .tc-login-input-wrap:focus-within {
-  border-color: rgba(137, 97, 199,0.65);
-  background: rgba(137, 97, 199,0.055);
+  border-color: rgba(201, 52, 53,0.42);
+  background: rgba(201, 52, 53,0.04);
 }
 
 .tc-login-input-wrap > svg {
   flex-shrink: 0;
-  color: #B9ADC8;
+  color: #756D68;
 }
 
 .tc-login-input-wrap input {
@@ -2386,13 +2386,13 @@ button {
   outline: none;
   border: 0;
   background: transparent;
-  color: #F4EFFA;
+  color: #241F1D;
   font: inherit;
   font-size: 13px;
 }
 
 .tc-login-input-wrap input::placeholder {
-  color: #A99BB9;
+  color: #918780;
 }
 
 .tc-login-eye {
@@ -2400,7 +2400,7 @@ button {
   place-items: center;
   border: 0;
   padding: 5px;
-  color: #B9ADC8;
+  color: #756D68;
   background: transparent;
   cursor: pointer;
 }
@@ -2412,9 +2412,9 @@ button {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  border: 1px solid rgba(137, 97, 199,0.28);
+  border: 1px solid rgba(201, 52, 53,0.16);
   border-radius: 12px;
-  background: linear-gradient(110deg, #8961C7, #7650B5);
+  background: linear-gradient(110deg, #C93435, #A82024);
   color: white;
   font-size: 13px;
   font-weight: 600;
@@ -2431,14 +2431,14 @@ button {
 .tc-login-switch {
   margin-top: 27px;
   text-align: center;
-  color: #B9ADC8;
+  color: #756D68;
   font-size: 12px;
 }
 
 .tc-login-switch button {
   border: 0;
   background: transparent;
-  color: #7650B5;
+  color: #A82024;
   font: inherit;
   font-weight: 600;
   cursor: pointer;
@@ -2451,8 +2451,8 @@ button {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  border-top: 1px solid #3D334B;
-  color: #B9ADC8;
+  border-top: 1px solid #E7E1DB;
+  color: #756D68;
   font-size: 9px;
   letter-spacing: 0.1em;
 }
@@ -2466,9 +2466,9 @@ button {
 }
 
 .tc-login-alert {
-  border: 1px solid rgba(137, 97, 199,0.22);
-  background: rgba(137, 97, 199,0.08);
-  color: #7650B5;
+  border: 1px solid rgba(201, 52, 53,0.13);
+  background: rgba(201, 52, 53,0.06);
+  color: #A82024;
 }
 
 .tc-login-success {
@@ -2482,7 +2482,7 @@ button {
   display: flex;
   justify-content: space-between;
   margin-top: 25px;
-  color: #A99BB9;
+  color: #918780;
   font-size: 9px;
   letter-spacing: 0.13em;
 }
@@ -2538,8 +2538,8 @@ button {
   place-items: center;
   overflow: hidden;
   padding: 32px 20px;
-  background: #17131E;
-  color: #F4EFFA;
+  background: #F7F5F2;
+  color: #241F1D;
 }
 
 .tc-onboarding-glow {
@@ -2547,7 +2547,7 @@ button {
   width: 650px;
   height: 650px;
   border-radius: 50%;
-  background: #8961C7;
+  background: #C93435;
   opacity: 0.13;
   filter: blur(150px);
   pointer-events: none;
@@ -2558,10 +2558,10 @@ button {
   max-width: 490px;
   position: relative;
   padding: 42px;
-  border: 1px solid #3D334B;
+  border: 1px solid #E7E1DB;
   border-radius: 25px;
-  background: #211B2B;
-  box-shadow: 0 30px 80px rgba(0, 0, 0, .14);
+  background: #FFFFFF;
+  box-shadow: 0 30px 80px rgba(45, 35, 28, .08);
   backdrop-filter: blur(30px);
 }
 
@@ -2571,9 +2571,9 @@ button {
   display: grid;
   place-items: center;
   border-radius: 16px;
-  color: #7650B5;
+  color: #A82024;
   background: rgba(137, 97, 199,.13);
-  border: 1px solid rgba(137, 97, 199,.22);
+  border: 1px solid rgba(201, 52, 53,.13);
   margin-bottom: 28px;
 }
 
@@ -2581,7 +2581,7 @@ button {
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #7650B5;
+  color: #A82024;
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 2px;
@@ -2596,11 +2596,11 @@ button {
 }
 
 .tc-onboarding-card h1 span {
-  color: #7650B5;
+  color: #A82024;
 }
 
 .tc-onboarding-description {
-  color: #B9ADC8;
+  color: #756D68;
   font-size: 13px;
   line-height: 1.8;
   margin: 17px 0 30px;
@@ -2613,7 +2613,7 @@ button {
 }
 
 .tc-onboarding-form label {
-  color: #F4EFFA;
+  color: #241F1D;
   font-size: 12px;
   font-weight: 600;
   margin-top: 8px;
@@ -2624,18 +2624,18 @@ button {
   min-width: 0;
   height: 49px;
   padding: 0 14px;
-  border: 1px solid #3D334B;
+  border: 1px solid #E7E1DB;
   border-radius: 11px;
   outline: none;
-  background: rgba(255, 255, 255, .045);
-  color: #F4EFFA;
+  background: rgba(45, 35, 28, .03);
+  color: #241F1D;
   font: inherit;
   font-size: 13px;
 }
 
 .tc-onboarding-form input:focus {
-  border-color: rgba(137, 97, 199,.65);
-  box-shadow: 0 0 0 3px rgba(137, 97, 199,.09);
+  border-color: rgba(201, 52, 53,.42);
+  box-shadow: 0 0 0 3px rgba(201, 52, 53,.065);
 }
 
 .tc-onboarding-slug {
@@ -2643,14 +2643,14 @@ button {
   align-items: center;
   gap: 5px;
   padding-left: 12px;
-  border: 1px solid #3D334B;
+  border: 1px solid #E7E1DB;
   border-radius: 11px;
-  background: rgba(255, 255, 255, .045);
+  background: rgba(45, 35, 28, .03);
 }
 
 .tc-onboarding-slug span {
   flex-shrink: 0;
-  color: #B9ADC8;
+  color: #756D68;
   font-size: 11px;
 }
 
@@ -2661,7 +2661,7 @@ button {
 }
 
 .tc-onboarding-slug:focus-within {
-  border-color: rgba(137, 97, 199,.65);
+  border-color: rgba(201, 52, 53,.42);
 }
 
 .tc-onboarding-form button {
@@ -2673,8 +2673,8 @@ button {
   margin-top: 14px;
   border: 0;
   border-radius: 11px;
-  background: #8961C7;
-  color: #211B2B;
+  background: #C93435;
+  color: #FFFFFF;
   font-weight: 700;
   font-size: 13px;
   cursor: pointer;
@@ -2682,7 +2682,7 @@ button {
 }
 
 .tc-onboarding-form button:hover {
-  background: #7650B5;
+  background: #A82024;
   transform: translateY(-1px);
 }
 
@@ -2691,15 +2691,15 @@ button {
 }
 
 .tc-onboarding-error {
-  color: #7650B5;
+  color: #A82024;
   font-size: 12px;
 }
 
 .tc-onboarding-footer {
-  border-top: 1px solid #3D334B;
+  border-top: 1px solid #E7E1DB;
   margin-top: 28px;
   padding-top: 20px;
-  color: #A99BB9;
+  color: #918780;
   text-align: center;
   font-size: 9px;
   letter-spacing: 1.5px;
