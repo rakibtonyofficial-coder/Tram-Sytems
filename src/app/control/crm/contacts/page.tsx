@@ -4,7 +4,7 @@ import { contactName } from "@/types/control/crm";
 import { CrmNotReadyNotice } from "../crm-header";
 import { createContact, importContacts } from "./actions";
 import ContactsTable, { type ContactTableRow, type TagOption } from "./contacts-table";
-import type { ContactDepth, Tag } from "./types";
+import type { ContactDepth } from "./types";
 import SubmitButton from "../../ui/submit-button";
 import styles from "../../ui/ui.module.css";
 
@@ -49,37 +49,6 @@ export default async function ContactsPage({
   const tagFilter =
     params.tag && params.tag.length > 0 ? params.tag : null;
 
-  // Workspace tags (toolbar filter, bulk actions) and the company list
-  // for the add-contact form are independent — fetch them together.
-  // Missing tags table → the CRM-depth migration is not live yet;
-  // degrade to "no tags".
-  const [{ data: tagData, error: tagError }, { data: companies }] =
-    await Promise.all([
-      supabase
-        .from("tags")
-        .select("id, name, color")
-        .eq("workspace_id", context.workspace.id)
-        .order("name"),
-      supabase
-        .from("companies")
-        .select("id, name")
-        .eq("workspace_id", context.workspace.id)
-        .order("name"),
-    ]);
-  const tagsReady = !tagError;
-  const allTags = (tagData ?? []) as TagOption[];
-
-  // Resolve the tag filter to contact ids first.
-  let tagContactIds: string[] | null = null;
-  if (tagFilter && tagsReady) {
-    const { data: links } = await supabase
-      .from("contact_tags")
-      .select("contact_id")
-      .eq("workspace_id", context.workspace.id)
-      .eq("tag_id", tagFilter);
-    tagContactIds = (links ?? []).map((link) => link.contact_id as string);
-  }
-
   let query = supabase
     .from("contacts")
     .select("*, companies(name)")
@@ -100,9 +69,44 @@ export default async function ContactsPage({
 
   if (view === "active") query = query.is("archived_at", null);
   if (view === "archived") query = query.not("archived_at", "is", null);
-  if (tagContactIds !== null) query = query.in("id", tagContactIds);
 
-  let { data, error } = await query;
+  // On the common unfiltered-by-tag path, fetch contacts alongside tags
+  // and companies. A tag-specific query waits only for its tag-link lookup.
+  const [tagResult, companyResult, tagFilterResult, initialContactsResult] =
+    await Promise.all([
+      supabase
+        .from("tags")
+        .select("id, name, color")
+        .eq("workspace_id", context.workspace.id)
+        .order("name"),
+      supabase
+        .from("companies")
+        .select("id, name")
+        .eq("workspace_id", context.workspace.id)
+        .order("name"),
+      tagFilter
+        ? supabase
+            .from("contact_tags")
+            .select("contact_id")
+            .eq("workspace_id", context.workspace.id)
+            .eq("tag_id", tagFilter)
+        : Promise.resolve(null),
+      tagFilter ? Promise.resolve(null) : query,
+    ]);
+
+  const tagsReady = !tagResult.error;
+  const allTags = (tagResult.data ?? []) as TagOption[];
+  const companies = companyResult.data;
+
+  if (tagFilter && tagsReady) {
+    const tagContactIds = (tagFilterResult?.data ?? []).map(
+      (link) => link.contact_id as string,
+    );
+    query = query.in("id", tagContactIds);
+  }
+
+  const contactsResult = initialContactsResult ?? (await query);
+  let { data, error } = contactsResult;
   let depthReady = tagsReady && !error;
 
   if (error) {
@@ -134,42 +138,10 @@ export default async function ContactsPage({
 
   const contacts = (data ?? []) as ContactRow[];
 
-  // Tags for the listed contacts, loaded in batch.
-  const tagsByContact = new Map<string, Tag[]>();
-  if (tagsReady && contacts.length > 0) {
-    const { data: links } = await supabase
-      .from("contact_tags")
-      .select("contact_id, tag_id")
-      .eq("workspace_id", context.workspace.id)
-      .in(
-        "contact_id",
-        contacts.map((contact) => contact.id)
-      );
-
-    const tagById = new Map<string, Tag>();
-    if (links && links.length > 0) {
-      const tagIds = [...new Set(links.map((link) => link.tag_id as string))];
-      const { data: tagRows } = await supabase
-        .from("tags")
-        .select("*")
-        .eq("workspace_id", context.workspace.id)
-        .in("id", tagIds);
-      for (const tag of (tagRows ?? []) as Tag[]) {
-        tagById.set(tag.id, tag);
-      }
-      for (const link of links) {
-        const tag = tagById.get(link.tag_id as string);
-        if (!tag) continue;
-        const list = tagsByContact.get(link.contact_id as string) ?? [];
-        list.push(tag);
-        tagsByContact.set(link.contact_id as string, list);
-      }
-    }
-  }
-
-  // Owner names for the quick-view drawer (profiles lookup, same
-  // pattern as the Leads page). Defensive: a failed lookup just leaves
-  // the drawer showing "Team member".
+  // Reuse the tag records already loaded for the filter menu. Fetch
+  // contact-tag links and owner profiles together; there is no need for
+  // a second tags-table round trip.
+  const tagsByContact = new Map<string, TagOption[]>();
   const ownerIds = Array.from(
     new Set(
       contacts
@@ -177,21 +149,40 @@ export default async function ContactsPage({
         .filter((id): id is string => Boolean(id)),
     ),
   );
+
+  const [contactTagResult, ownerResult] = await Promise.all([
+    tagsReady && contacts.length > 0
+      ? supabase
+          .from("contact_tags")
+          .select("contact_id, tag_id")
+          .eq("workspace_id", context.workspace.id)
+          .in("contact_id", contacts.map((contact) => contact.id))
+      : Promise.resolve({ data: [] as { contact_id: string; tag_id: string }[] }),
+    ownerIds.length > 0
+      ? supabase
+          .from("profiles")
+          .select("id, full_name")
+          .in("id", ownerIds)
+      : Promise.resolve({ data: [] as { id: string; full_name: string | null }[] }),
+  ]);
+
+  const tagById = new Map(allTags.map((tag) => [tag.id, tag]));
+  for (const link of contactTagResult.data ?? []) {
+    const tag = tagById.get(link.tag_id);
+    if (!tag) continue;
+    const list = tagsByContact.get(link.contact_id) ?? [];
+    list.push(tag);
+    tagsByContact.set(link.contact_id, list);
+  }
+
+  // Defensive: a failed profile lookup leaves the drawer showing
+  // "Team member" rather than blocking the contacts page.
   const ownerNames = new Map<string, string>();
-  if (ownerIds.length > 0) {
-    const { data: profileRows } = await supabase
-      .from("profiles")
-      .select("id, full_name")
-      .in("id", ownerIds);
-    for (const profile of (profileRows ?? []) as {
-      id: string;
-      full_name: string | null;
-    }[]) {
-      ownerNames.set(
-        profile.id,
-        profile.full_name?.trim() || "Team member",
-      );
-    }
+  for (const profile of ownerResult.data ?? []) {
+    ownerNames.set(
+      profile.id,
+      profile.full_name?.trim() || "Team member",
+    );
   }
 
   const leadCount = contacts.filter((c) => c.lifecycle_stage === "lead").length;
