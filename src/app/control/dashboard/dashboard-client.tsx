@@ -180,7 +180,7 @@ const navigation: NavEntry[] = [
       { name: "Departments", href: "/control/team/departments" },
     ],
   },
-  { name: "Client Portal", icon: Globe, soon: true },
+  { name: "Client Portal", icon: Globe, href: "/control/portal" },
   { name: "Integrations", icon: Blocks, soon: true },
   { name: "Settings", icon: Settings2, href: "/control/settings" },
 ];

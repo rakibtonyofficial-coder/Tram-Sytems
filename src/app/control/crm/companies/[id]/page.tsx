@@ -1,10 +1,17 @@
 import Link from "next/link";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { getWorkspaceContext } from "@/lib/control/workspace";
 import { computeInvoiceTotals, formatMoney } from "@/lib/control/invoicing";
 import { createClient } from "@/lib/supabase/server";
 import { contactName, type Company, type Contact, type Deal } from "@/types/control/crm";
+import type { PortalAccess } from "@/types/control/portal";
+import {
+  PORTAL_ADMIN_ERRORS,
+  PORTAL_ADMIN_MESSAGES,
+} from "../../../portal/access-bits";
 import { updateCompany } from "../actions";
+import CompanyPortalPanel from "./portal-panel";
 import {
   COMPANY_SIZES,
   COMPANY_STATUSES,
@@ -112,10 +119,13 @@ function formatDealMoney(amount: number, currency: string): string {
 
 export default async function CompanyProfilePage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ error?: string; portal?: string }>;
 }) {
   const { id } = await params;
+  const { error: portalError, portal: portalMessage } = await searchParams;
   const context = await getWorkspaceContext();
   const supabase = await createClient();
 
@@ -155,6 +165,24 @@ export default async function CompanyProfilePage({
   const contacts = (contactsData ?? []) as Contact[];
   const deals = (dealsData ?? []) as Deal[];
   const projects = (projectsData ?? []) as CompanyProject[];
+
+  // ---- Client Portal access --------------------------------------------
+  // Rows for this company. If the portal migration has not been
+  // run yet the query errors — the panel then explains instead
+  // of breaking the profile page.
+  const { data: portalAccessData, error: portalAccessError } = await supabase
+    .from("client_portal_access")
+    .select("*")
+    .eq("company_id", id)
+    .eq("workspace_id", context.workspace.id)
+    .order("created_at", { ascending: false });
+  const portalAccessRows = (portalAccessData ?? []) as PortalAccess[];
+  const portalInstalled = !portalAccessError;
+
+  const headerStore = await headers();
+  const portalOrigin = `${headerStore.get("x-forwarded-proto") ?? "https"}://${
+    headerStore.get("host") ?? "localhost:3000"
+  }`;
 
   // ---- Revenue overview -------------------------------------------------
   // Won / open pipeline come straight from this company's deals.
@@ -279,6 +307,16 @@ export default async function CompanyProfilePage({
 
   return (
     <main className={styles.page}>
+      {portalError && (
+        <div className={styles.error} style={{ marginBottom: 16 }}>
+          {PORTAL_ADMIN_ERRORS[portalError] ?? "Something went wrong."}
+        </div>
+      )}
+      {portalMessage && PORTAL_ADMIN_MESSAGES[portalMessage] && (
+        <div className={styles.notice} style={{ marginBottom: 16 }}>
+          {PORTAL_ADMIN_MESSAGES[portalMessage]}
+        </div>
+      )}
       <div className={styles.header}>
         <div>
           <p className={styles.kicker}>Brand You Brain / CRM / Company</p>
@@ -562,6 +600,16 @@ export default async function CompanyProfilePage({
           ))
         )}
       </section>
+
+      <CompanyPortalPanel
+        companyId={company.id}
+        companyName={company.name}
+        contacts={contacts}
+        rows={portalAccessRows}
+        origin={portalOrigin}
+        installed={portalInstalled}
+        canManage={["owner", "admin", "manager"].includes(context.role)}
+      />
     </main>
   );
 }
