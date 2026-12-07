@@ -1078,7 +1078,7 @@ export default function ControlDashboard({
                 YOUR BUSINESS AT A GLANCE
               </div>
               <h1>{(() => { const h = new Date().getHours(); return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening"; })()}<span>,</span> <em>{userName.split(/\s+/)[0]}.</em></h1>
-              <p>Here's what's happening across your workspace today.</p>
+              <p>Here’s what’s happening across your workspace today.</p>
             </div>
 
             <div className="tc-welcome-actions">
@@ -1175,7 +1175,7 @@ export default function ControlDashboard({
                 <div>
                   <span className="tc-card-kicker">LIVE UPDATES</span>
                   <h2>Recent activity</h2>
-                  <p>What's happening in your workspace.</p>
+                  <p>What’s happening in your workspace.</p>
                 </div>
                 <button className="tc-more-button" aria-label="More activity options">
                   <MoreHorizontal size={20} />
@@ -1235,7 +1235,7 @@ export default function ControlDashboard({
                 <div>
                   <span className="tc-card-kicker">DELIVERY</span>
                   <h2>Active projects</h2>
-                  <p>Keep track of what's being built.</p>
+                  <p>Keep track of what’s being built.</p>
                 </div>
                 <button className="tc-text-button">View all <ArrowUpRight size={14} /></button>
               </div>
@@ -1298,7 +1298,7 @@ export default function ControlDashboard({
               <div className="tc-section-heading">
                 <div>
                   <span className="tc-card-kicker">YOUR PRIORITIES</span>
-                  <h2>Today's focus</h2>
+                  <h2>Today’s focus</h2>
                 </div>
                 <CircleDot size={19} className="tc-focus-icon" />
               </div>
