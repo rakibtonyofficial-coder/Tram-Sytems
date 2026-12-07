@@ -39,6 +39,8 @@ import {
 } from "./task-detail-sections";
 import { makeTempId } from "./task-list";
 import styles from "./task-list.module.css";
+import TaskCustomFields from "./task-custom-fields";
+import TaskDescriptionEditor from "./task-description-editor";
 
 export type TaskModalProps = {
   task: TaskViewTask;
@@ -485,13 +487,20 @@ export default function TaskModal({
               Description
               {descSaved && <span className={styles.saveHint}>Saved ✓</span>}
             </p>
-            <textarea
-              className={styles.descArea}
+            <TaskDescriptionEditor
+              key={task.id}
               value={descDraft}
-              placeholder="Add a description — what needs doing, links, acceptance criteria…"
-              onChange={(event) => setDescDraft(event.target.value)}
+              onChange={setDescDraft}
               onBlur={() => void commitDescription()}
+              onCommit={(value) => void applyPatch(task.id, { description: value.trim() ? value : null })}
             />
+
+          <TaskCustomFields
+            taskId={task.id}
+            taskTypeId={task.taskTypeId}
+            values={task.customFieldValues}
+            applyPatch={applyPatch}
+          />
 
             <p className={styles.modalSectionLabel}>
               Subtasks
@@ -582,7 +591,7 @@ export default function TaskModal({
 
           <aside className={styles.modalRail}>
             <div>
-              <p className={styles.railLabel}>Assignee</p>
+                <p className={styles.railLabel}>People</p>
               <span className={styles.menuWrap}>
                 <button
                   type="button"

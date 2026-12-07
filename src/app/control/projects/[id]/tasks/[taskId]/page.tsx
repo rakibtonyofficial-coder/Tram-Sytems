@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   assembleTaskViewTasks,
@@ -96,36 +95,6 @@ export default async function TaskDetailPage({
 
   return (
     <div className={styles.page}>
-      <header className={styles.header}>
-        <div>
-          <p className={styles.kicker}>Brand You Brain / Delivery / Task</p>
-          <p className={styles.subtitle} style={{ marginTop: 6 }}>
-            in{" "}
-            <Link
-              href={`/control/projects/${project.id}`}
-              style={{ color: "var(--tc-text)", fontWeight: 600 }}
-            >
-              {project.name}
-            </Link>{" "}
-            · every field edits in place
-          </p>
-        </div>
-        <div className={styles.headerActions}>
-          <Link
-            href={`/control/projects/${project.id}`}
-            className={`${styles.btnGhost} ${styles.btnSmall}`}
-          >
-            ← Back to project
-          </Link>
-          <Link
-            href="/control/tasks"
-            className={`${styles.btnGhost} ${styles.btnSmall}`}
-          >
-            My Work
-          </Link>
-        </div>
-      </header>
-
       <TaskDetailClient
         initialTask={task}
         members={membersResult.members}

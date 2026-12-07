@@ -1,7 +1,6 @@
 "use client";
 
 import { useRef, useState, type DragEvent } from "react";
-import { useRouter } from "next/navigation";
 import {
   priorityMeta,
   type TaskViewMember,
@@ -46,7 +45,6 @@ export default function CalendarClient({
   cells: CalendarCell[];
   weekdays: string[];
 }) {
-  const router = useRouter();
   const state = useTaskState(initialTasks);
   const { tasks } = state;
   const [modalTaskId, setModalTaskId] = useState<string | null>(null);
@@ -102,8 +100,7 @@ export default function CalendarClient({
   function handleChipClick(taskId: string) {
     if (dragInProgress.current) return;
     setPopoverDate(null);
-    const task = tasks.find((item) => item.id === taskId);
-    if (task) router.push(`/control/projects/${task.projectId}/tasks/${task.id}`);
+    setModalTaskId(taskId);
   }
 
   // Quick-create: quickAddTaskInline has no due-date parameter, so
@@ -118,6 +115,8 @@ export default function CalendarClient({
       id: tempId,
       projectId,
       projectName: project?.name ?? null,
+      taskTypeId: null,
+      customFieldValues: {},
       title,
       description: null,
       status: "todo",
@@ -164,7 +163,6 @@ export default function CalendarClient({
         key={task.id}
         className={`${styles.chip} ${task.status === "done" ? styles.chipDone : ""} ${overdue ? styles.chipOverdue : ""}`}
         draggable
-        onMouseEnter={() => router.prefetch(`/control/projects/${task.projectId}/tasks/${task.id}`)}
         onDragStart={(event) => handleDragStart(event, task.id)}
         onDragEnd={handleDragEnd}
         onClick={(event) => {

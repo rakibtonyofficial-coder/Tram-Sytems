@@ -1,0 +1,97 @@
+.detailFrame {
+  max-width: 1440px;
+  margin: 0 auto;
+  background: #fff;
+  border: 1px solid #e8e9ed;
+  border-radius: 18px;
+  color: #1d2027;
+  box-shadow: 0 14px 45px rgba(27, 35, 52, .055);
+  overflow: hidden;
+}
+
+.contextBar {
+  min-height: 56px;
+  padding: 0 26px;
+  border-bottom: 1px solid #eceef1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  background: rgba(255,255,255,.94);
+}
+
+.breadcrumbs, .contextActions { display: flex; align-items: center; gap: 9px; color: #8a8f9b; font-size: 12px; }
+.crumbProject { color: #424754; font-weight: 650; text-decoration: none; }
+.crumbProject:hover, .backLink:hover { color: #b42318; }
+.taskCode { margin-left: 3px; padding: 4px 7px; border-radius: 6px; color: #818693; background: #f4f5f7; font-size: 10px; font-weight: 700; letter-spacing: .06em; }
+.savedState { display: inline-flex; align-items: center; gap: 5px; color: #718072; font-size: 11px; }
+.savedState svg, .inlineSaved svg { color: #198754; }
+.backLink { padding: 7px 11px; border: 1px solid #e6e8ec; border-radius: 8px; color: #5a606d; font-size: 12px; text-decoration: none; transition: .15s ease; }
+
+.detailGrid { grid-template-columns: minmax(0,1fr) 300px; align-items: start; min-height: 720px; overflow: visible; }
+.detailMain { padding: 34px clamp(22px, 5vw, 76px) 64px; max-width: 980px; width: 100%; justify-self: center; min-height: unset; overflow: visible; }
+.taskEyebrow { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.eyebrowDivider { height: 18px; border-left: 1px solid #e4e6ea; }
+.eyebrowHint { color: #969ba5; font-size: 12px; }
+.detailTitle { display: block; min-height: 56px; margin: 0 0 27px -10px; padding: 5px 10px; color: #20232b; font-size: clamp(27px, 3.2vw, 37px); font-weight: 730; line-height: 1.2; letter-spacing: -.045em; }
+
+.descriptionCard { border: 1px solid #e9eaee; border-radius: 14px; padding: 19px 20px 12px; background: #fff; box-shadow: 0 3px 10px rgba(20,26,38,.025); }
+.sectionHeading { display: flex; align-items: center; gap: 11px; margin-bottom: 15px; min-width: 0; }
+.sectionIcon { width: 30px; height: 30px; display: grid; place-items: center; flex: none; border-radius: 9px; color: #a92b24; background: #fff0ef; }
+.sectionHeading h2 { margin: 0; color: #292d36; font-size: 13px; font-weight: 680; letter-spacing: -.01em; }
+.sectionHeading p { margin: 3px 0 0; color: #9297a2; font-size: 11px; }
+.inlineSaved { display: inline-flex; gap: 4px; align-items: center; margin-left: auto; color: #738075; font-size: 11px; }
+.formatBar { display: flex; align-items: center; gap: 3px; min-height: 38px; padding: 3px 0 7px; border-top: 1px solid #f0f1f3; border-bottom: 1px solid #f0f1f3; }
+.formatBar button { height: 29px; min-width: 30px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 0 7px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: #69707c; cursor: pointer; font: inherit; font-size: 10px; }
+.formatBar button:hover, .formatBar .formatActive { background: #fff1f0; border-color: #f3ceca; color: #a62b23; }
+.formatBar i { width: 1px; height: 18px; margin: 0 5px; background: #e7e9ed; }
+.formatSpacer { flex: 1; }
+.formatBar .formatModeButton { padding: 0 10px; border-color: #e8e9ed; white-space: nowrap; }
+.driveLinkForm { display: flex; gap: 8px; padding: 10px 0 2px; }
+.driveLinkForm input { flex: 1; min-width: 0; height: 36px; padding: 0 10px; border: 1px solid #e1e4e9; border-radius: 8px; font: inherit; font-size: 12px; outline: none; }
+.driveLinkForm input:focus { border-color: #dc7770; box-shadow: 0 0 0 3px rgba(180,35,24,.08); }
+.driveLinkForm button { border: 0; border-radius: 8px; padding: 0 12px; background: #b42318; color: #fff; font: inherit; font-size: 11px; font-weight: 650; cursor: pointer; }
+.driveLinkForm button:disabled { opacity: .45; cursor: default; }
+.richDescription { display: block; min-height: 148px; margin-top: 7px; padding: 13px 3px; border: 0; border-radius: 0; background: #fff; color: #464b56; font-size: 13px; line-height: 1.75; resize: vertical; }
+.richDescription:focus { border: 0; box-shadow: none; }
+.richDescription::placeholder { color: #a8acb5; }
+.editorFoot { display: flex; justify-content: space-between; gap: 10px; border-top: 1px solid #f0f1f3; padding-top: 9px; color: #a1a5ad; font-size: 10px; }
+
+.contentSection { margin-top: 35px; padding: 0 2px; }
+.progressCount { margin-left: auto; color: #858b96; font-size: 11px; }
+.progressTrack { height: 4px; margin: 0 0 11px 41px; border-radius: 9px; background: #eff0f2; overflow: hidden; }
+
+.detailSidebar { position: sticky; top: 16px; align-self: start; max-height: calc(100vh - 140px); overflow-y: auto; border-left: 1px solid #eceef1; padding: 22px 20px; gap: 0; background: #fbfbfc; }
+.sidebarTitle { margin: 2px 0 18px; color: #424752; font-size: 12px; font-weight: 700; }
+.detailSidebar > div:not(.sidebarTitle) { padding: 13px 0 12px; border-bottom: 1px solid #eceef1; }
+.detailSidebar .railLabel { display: flex; align-items: center; gap: 7px; margin-bottom: 8px; color: #969ba5; letter-spacing: .09em; }
+.detailSidebar .railLabel svg { color: #a3a7b0; }
+.detailSidebar .railBtn { min-height: 34px; width: 100%; margin-left: -5px; padding: 5px; border: 1px solid transparent; border-radius: 8px; color: #363b45; font-size: 12px; text-align: left; }
+.detailSidebar .railBtn:hover { border-color: #e7e8ec; background: #fff; }
+.detailSidebar .modalLink { display: inline-flex; margin: 5px 0 0 2px; border: 0; background: transparent; padding: 3px 0; color: #9a514c; font-size: 11px; }
+.detailSidebar > div:last-child { margin-top: auto; border-bottom: 0; }
+
+@media (max-width: 900px) {
+  .detailGrid { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+  .detailMain { max-width: none; padding: 28px clamp(18px, 5vw, 40px) 36px; }
+  .detailSidebar { position: static; max-height: none; overflow: visible; border-left: 0; border-top: 1px solid #eceef1; padding: 18px clamp(18px, 5vw, 40px); display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 22px; }
+  .sidebarTitle { grid-column: 1 / -1; }
+  .detailSidebar > div:last-child { grid-column: 1 / -1; }
+}
+
+@media (max-width: 560px) {
+  .detailFrame { border-radius: 13px; }
+  .contextBar { min-height: 52px; padding: 0 13px; }
+  .breadcrumbs { gap: 5px; font-size: 11px; }
+  .contextActions { gap: 5px; }
+  .savedState { display: none; }
+  .backLink { padding: 6px 8px; font-size: 11px; }
+  .detailMain { padding: 22px 14px 30px; }
+  .detailTitle { font-size: 27px; margin-bottom: 20px; }
+  .descriptionCard { padding: 14px 13px 11px; }
+  .formatBar { overflow-x: auto; }
+  .formatBar button { flex: none; }
+  .editorFoot { flex-direction: column; gap: 3px; }
+  .detailSidebar { grid-template-columns: minmax(0,1fr); padding: 15px 14px; }
+  .sidebarTitle { grid-column: auto; }
+}

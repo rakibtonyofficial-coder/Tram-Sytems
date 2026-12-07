@@ -17,6 +17,9 @@ import type {
   TaskDetailEntry,
   TaskPatch,
   TaskStatusValue,
+  TaskCustomFieldValues,
+  TaskCustomFieldDefinition,
+  TaskTypeOption,
   TaskViewSubtask,
   TaskViewTask,
 } from "@/types/control/task-view";
@@ -53,6 +56,49 @@ export type InlineResult = { ok: true } | { ok: false; error: string };
 
 const SAVE_ERROR = "Could not save. Your change was undone.";
 
+export async function getTaskFieldConfigInline(): Promise<{
+  ok: boolean;
+  taskTypes: TaskTypeOption[];
+  customFields: TaskCustomFieldDefinition[];
+}> {
+  const context = await getWorkspaceContext();
+  const supabase = await createClient();
+  const workspaceId = context.workspace.id;
+  const [{ data: typeRows, error: typeError }, { data: fieldRows, error: fieldError }] =
+    await Promise.all([
+      supabase
+        .from("task_types")
+        .select("id, name, color")
+        .eq("workspace_id", workspaceId)
+        .order("position", { ascending: true })
+        .order("name", { ascending: true }),
+      supabase
+        .from("task_custom_field_definitions")
+        .select("id, name, field_type, task_type_id, options, position")
+        .eq("workspace_id", workspaceId)
+        .order("position", { ascending: true })
+        .order("name", { ascending: true }),
+    ]);
+  return {
+    ok: !typeError && !fieldError,
+    taskTypes: (typeRows ?? []).map((row) => ({
+      id: row.id as string,
+      name: row.name as string,
+      color: row.color as string,
+    })),
+    customFields: (fieldRows ?? []).map((row) => ({
+      id: row.id as string,
+      name: row.name as string,
+      fieldType: row.field_type as TaskCustomFieldDefinition["fieldType"],
+      taskTypeId: row.task_type_id as string | null,
+      options: Array.isArray(row.options)
+        ? row.options.filter((option): option is string => typeof option === "string")
+        : [],
+      position: row.position as number,
+    })),
+  };
+}
+
 function isDateOrNull(value: string | null | undefined): boolean {
   return (
     value === null ||
@@ -67,6 +113,8 @@ type TaskGuardRow = {
   status: string;
   assigned_to: string | null;
   parent_id: string | null;
+  task_type_id: string | null;
+  custom_field_values: TaskCustomFieldValues | null;
 };
 
 async function loadTaskInWorkspace(
@@ -76,7 +124,7 @@ async function loadTaskInWorkspace(
 ): Promise<TaskGuardRow | null> {
   const { data } = await supabase
     .from("tasks")
-    .select("id, project_id, status, assigned_to, parent_id")
+    .select("id, project_id, status, assigned_to, parent_id, task_type_id, custom_field_values")
     .eq("id", taskId)
     .eq("workspace_id", workspaceId)
     .maybeSingle();
@@ -141,6 +189,69 @@ export async function updateTaskInline(
       return { ok: false, error: "That estimate looks invalid." };
     }
     update.estimate_minutes = estimate;
+  }
+  if (patch.task_type_id !== undefined) {
+    const typeId = patch.task_type_id;
+    if (typeId !== null) {
+      const { data: taskType, error: typeError } = await supabase
+        .from("task_types")
+        .select("id")
+        .eq("id", typeId)
+        .eq("workspace_id", workspaceId)
+        .maybeSingle();
+      if (typeError || !taskType) {
+        return { ok: false, error: "That task type is not available." };
+      }
+    }
+    update.task_type_id = typeId;
+  }
+  if (patch.custom_field_values !== undefined) {
+    const values = patch.custom_field_values as TaskCustomFieldValues;
+    if (!values || typeof values !== "object" || Array.isArray(values)) {
+      return { ok: false, error: "Custom field values are invalid." };
+    }
+    const { data: definitions, error: definitionsError } = await supabase
+      .from("task_custom_field_definitions")
+      .select("id, task_type_id, field_type, options")
+      .eq("workspace_id", workspaceId);
+    if (definitionsError) {
+      return { ok: false, error: "Could not load the workspace task fields." };
+    }
+    const definitionsById = new Map(
+      (definitions ?? []).map((definition) => [definition.id as string, definition])
+    );
+    const cleanValues: TaskCustomFieldValues = {};
+    for (const [fieldId, value] of Object.entries(values)) {
+      const definition = definitionsById.get(fieldId);
+      if (!definition || value === null) continue;
+      const targetTypeId = update.task_type_id !== undefined
+        ? (update.task_type_id as string | null)
+        : existing.task_type_id;
+      if (definition.task_type_id && definition.task_type_id !== targetTypeId) {
+        if (existing.custom_field_values?.[fieldId] === value) {
+          cleanValues[fieldId] = value;
+          continue;
+        }
+        return { ok: false, error: "That field is only available for a different task type." };
+      }
+      const fieldType = definition.field_type as string;
+      const options = Array.isArray(definition.options)
+        ? (definition.options as unknown[]).filter(
+            (option): option is string => typeof option === "string"
+          )
+        : [];
+      const valid =
+        (fieldType === "text" && typeof value === "string" && value.length <= 3000) ||
+        (fieldType === "number" && typeof value === "number" && Number.isFinite(value)) ||
+        (fieldType === "date" && typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)) ||
+        (fieldType === "checkbox" && typeof value === "boolean") ||
+        (fieldType === "dropdown" && typeof value === "string" && options.includes(value));
+      if (!valid) {
+        return { ok: false, error: "One of the custom field values is invalid." };
+      }
+      cleanValues[fieldId] = value;
+    }
+    update.custom_field_values = cleanValues;
   }
   if (Object.keys(update).length === 0) return { ok: true };
 
@@ -676,6 +787,8 @@ export async function duplicateTaskInline(
     due_date: row.due_date,
     estimate_minutes: row.estimate_minutes,
     position: row.position,
+    task_type_id: row.task_type_id ?? null,
+    custom_field_values: row.custom_field_values ?? {},
   });
 
   const { data: copyData, error } = await supabase

@@ -1,6 +1,7 @@
 "use client";
 
 import { statusMeta } from "@/types/control/task-view";
+import Link from "next/link";
 import detail from "./detail.module.css";
 import styles from "../../ui/ui.module.css";
 
@@ -39,25 +40,24 @@ function TaskRefRow({
   taskRef,
   danger,
   onOpen,
+  projectId,
 }: {
   taskRef: OverviewTaskRef;
   danger?: boolean;
-  onOpen: (taskId: string) => void;
+  onOpen?: (taskId: string) => void;
+  projectId: string;
 }) {
+  const content = <><span className={detail.widgetRowTitle}>{taskRef.title}</span><span className={detail.widgetRowMeta} style={danger ? { color: "#B42318" } : undefined}>{taskRef.dueDate}{taskRef.assigneeName ? ` · ${taskRef.assigneeName}` : ""}</span></>;
+  if (!onOpen) {
+    return <Link href={`/control/projects/${projectId}/tasks/${taskRef.id}`} className={detail.widgetRow}>{content}</Link>;
+  }
   return (
     <button
       type="button"
       className={detail.widgetRow}
       onClick={() => onOpen(taskRef.id)}
     >
-      <span className={detail.widgetRowTitle}>{taskRef.title}</span>
-      <span
-        className={detail.widgetRowMeta}
-        style={danger ? { color: "#B42318" } : undefined}
-      >
-        {taskRef.dueDate}
-        {taskRef.assigneeName ? ` · ${taskRef.assigneeName}` : ""}
-      </span>
+      {content}
     </button>
   );
 }
@@ -71,9 +71,11 @@ function TaskRefRow({
 export default function OverviewWidgets({
   data,
   onOpenTask,
+  projectId,
 }: {
   data: OverviewWidgetsData;
-  onOpenTask: (taskId: string) => void;
+  onOpenTask?: (taskId: string) => void;
+  projectId: string;
 }) {
   const maxCount = Math.max(1, ...data.statusBreakdown.map((row) => row.count));
 
@@ -121,6 +123,7 @@ export default function OverviewWidgets({
                 taskRef={taskRef}
                 danger
                 onOpen={onOpenTask}
+                projectId={projectId}
               />
             ))}
             {data.overdueCount > data.overdue.length && (
@@ -139,7 +142,7 @@ export default function OverviewWidgets({
         ) : (
           <div>
             {data.upcoming.map((taskRef) => (
-              <TaskRefRow key={taskRef.id} taskRef={taskRef} onOpen={onOpenTask} />
+              <TaskRefRow key={taskRef.id} taskRef={taskRef} onOpen={onOpenTask} projectId={projectId} />
             ))}
           </div>
         )}
@@ -199,13 +202,7 @@ export default function OverviewWidgets({
                   {item.taskId && (
                     <>
                       {" · "}
-                      <button
-                        type="button"
-                        className={detail.widgetLink}
-                        onClick={() => onOpenTask(item.taskId as string)}
-                      >
-                        open task
-                      </button>
+                      {onOpenTask ? <button type="button" className={detail.widgetLink} onClick={() => onOpenTask(item.taskId as string)}>open task</button> : <Link className={detail.widgetLink} href={`/control/projects/${projectId}/tasks/${item.taskId}`}>open task</Link>}
                     </>
                   )}
                 </span>

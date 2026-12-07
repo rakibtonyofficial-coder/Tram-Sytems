@@ -20,6 +20,31 @@ export type TaskViewMember = {
   name: string;
 };
 
+export type TaskCustomFieldType =
+  | "text"
+  | "number"
+  | "date"
+  | "checkbox"
+  | "dropdown";
+
+export type TaskCustomFieldValue = string | number | boolean | null;
+export type TaskCustomFieldValues = Record<string, TaskCustomFieldValue>;
+
+export type TaskTypeOption = {
+  id: string;
+  name: string;
+  color: string;
+};
+
+export type TaskCustomFieldDefinition = {
+  id: string;
+  name: string;
+  fieldType: TaskCustomFieldType;
+  taskTypeId: string | null;
+  options: string[];
+  position: number;
+};
+
 export type TaskViewSubtask = {
   id: string;
   parentId: string;
@@ -42,6 +67,8 @@ export type TaskViewTask = {
   id: string;
   projectId: string;
   projectName: string | null;
+  taskTypeId: string | null;
+  customFieldValues: TaskCustomFieldValues;
   title: string;
   description: string | null;
   status: TaskStatusValue;
@@ -122,6 +149,8 @@ export type TaskPatch = {
   due_date?: string | null;
   start_date?: string | null;
   estimate_minutes?: number | null;
+  task_type_id?: string | null;
+  custom_field_values?: TaskCustomFieldValues;
 };
 
 export const TASK_STATUS_META: {

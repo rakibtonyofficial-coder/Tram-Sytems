@@ -1,17 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   useCallback,
   useEffect,
   useRef,
   useState,
+  type CSSProperties,
 } from "react";
 import { formatMinutes } from "@/lib/control/people";
 import {
   addSubtaskInline,
   deleteTaskInline,
+  getTaskFieldConfigInline,
   quickAddTaskInline,
   updateTaskInline,
 } from "../tasks/inline-actions";
@@ -22,6 +23,7 @@ import {
   type TaskViewMember,
   type TaskViewSubtask,
   type TaskViewTask,
+  type TaskCustomFieldDefinition,
 } from "@/types/control/task-view";
 import {
   AssigneePickerMenu,
@@ -73,6 +75,10 @@ function mergeTaskPatch(task: TaskViewTask, patch: TaskPatch): TaskViewTask {
   if (patch.start_date !== undefined) next.startDate = patch.start_date;
   if (patch.estimate_minutes !== undefined) {
     next.estimateMinutes = patch.estimate_minutes;
+  }
+  if (patch.task_type_id !== undefined) next.taskTypeId = patch.task_type_id;
+  if (patch.custom_field_values !== undefined) {
+    next.customFieldValues = patch.custom_field_values;
   }
   return next;
 }
@@ -395,6 +401,8 @@ function TaskRow({
   selected,
   selectionActive,
   onToggleSelect,
+  customFields,
+  gridStyle,
 }: {
   task: TaskViewTask;
   members: TaskViewMember[];
@@ -406,6 +414,8 @@ function TaskRow({
   selected: boolean;
   selectionActive: boolean;
   onToggleSelect: () => void;
+  customFields: TaskCustomFieldDefinition[];
+  gridStyle: CSSProperties;
 }) {
   const [menu, setMenu] = useState<CellMenu>(null);
   const today = todayStr();
@@ -424,7 +434,7 @@ function TaskRow({
   }
 
   return (
-    <div className={`${styles.row} ${done ? styles.rowDone : ""} ${showProject ? styles.withProject : ""} ${selected ? styles.rowSelected : ""} ${selectionActive ? styles.selectionActive : ""}`}>
+    <div style={gridStyle} className={`${styles.row} ${done ? styles.rowDone : ""} ${showProject ? styles.withProject : ""} ${selected ? styles.rowSelected : ""} ${selectionActive ? styles.selectionActive : ""}`}>
       <span className={styles.checkCell}>
         <input
           type="checkbox"
@@ -472,14 +482,14 @@ function TaskRow({
       </span>
 
       <div className={styles.titleCell}>
-        <Link
+        <button
+          type="button"
           className={styles.titleText}
-          href={`/control/projects/${task.projectId}/tasks/${task.id}`}
+          onClick={onOpen}
           title={`Open ${task.title}`}
-          prefetch
         >
           {task.title}
-        </Link>
+        </button>
         <BlockedBadge count={task.openBlockerCount} />
       </div>
 
@@ -634,6 +644,10 @@ function TaskRow({
         </Menu>
       </span>
 
+      {customFields.map((field) => (
+        <CustomFieldCell key={field.id} field={field} task={task} applyPatch={applyPatch} />
+      ))}
+
       <button
         type="button"
         className={styles.openBtn}
@@ -647,6 +661,22 @@ function TaskRow({
   );
 }
 
+function CustomFieldCell({ field, task, applyPatch }: {
+  field: TaskCustomFieldDefinition;
+  task: TaskViewTask;
+  applyPatch: (taskId: string, patch: TaskPatch) => Promise<boolean>;
+}) {
+  const value = task.customFieldValues[field.id] ?? null;
+  const [draft, setDraft] = useState(value == null ? "" : String(value));
+  useEffect(() => setDraft(value == null ? "" : String(value)), [value]);
+  const save = (next: string | number | boolean | null) => {
+    void applyPatch(task.id, { custom_field_values: { ...task.customFieldValues, [field.id]: next } });
+  };
+  if (field.fieldType === "checkbox") return <span className={styles.customFieldCell}><input aria-label={field.name} type="checkbox" checked={value === true} onChange={(event) => save(event.target.checked)} /></span>;
+  if (field.fieldType === "dropdown") return <span className={styles.customFieldCell}><select aria-label={field.name} value={typeof value === "string" ? value : ""} onChange={(event) => save(event.target.value || null)}><option value="">—</option>{field.options.map((option) => <option key={option} value={option}>{option}</option>)}</select></span>;
+  return <span className={styles.customFieldCell}><input aria-label={field.name} type={field.fieldType === "number" ? "number" : field.fieldType === "date" ? "date" : "text"} value={draft} placeholder="—" onChange={(event) => setDraft(event.target.value)} onBlur={() => save(draft === "" ? null : field.fieldType === "number" ? Number(draft) : draft)} onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} /></span>;
+}
+
 /**
  * Expanded subtask rows get the same inline treatment as parent
  * rows: click-to-edit title, status pill menu, priority flag menu,
@@ -658,11 +688,15 @@ function SubtaskRow({
   members,
   showProject,
   applyPatch,
+  gridStyle,
+  customColumnCount,
 }: {
   subtask: TaskViewSubtask;
   members: TaskViewMember[];
   showProject: boolean;
   applyPatch: (taskId: string, patch: TaskPatch) => Promise<boolean>;
+  gridStyle: CSSProperties;
+  customColumnCount: number;
 }) {
   const [menu, setMenu] = useState<CellMenu>(null);
   const [editingTitle, setEditingTitle] = useState(false);
@@ -684,6 +718,7 @@ function SubtaskRow({
 
   return (
     <div
+      style={gridStyle}
       className={`${styles.row} ${styles.subRow} ${done ? styles.rowDone : ""} ${showProject ? styles.withProject : ""}`}
     >
       <span className={styles.checkCell}>
@@ -849,6 +884,7 @@ function SubtaskRow({
           />
         </Menu>
       </span>
+      {Array.from({ length: customColumnCount }, (_, index) => <span key={index} />)}
       <span />
     </div>
   );
@@ -870,6 +906,7 @@ function QuickAddRow({
   subtaskOf?: string;
 }) {
   const [title, setTitle] = useState("");
+  const titleInputRef = useRef<HTMLInputElement>(null);
   const [projectId, setProjectId] = useState(
     fixedProjectId ?? projects?.[0]?.id ?? ""
   );
@@ -931,6 +968,8 @@ function QuickAddRow({
       projectName:
         projects?.find((project) => project.id === targetProject)?.name ??
         null,
+      taskTypeId: null,
+      customFieldValues: {},
       title: trimmed,
       description: null,
       status,
@@ -972,7 +1011,7 @@ function QuickAddRow({
 
   return (
     <div className={`${styles.quickAdd} ${subtaskOf ? styles.subAdd : ""}`}>
-      <span className={styles.quickAddPlus}>+</span>
+      <button type="button" className={styles.quickAddPlus} aria-label={subtaskOf ? "Add subtask" : "Add task"} title={subtaskOf ? "Add subtask" : "Add task"} onClick={() => titleInputRef.current?.focus()}>+</button>
       {!fixedProjectId && !subtaskOf && projects && projects.length > 0 && (
         <select
           className={styles.quickAddSelect}
@@ -988,6 +1027,7 @@ function QuickAddRow({
         </select>
       )}
       <input
+        ref={titleInputRef}
         className={styles.quickAddInput}
         value={title}
         placeholder={subtaskOf ? "Add a subtask…" : "Add task…"}
@@ -1070,7 +1110,6 @@ export function TaskListView({
   defaultScope = "all",
   hideToolbar = false,
 }: TaskListViewProps) {
-  const router = useRouter();
   const { tasks, applyPatch } = state;
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
@@ -1082,6 +1121,31 @@ export function TaskListView({
     "status" | "assignee" | "due" | null
   >(null);
   const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
+  const [customFields, setCustomFields] = useState<TaskCustomFieldDefinition[]>([]);
+  const [visibleFieldIds, setVisibleFieldIds] = useState<string[]>([]);
+  const [fieldMenuOpen, setFieldMenuOpen] = useState(false);
+  const fieldStorageKey = `tram-task-columns-v1:${fixedProjectId ?? "workspace"}`;
+
+  useEffect(() => {
+    let active = true;
+    void getTaskFieldConfigInline().then((result) => {
+      if (!active || !result.ok) return;
+      setCustomFields(result.customFields);
+      try {
+        const stored = window.localStorage.getItem(fieldStorageKey);
+        if (stored) setVisibleFieldIds(JSON.parse(stored).filter((id: unknown) => typeof id === "string"));
+      } catch { /* Ignore stale browser preferences. */ }
+    }).catch(() => undefined);
+    return () => { active = false; };
+  }, [fieldStorageKey]);
+
+  function toggleCustomField(fieldId: string) {
+    setVisibleFieldIds((current) => {
+      const next = current.includes(fieldId) ? current.filter((id) => id !== fieldId) : [...current, fieldId];
+      window.localStorage.setItem(fieldStorageKey, JSON.stringify(next));
+      return next;
+    });
+  }
 
   const controls = controlsProp ?? internalControls;
   const setControls = (next: TaskViewControls) => {
@@ -1090,6 +1154,8 @@ export function TaskListView({
   };
 
   const showProject = !fixedProjectId;
+  const visibleFields = visibleFieldIds.map((id) => customFields.find((field) => field.id === id)).filter((field): field is TaskCustomFieldDefinition => Boolean(field));
+  const gridStyle: CSSProperties = { gridTemplateColumns: `${showProject ? "34px minmax(200px,1fr) minmax(110px,170px) 84px 132px 36px 36px 112px 84px" : "34px minmax(200px,1fr) 84px 132px 36px 36px 112px 84px"} repeat(${visibleFields.length}, minmax(120px, 160px)) 30px` };
   const setModalTaskId = onModalChange;
   const modalTask = modalTaskId
     ? (tasks.find((task) => task.id === modalTaskId) ?? null)
@@ -1201,7 +1267,7 @@ export function TaskListView({
           <div className={styles.listInner}>
             <div
               className={`${styles.colHead} ${showProject ? styles.withProject : ""}`}
-              aria-hidden="true"
+              style={gridStyle}
             >
               <span />
               <span>Task</span>
@@ -1212,7 +1278,15 @@ export function TaskListView({
               <span />
               <span>Due date</span>
               <span>Estimate</span>
-              <span />
+              {visibleFields.map((field) => <span key={field.id} title={field.name}>{field.name}</span>)}
+              <span className={styles.columnMenuWrap}>
+                <button type="button" className={styles.addColumnButton} aria-label="Add a custom field column" title="Customize columns" onClick={() => setFieldMenuOpen((open) => !open)}>+</button>
+                {fieldMenuOpen && <div className={styles.columnMenu} role="dialog" aria-label="Customize task columns">
+                  <strong>Custom fields</strong>
+                  {customFields.length === 0 ? <p>No fields yet</p> : customFields.map((field) => <label key={field.id}><input type="checkbox" checked={visibleFieldIds.includes(field.id)} onChange={() => toggleCustomField(field.id)} />{field.name}</label>)}
+                  <Link href="/control/tasks/fields">Manage fields</Link>
+                </div>}
+              </span>
             </div>
 
             {groups.map((group) => {
@@ -1284,11 +1358,13 @@ export function TaskListView({
                           <div key={task.id}>
                             <TaskRow
                               task={task}
+                              customFields={visibleFields}
+                              gridStyle={gridStyle}
                               members={members}
                               showProject={showProject}
                               expanded={isExpanded}
                               onToggleExpand={() => toggleExpand(task.id)}
-                              onOpen={() => router.push(`/control/projects/${task.projectId}/tasks/${task.id}`)}
+                              onOpen={() => setModalTaskId(task.id)}
                               applyPatch={applyPatch}
                               selected={selectedIds.has(task.id)}
                               selectionActive={selectionActive}
@@ -1303,6 +1379,8 @@ export function TaskListView({
                                     members={members}
                                     showProject={showProject}
                                     applyPatch={applyPatch}
+                                    gridStyle={gridStyle}
+                                    customColumnCount={visibleFields.length}
                                   />
                                 ))}
                                 <QuickAddRow

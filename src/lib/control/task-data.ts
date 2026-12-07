@@ -27,6 +27,8 @@ export type TaskDataRow = {
   start_date: string | null;
   due_date: string | null;
   estimate_minutes: number | null;
+  task_type_id?: string | null;
+  custom_field_values?: Record<string, string | number | boolean | null> | null;
   position: number;
   completed_at: string | null;
   created_at: string;
@@ -135,6 +137,8 @@ export function assembleTaskViewTasks(
     id: row.id,
     projectId: row.project_id,
     projectName: row.projects?.name ?? null,
+    taskTypeId: row.task_type_id ?? null,
+    customFieldValues: row.custom_field_values ?? {},
     title: row.title,
     description: row.description,
     status: row.status as TaskStatusValue,

@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type {
   TaskViewMember,
@@ -16,9 +15,6 @@ import {
 } from "../../ui/task-toolbar";
 import { todayStr } from "../../ui/task-bits";
 import ProjectBoard from "./project-board";
-import OverviewWidgets, {
-  type OverviewWidgetsData,
-} from "./overview-widgets";
 import styles from "../../ui/ui.module.css";
 import listStyles from "../../ui/task-list.module.css";
 
@@ -37,16 +33,12 @@ export default function ProjectTasks({
   initialTasks,
   members,
   currentUserId,
-  widgetsData,
 }: {
   projectId: string;
   initialTasks: TaskViewTask[];
   members: TaskViewMember[];
   currentUserId: string;
-  /** Overview widgets (server-computed); rows open this store's modal. */
-  widgetsData?: OverviewWidgetsData;
 }) {
-  const router = useRouter();
   const state = useTaskState(initialTasks);
   const [view, setView] = useState<"list" | "board">("list");
   const [modalTaskId, setModalTaskId] = useState<string | null>(null);
@@ -67,14 +59,6 @@ export default function ProjectTasks({
 
   return (
     <section>
-      {widgetsData && (
-        <OverviewWidgets
-          data={widgetsData}
-          onOpenTask={(taskId) =>
-            router.push(`/control/projects/${projectId}/tasks/${taskId}`)
-          }
-        />
-      )}
       <div
         className={styles.linkRow}
         style={{ justifyContent: "space-between", marginBottom: 12 }}
@@ -131,9 +115,7 @@ export default function ProjectTasks({
             onMove={(taskId, status) =>
               void state.applyPatch(taskId, { status })
             }
-            onOpen={(taskId) =>
-              router.push(`/control/projects/${projectId}/tasks/${taskId}`)
-            }
+            onOpen={setModalTaskId}
             projectId={projectId}
             onQuickAddTask={state.applyOptimisticAdd}
             onConfirmQuickAdd={state.applyConfirmAdd}

@@ -19,7 +19,7 @@ import ProjectTimeline, {
   type TimelineDependency,
 } from "./project-timeline";
 import DocEditor from "./doc-editor";
-import type { OverviewWidgetsData } from "./overview-widgets";
+import OverviewWidgets, { type OverviewWidgetsData } from "./overview-widgets";
 import {
   MilestoneDueEditor,
   MilestoneNameEditor,
@@ -149,7 +149,9 @@ export default async function ProjectDetailPage({
   const { id } = await params;
   const query = await searchParams;
   const tab =
-    query.tab === "timeline" || query.tab === "docs" ? query.tab : "overview";
+    query.tab === "tasks" || query.tab === "timeline" || query.tab === "docs"
+      ? query.tab
+      : "overview";
   const context = await getWorkspaceContext();
   const supabase = await createClient();
   const workspaceId = context.workspace.id;
@@ -566,6 +568,13 @@ export default async function ProjectDetailPage({
           Overview
         </Link>
         <Link
+          href={`/control/projects/${project.id}?tab=tasks`}
+          className={`${detail.tab} ${tab === "tasks" ? detail.tabActive : ""}`}
+        >
+          Tasks
+          <span className={detail.tabCount}>{tasks.length}</span>
+        </Link>
+        <Link
           href={`/control/projects/${project.id}?tab=timeline`}
           className={`${detail.tab} ${tab === "timeline" ? detail.tabActive : ""}`}
         >
@@ -581,6 +590,7 @@ export default async function ProjectDetailPage({
 
       {tab === "overview" ? (
         <>
+      <OverviewWidgets data={widgetsData} projectId={project.id} />
       <section className={styles.panel}>
         <div
           className={styles.linkRow}
@@ -708,14 +718,6 @@ export default async function ProjectDetailPage({
           </div>
         </form>
       </details>
-
-      <ProjectTasks
-        projectId={project.id}
-        initialTasks={viewTasks}
-        members={members}
-        currentUserId={context.userId}
-        widgetsData={widgetsData}
-      />
 
       <section className={styles.panel}>
         <h2 className={styles.panelTitle}>Milestones</h2>
@@ -991,6 +993,13 @@ export default async function ProjectDetailPage({
       </section>
 
         </>
+      ) : tab === "tasks" ? (
+        <ProjectTasks
+          projectId={project.id}
+          initialTasks={viewTasks}
+          members={members}
+          currentUserId={context.userId}
+        />
       ) : tab === "timeline" ? (
         <section className={styles.panel}>
           <h2 className={styles.panelTitle}>Timeline</h2>

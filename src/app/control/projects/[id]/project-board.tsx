@@ -118,13 +118,13 @@ export default function ProjectBoard({
   onRollbackQuickAdd,
   onError,
 }: ProjectBoardProps) {
+  const router = useRouter();
   const [dragOverStatus, setDragOverStatus] = useState<TaskStatusValue | null>(
     null
   );
   const [cancelledExpanded, setCancelledExpanded] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
   const dragInProgress = useRef(false);
-  const router = useRouter();
   const today = todayStr();
 
   const projectId = projectIdProp ?? tasks[0]?.projectId;
@@ -150,6 +150,8 @@ export default function ProjectBoard({
       id: tempId,
       projectId,
       projectName: null,
+      taskTypeId: null,
+      customFieldValues: {},
       title,
       description: null,
       status,
@@ -249,7 +251,6 @@ export default function ProjectBoard({
         key={task.id}
         className={styles.boardCard}
         draggable
-        onMouseEnter={() => router.prefetch(`/control/projects/${projectId ?? task.projectId}/tasks/${task.id}`)}
         onDragStart={(event) => handleDragStart(event, task.id)}
         onDragEnd={handleDragEnd}
         onClick={() => handleCardClick(task.id)}

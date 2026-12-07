@@ -1,7 +1,6 @@
 "use client";
 
 import { useRef, useState, type DragEvent } from "react";
-import { useRouter } from "next/navigation";
 import { formatMinutes } from "@/lib/control/people";
 import {
   BOARD_STATUS_VALUES,
@@ -157,7 +156,6 @@ export default function TaskBoard({
   projects?: BoardProjectOption[];
   projectFilter?: string;
 }) {
-  const router = useRouter();
   const state = useTaskState(initialTasks);
   const { tasks } = state;
   const [dragOverStatus, setDragOverStatus] = useState<TaskStatusValue | null>(
@@ -225,6 +223,8 @@ export default function TaskBoard({
       projectName:
         projectOptions.find((project) => project.id === projectId)?.name ??
         null,
+      taskTypeId: null,
+      customFieldValues: {},
       title,
       description: null,
       status,
@@ -295,8 +295,7 @@ export default function TaskBoard({
 
   function handleCardClick(taskId: string) {
     if (dragInProgress.current) return;
-    const task = tasks.find((item) => item.id === taskId);
-    if (task) router.push(`/control/projects/${task.projectId}/tasks/${task.id}`);
+    setModalTaskId(taskId);
   }
 
   return (
@@ -360,7 +359,6 @@ export default function TaskBoard({
                     key={task.id}
                     className={styles.boardCard}
                     draggable
-                    onMouseEnter={() => router.prefetch(`/control/projects/${task.projectId}/tasks/${task.id}`)}
                     onDragStart={(event) => handleDragStart(event, task.id)}
                     onDragEnd={handleDragEnd}
                     onClick={() => handleCardClick(task.id)}

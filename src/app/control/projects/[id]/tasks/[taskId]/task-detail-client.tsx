@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { CalendarDays, Check, ChevronRight, Clock3, FileText, Users } from "lucide-react";
 import { formatMinutes } from "@/lib/control/people";
 import {
   addSubtaskInline,
@@ -43,6 +44,9 @@ import {
   useTaskState,
 } from "../../../../ui/task-list";
 import styles from "../../../../ui/task-list.module.css";
+import TaskCustomFields from "../../../../ui/task-custom-fields";
+import TaskDescriptionEditor from "../../../../ui/task-description-editor";
+import pageStyles from "./task-detail-page.module.css";
 
 type MenuKind =
   | "status"
@@ -71,7 +75,8 @@ export default function TaskDetailClient({
   initialDetail: TaskDetail;
 }) {
   const router = useRouter();
-  const state = useTaskState([initialTask]);
+  const initialTasks = useMemo(() => [initialTask], [initialTask]);
+  const state = useTaskState(initialTasks);
   const task = state.tasks.find((item) => item.id === initialTask.id) ??
     initialTask;
   const applyPatch = state.applyPatch;
@@ -258,74 +263,76 @@ export default function TaskDetailClient({
   const today = todayStr();
 
   return (
-    <div className={styles.pageDetail}>
-      <div className={styles.modalBody}>
-        <div className={styles.modalMain}>
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+    <div className={`${styles.pageDetail} ${pageStyles.detailFrame}`}>
+      <div className={pageStyles.contextBar}>
+        <div className={pageStyles.breadcrumbs}>
+          <Link href={`/control/projects/${task.projectId}`} className={pageStyles.crumbProject}>{task.projectName ?? "Project"}</Link>
+          <ChevronRight size={15} />
+          <span>Task</span>
+          <span className={pageStyles.taskCode}>#{task.id.slice(0, 6).toUpperCase()}</span>
+        </div>
+        <div className={pageStyles.contextActions}>
+          <span className={pageStyles.savedState}>Inline edits save when you leave a field</span>
+          <Link href="/control/tasks" className={pageStyles.backLink}>My tasks</Link>
+        </div>
+      </div>
+      <div className={`${styles.modalBody} ${pageStyles.detailGrid}`}>
+        <div className={`${styles.modalMain} ${pageStyles.detailMain}`}>
+          <div className={pageStyles.taskEyebrow}>
             <span className={styles.menuWrap}>
               <StatusPill
                 status={task.status}
                 onClick={() => setMenu(menu === "status" ? null : "status")}
               />
               <Menu open={menu === "status"} onClose={() => setMenu(null)}>
-                <StatusPickerMenu
-                  current={task.status}
-                  openBlockerCount={task.openBlockerCount}
-                  onPick={(status) => {
-                    setMenu(null);
-                    void applyPatch(task.id, { status });
-                  }}
-                />
+                <StatusPickerMenu current={task.status} openBlockerCount={task.openBlockerCount} onPick={(status) => { setMenu(null); void applyPatch(task.id, { status }); }} />
               </Menu>
             </span>
-            {task.projectName && (
-              <span className={styles.muted}>{task.projectName}</span>
-            )}
+            <span className={pageStyles.eyebrowDivider} />
+            <span className={pageStyles.eyebrowHint}>Keep the work and context together</span>
           </div>
 
           <textarea
-            className={styles.modalTitle}
+            className={`${styles.modalTitle} ${pageStyles.detailTitle}`}
             value={titleDraft}
             rows={1}
             onChange={(event) => setTitleDraft(event.target.value)}
             onBlur={() => void commitTitle()}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") {
-                event.preventDefault();
-                (event.target as HTMLTextAreaElement).blur();
-              }
-            }}
+            onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); (event.target as HTMLTextAreaElement).blur(); } }}
             aria-label="Task title"
           />
 
-          <p className={styles.modalSectionLabel}>
-            Description
-            {descSaved && <span className={styles.saveHint}>Saved ✓</span>}
-          </p>
-          <textarea
-            className={styles.descArea}
-            value={descDraft}
-            placeholder="Add a description — what needs doing, links, acceptance criteria…"
-            onChange={(event) => setDescDraft(event.target.value)}
-            onBlur={() => void commitDescription()}
+          <section className={pageStyles.descriptionCard}>
+            <div className={pageStyles.sectionHeading}>
+              <div className={pageStyles.sectionIcon}><FileText size={16} /></div>
+              <div><h2>Description</h2><p>Write a brief, add context, or attach a Drive file</p></div>
+              {descSaved && <span className={pageStyles.inlineSaved}><Check size={13} /> Saved</span>}
+            </div>
+            <TaskDescriptionEditor
+              value={descDraft}
+              onChange={setDescDraft}
+              onBlur={() => void commitDescription()}
+              onCommit={(value) => void applyPatch(task.id, { description: value.trim() ? value : null })}
+              className={pageStyles.formatBar}
+              placeholder="Add a description, acceptance criteria, notes, or links…"
+            />
+            <div className={pageStyles.editorFoot}><span>Changes save when you leave the editor</span><span>{descDraft.length} characters</span></div>
+          </section>
+
+          <TaskCustomFields
+            taskId={task.id}
+            taskTypeId={task.taskTypeId}
+            values={task.customFieldValues}
+            applyPatch={applyPatch}
           />
 
-          <p className={styles.modalSectionLabel}>
-            Subtasks
-            {task.subtasks.length > 0 && (
-              <span className={styles.saveHint}>
-                {subtaskDone}/{task.subtasks.length} · {subtaskPct}%
-              </span>
-            )}
-          </p>
-          {task.subtasks.length > 0 && (
-            <div className={styles.progressTrack}>
-              <div
-                className={styles.progressFill}
-                style={{ width: `${subtaskPct}%` }}
-              />
+          <section className={pageStyles.contentSection}>
+            <div className={pageStyles.sectionHeading}>
+              <div className={pageStyles.sectionIcon}><Check size={16} /></div>
+              <div><h2>Subtasks</h2><p>Break this task into manageable steps</p></div>
+              {task.subtasks.length > 0 && <span className={pageStyles.progressCount}>{subtaskDone}/{task.subtasks.length} complete</span>}
             </div>
-          )}
+            {task.subtasks.length > 0 && <div className={pageStyles.progressTrack}><div className={styles.progressFill} style={{ width: `${subtaskPct}%` }} /></div>}
           <div>
             {task.subtasks.map((subtask) => (
               <div key={subtask.id} className={styles.modalSubRow}>
@@ -382,7 +389,9 @@ export default function TaskDetailClient({
             </div>
           </div>
 
-          <p className={styles.modalSectionLabel}>Comments</p>
+          </section>
+          <section className={pageStyles.contentSection}>
+          <div className={pageStyles.sectionHeading}><div className={pageStyles.sectionIcon}><Users size={16} /></div><div><h2>Updates</h2><p>Comments and decisions for this task</p></div><span className={pageStyles.progressCount}>{detail.comments.length} updates</span></div>
           <CommentsSection
             key={task.id}
             taskId={task.id}
@@ -391,11 +400,13 @@ export default function TaskDetailClient({
             initialComments={detail.comments}
             onError={onError}
           />
+          </section>
         </div>
 
-        <aside className={styles.modalRail}>
+        <aside className={`${styles.modalRail} ${pageStyles.detailSidebar}`}>
+          <div className={pageStyles.sidebarTitle}>Task properties</div>
           <div>
-            <p className={styles.railLabel}>Assignee</p>
+            <p className={styles.railLabel}><Users size={13} /> People</p>
             <span className={styles.menuWrap}>
               <button
                 type="button"
@@ -465,7 +476,7 @@ export default function TaskDetailClient({
           </div>
 
           <div>
-            <p className={styles.railLabel}>Start date</p>
+            <p className={styles.railLabel}><CalendarDays size={13} /> Start date</p>
             <span className={styles.menuWrap}>
               <button
                 type="button"
@@ -492,7 +503,7 @@ export default function TaskDetailClient({
           </div>
 
           <div>
-            <p className={styles.railLabel}>Due date</p>
+            <p className={styles.railLabel}><CalendarDays size={13} /> Due date</p>
             <span className={styles.menuWrap}>
               <button
                 type="button"
@@ -582,7 +593,7 @@ export default function TaskDetailClient({
           </div>
 
           <div>
-            <p className={styles.railLabel}>Time tracked</p>
+            <p className={styles.railLabel}><Clock3 size={13} /> Time tracked</p>
             <p className={styles.railValue}>
               {myRunning ? (
                 <>

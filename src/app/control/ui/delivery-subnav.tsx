@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarDays, CheckSquare2, Clock3, FolderKanban, LayoutGrid, ListTodo, Milestone, PanelsTopLeft } from "lucide-react";
+import { CalendarDays, CheckSquare2, Clock3, FolderKanban, LayoutGrid, ListTodo, Milestone, PanelsTopLeft, SlidersHorizontal } from "lucide-react";
 import styles from "./delivery-subnav.module.css";
 
 type Section = "projects" | "tasks";
@@ -19,6 +19,7 @@ const views = {
     { label: "Team", href: "/control/tasks/team", icon: CheckSquare2 },
     { label: "Board", href: "/control/tasks/board", icon: LayoutGrid },
     { label: "Calendar", href: "/control/tasks/calendar", icon: CalendarDays },
+    { label: "Fields", href: "/control/tasks/fields", icon: SlidersHorizontal },
   ],
 } satisfies Record<Section, { label: string; href: string; icon: typeof FolderKanban }[]>;
 

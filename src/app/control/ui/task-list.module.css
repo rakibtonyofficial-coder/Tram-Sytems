@@ -49,10 +49,27 @@
 
 .listScroll {
   overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-color: rgba(105, 112, 124, .35) transparent;
+  scrollbar-width: thin;
 }
 
 .listInner {
   min-width: 780px;
+}
+
+@media (max-width: 560px) {
+  .list::after {
+    content: "Swipe to see more task fields";
+    display: block;
+    padding: 8px 12px;
+    border-top: 1px solid var(--tc-border);
+    background: #fff;
+    color: #858b96;
+    font-size: 10px;
+    text-align: center;
+  }
 }
 
 .colHead,
@@ -83,9 +100,53 @@
   font-weight: 700;
 }
 
+/* Keep the task checkbox and title visible while people scroll across
+   wider project/custom-field tables. */
+.colHead > :nth-child(1), .row > :nth-child(1) {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  background: var(--tc-panel);
+}
+.colHead > :nth-child(2), .row > :nth-child(2) {
+  position: sticky;
+  left: 50px;
+  z-index: 3;
+  background: var(--tc-panel);
+}
+.colHead > :nth-child(1), .colHead > :nth-child(2) { background: #faf8f4; }
+.row:hover > :nth-child(1), .row:hover > :nth-child(2) { background: #faf8f4; }
+
 .colHead span {
   white-space: nowrap;
 }
+
+.columnMenuWrap { position: relative; display: flex; justify-content: center; }
+.addColumnButton {
+  display: grid; place-items: center; width: 24px; height: 24px; padding: 0;
+  border: 1px solid var(--tc-border); border-radius: 7px; background: #fff;
+  color: var(--tc-muted); font: inherit; font-size: 17px; letter-spacing: 0;
+  cursor: pointer; text-transform: none;
+}
+.addColumnButton:hover { color: #B42318; border-color: rgba(217,45,32,.4); background: #fff7f6; }
+.columnMenu {
+  position: absolute; z-index: 50; top: calc(100% + 8px); right: 0; width: 230px;
+  max-height: 320px; overflow-y: auto; padding: 12px; display: grid; gap: 9px;
+  border: 1px solid var(--tc-border); border-radius: 12px; background: #fff;
+  box-shadow: 0 14px 36px rgba(45,35,25,.16); color: var(--tc-text);
+  font-size: 12px; letter-spacing: normal; text-transform: none;
+}
+.columnMenu strong { font-size: 12px; }
+.columnMenu label { display: flex; align-items: center; gap: 8px; font-weight: 500; cursor: pointer; }
+.columnMenu input { accent-color: #D92D20; }
+.columnMenu a { color: #B42318; text-decoration: none; font-weight: 650; }
+.customFieldCell { min-width: 0; display: block; }
+.customFieldCell input:not([type="checkbox"]), .customFieldCell select {
+  width: 100%; min-width: 0; padding: 4px 7px; border: 1px solid transparent; border-radius: 6px;
+  outline: none; background: transparent; color: inherit; font: inherit; font-size: 12px;
+}
+.customFieldCell input::placeholder { color: var(--tc-subtle); }
+.customFieldCell input:focus, .customFieldCell select:focus { border-color: rgba(217,45,32,.35); background: #fff; }
 
 /* ================= Groups ================= */
 
@@ -245,6 +306,13 @@
 }
 
 .titleText {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -615,9 +683,25 @@
 }
 
 .quickAddPlus {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--tc-border);
+  border-radius: 7px;
+  background: #fff;
   color: var(--tc-subtle);
   font-size: 15px;
+  line-height: 1;
   flex: none;
+  cursor: pointer;
+}
+
+.quickAddPlus:hover {
+  color: #B42318;
+  border-color: rgba(217,45,32,.4);
+  background: #fff7f6;
 }
 
 .quickAddInput {
@@ -706,8 +790,12 @@
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  width: min(920px, 96vw);
-  max-height: 92vh;
+  width: min(1120px, 96vw);
+  height: min(900px, 90vh);
+  height: min(900px, 90dvh);
+  min-height: min(600px, calc(100dvh - 32px));
+  max-height: 90vh;
+  max-height: 90dvh;
   display: flex;
   flex-direction: column;
   background:
@@ -841,6 +929,120 @@
 .modalSectionLabel:first-of-type {
   margin-top: 18px;
 }
+
+.modalFormatBar {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 36px;
+  padding: 3px 4px;
+  margin: 0 0 7px;
+  border: 1px solid #eceef1;
+  border-radius: 9px;
+  background: #fff;
+  overflow-x: auto;
+}
+
+.modalFormatBar button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 29px;
+  height: 27px;
+  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: #69707c;
+  font: inherit;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.modalFormatBar button:hover,
+.modalFormatBar .modalFormatActive {
+  border-color: #f2d4d1;
+  background: #fff1f0;
+  color: #a92b24;
+}
+
+.modalFormatBar i {
+  width: 1px;
+  height: 17px;
+  margin: 0 4px;
+  flex: none;
+  background: #e7e9ed;
+}
+
+.modalDriveForm {
+  display: flex;
+  gap: 7px;
+  margin: -1px 0 8px;
+}
+
+.modalDriveForm input {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid #e1e4e9;
+  border-radius: 8px;
+  color: #30343c;
+  font: inherit;
+  font-size: 12px;
+  outline: none;
+}
+
+.modalDriveForm input:focus { border-color: #d77770; box-shadow: 0 0 0 3px rgba(180,35,24,.08); }
+.modalDriveForm button { border: 0; border-radius: 8px; padding: 0 11px; background: #b42318; color: #fff; font: inherit; font-size: 11px; font-weight: 650; cursor: pointer; }
+.modalDriveForm button:disabled { opacity: .45; cursor: default; }
+
+.descriptionPreview { min-height: 140px; padding: 13px 5px; color: #414651; font-size: 13px; line-height: 1.7; overflow-wrap: anywhere; }
+.descriptionPreview h1 { margin: 7px 0 9px; color: #262a33; font-size: 22px; line-height: 1.25; letter-spacing: -.03em; }
+.descriptionPreview h2 { margin: 7px 0 8px; color: #30343d; font-size: 17px; line-height: 1.3; }
+.descriptionPreview p { margin: 0 0 7px; white-space: pre-wrap; }
+.descriptionPreview a { color: #a92b24; text-decoration: underline; text-underline-offset: 2px; }
+.descriptionPreview h3 { margin: 6px 0 7px; color: #363a43; font-size: 14px; line-height: 1.4; }
+.descriptionPreview blockquote { margin: 8px 0; padding: 7px 12px; border-left: 3px solid #d7d9de; color: #666c77; background: #f7f8fa; }
+.descriptionPreview pre { overflow-x: auto; margin: 9px 0; padding: 12px 14px; border: 1px solid #e8e9ed; border-radius: 9px; background: #f6f7f9; color: #343943; font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; }
+.previewCallout { margin: 9px 0; padding: 12px 14px; border: 1px solid #f1dfbf; border-radius: 9px; background: #fff8e9; color: #65502b; }
+.previewTodoRow { display: flex; align-items: flex-start; gap: 9px; padding: 3px 0; }
+.previewTodoCheck { width: 17px; height: 17px; flex: none; margin-top: 2px; border: 1px solid #c9cdd4; border-radius: 5px; background: #fff; color: transparent; font-size: 11px; cursor: pointer; }
+.previewTodoChecked { border-color: #b42318; background: #b42318; color: #fff; }
+.previewTodoDone { color: #9297a2; text-decoration: line-through; }
+.previewListRow { display: flex; gap: 8px; padding: 2px 0; }
+.previewListRow > span { width: 18px; flex: none; color: #a92b24; font-weight: 650; text-align: right; }
+.previewSpacer { height: 7px; }
+.previewEmpty { margin: 0; color: #9ba0aa; font-size: 12px; font-style: italic; }
+.modalFormatSpacer { flex: 1; }
+.modalFormatBar .modalModeButton { padding: 0 9px; border-color: #e8e9ed; white-space: nowrap; }
+
+.taskDescriptionEditor { min-width: 0; }
+.taskEditorToolbar { position: relative; display: flex; align-items: center; gap: 3px; min-height: 38px; padding: 3px 4px; margin-bottom: 7px; border: 1px solid #eceef1; border-radius: 9px; background: #fff; overflow-x: auto; }
+.taskEditorToolbar > button { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 5px; min-width: 29px; height: 28px; padding: 0 7px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: #69707c; font: inherit; font-size: 10px; cursor: pointer; }
+.taskEditorToolbar > button:hover, .taskEditorToolbar > .editorToolActive { border-color: #f2d4d1; background: #fff1f0; color: #a92b24; }
+.taskEditorToolbar > i { width: 1px; height: 18px; margin: 0 4px; flex: none; background: #e7e9ed; }
+.editorToolbarSpacer { flex: 1; }
+.taskEditorToolbar .editorModeButton { padding: 0 10px; border-color: #e8e9ed; white-space: nowrap; }
+.addBlockButton { display: inline-flex; align-items: center; gap: 5px; min-height: 28px; padding: 0 8px; border: 1px solid transparent; border-radius: 7px; background: #fff7f6; color: #9f2b25; font: inherit; font-size: 11px; font-weight: 650; cursor: pointer; white-space: nowrap; }
+.addBlockButton:hover { border-color: #f2d4d1; background: #fff1f0; }
+.blockPicker { position: absolute; top: calc(100% + 7px); left: 0; z-index: 80; width: min(310px, calc(100vw - 48px)); max-height: min(430px, 62vh); overflow-y: auto; padding: 6px; border: 1px solid #e8e9ed; border-radius: 12px; background: #fff; box-shadow: 0 15px 42px rgba(26,31,43,.16); }
+.blockPicker button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 9px; border: 0; border-radius: 8px; background: transparent; color: #535966; text-align: left; font: inherit; cursor: pointer; }
+.blockPicker button:hover { background: #fff3f2; color: #a92b24; }
+.blockPicker button > svg { flex: none; }
+.blockPicker button > span { display: grid; gap: 2px; }
+.blockPicker strong { font-size: 11px; font-weight: 650; }
+.blockPicker small { color: #9499a3; font-size: 10px; }
+.editorInsertForm { display: flex; flex-wrap: wrap; gap: 7px; margin: -1px 0 8px; }
+.editorInsertForm input { flex: 1 1 130px; min-width: 0; height: 34px; padding: 0 10px; border: 1px solid #e1e4e9; border-radius: 8px; color: #30343c; font: inherit; font-size: 12px; outline: none; }
+.editorInsertForm input:focus { border-color: #d77770; box-shadow: 0 0 0 3px rgba(180,35,24,.08); }
+.editorInsertForm button { flex: none; border: 0; border-radius: 8px; padding: 0 11px; background: #b42318; color: #fff; font: inherit; font-size: 11px; font-weight: 650; cursor: pointer; }
+.editorInsertForm button:disabled { opacity: .45; cursor: default; }
+.taskEditorArea { display: block; min-height: 148px; padding: 13px; border: 1px solid #eceef1; border-radius: 10px; background: #fff; line-height: 1.7; }
+.editorHelp { display: flex; justify-content: space-between; gap: 10px; margin-top: 7px; color: #9ba0aa; font-size: 10px; }
+.editorHelp kbd { padding: 1px 5px; border: 1px solid #e1e4e9; border-radius: 4px; background: #fff; color: #6f7580; font: inherit; }
 
 .descArea {
   width: 100%;
@@ -1045,6 +1247,9 @@
   gap: 15px;
 }
 
+.modalRail .menuWrap { display: block; width: 100%; max-width: 100%; }
+.modalRail .railBtn { width: 100%; justify-content: flex-start; white-space: nowrap; }
+
 .railLabel {
   font-size: 10px;
   letter-spacing: 0.18em;
@@ -1152,6 +1357,8 @@
     width: calc(100vw - 16px);
     max-height: calc(100vh - 16px);
     max-height: calc(100dvh - 16px);
+    height: calc(100dvh - 16px);
+    min-height: 0;
   }
 
   .modalHead {
@@ -1161,13 +1368,16 @@
   }
 
   .modalBody {
-    grid-template-columns: minmax(0, 1fr);
+    display: flex;
+    flex-direction: column;
     overflow-y: auto;
     overscroll-behavior: contain;
+    flex: 1 1 0;
   }
 
   .modalMain {
     overflow: visible;
+    flex: none;
     padding: 16px 18px 22px;
   }
 
@@ -1175,6 +1385,7 @@
     border-left: none;
     border-top: 1px solid var(--tc-border);
     overflow: visible;
+    flex: none;
     /* Rail fields flow into two columns while there is room. */
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1195,6 +1406,7 @@
     height: 100dvh;
     max-height: 100vh;
     max-height: 100dvh;
+    min-height: 0;
     border-radius: 0;
     border-left: none;
     border-right: none;
