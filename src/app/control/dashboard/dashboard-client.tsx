@@ -475,10 +475,10 @@ function Sidebar({
         }`}
       >
         <div className="tc-brand">
-          <div className="tc-brand-mark">B</div>
+          <div className="tc-brand-mark">T</div>
           {!collapsed && (
             <div className="tc-brand-copy">
-              <strong>Brand You <span>Brain</span></strong>
+              <strong>Tram <span>Control</span></strong>
               <small>BUSINESS OS</small>
             </div>
           )}
@@ -493,7 +493,7 @@ function Sidebar({
             <>
               <div className="tc-workspace-copy">
                 <strong>{workspaceName}</strong>
-                <span>Agency workspace</span>
+                <span>Workspace</span>
               </div>
               <ChevronDown size={15} />
             </>
@@ -673,21 +673,21 @@ function RevenueChart({
         >
           <defs>
             <linearGradient id="revenueFill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#D92D20" stopOpacity=".3" />
-              <stop offset="100%" stopColor="#D92D20" stopOpacity="0" />
+              <stop offset="0%" stopColor="#8961C7" stopOpacity=".3" />
+              <stop offset="100%" stopColor="#8961C7" stopOpacity="0" />
             </linearGradient>
           </defs>
           <path d={areaPath} fill="url(#revenueFill)" />
           <path
             d={linePath}
             fill="none"
-            stroke="#D92D20"
+            stroke="#8961C7"
             strokeWidth="3"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
           {lastPoint && (
-            <circle cx={lastPoint[0]} cy={lastPoint[1]} r="5" fill="#D92D20" />
+            <circle cx={lastPoint[0]} cy={lastPoint[1]} r="5" fill="#8961C7" />
           )}
         </svg>
 
@@ -926,7 +926,7 @@ export default function ControlDashboard({
                     height: 17,
                     padding: "0 5px",
                     borderRadius: 9,
-                    background: "#B42318",
+                    background: "#7650B5",
                     color: "#fff",
                     fontSize: 10,
                     fontWeight: 700,
@@ -1019,7 +1019,7 @@ export default function ControlDashboard({
                               {workspace.role}
                             </small>
                             {isCurrent && (
-                              <Check size={15} style={{ color: "#B42318" }} />
+                              <Check size={15} style={{ color: "#7650B5" }} />
                             )}
                           </button>
                         </form>
@@ -1031,7 +1031,7 @@ export default function ControlDashboard({
                       style={{ height: 38, cursor: "default" }}
                     >
                       <span>{workspaceName}</span>
-                      <Check size={15} style={{ color: "#B42318" }} />
+                      <Check size={15} style={{ color: "#7650B5" }} />
                     </div>
                   )}
 
@@ -1307,7 +1307,7 @@ export default function ControlDashboard({
                 <div
                   className="tc-focus-ring"
                   style={{
-                    background: `conic-gradient(#D92D20 0deg ${Math.round(
+                    background: `conic-gradient(#8961C7 0deg ${Math.round(
                       (todaysFocus.completed + todaysFocus.remaining > 0
                         ? (todaysFocus.completed /
                             (todaysFocus.completed + todaysFocus.remaining)) *
@@ -1367,7 +1367,7 @@ export default function ControlDashboard({
           </section>
 
           <footer className="tc-footer">
-            <span>© 2026 Brand You Brain</span>
+            <span>© 2026 Tram Systems</span>
             <span>BRAND YOU BRAIN <i /> YOUR BUSINESS, IN SYNC.</span>
           </footer>
         </div>
