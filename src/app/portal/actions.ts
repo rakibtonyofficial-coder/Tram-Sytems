@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { logSignUpError, signUpErrorCode } from "@/lib/supabase/auth-errors";
 
 /**
  * Portal auth + invite actions. Sign-in / sign-up mirror the
@@ -76,7 +77,8 @@ export async function portalSignUp(formData: FormData) {
   });
 
   if (error) {
-    redirect(withParam(back, "error", "signup-failed"));
+    logSignUpError("portalSignUp", error);
+    redirect(withParam(back, "error", signUpErrorCode(error)));
   }
 
   if (data.session) {

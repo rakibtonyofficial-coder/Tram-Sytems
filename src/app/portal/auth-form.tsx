@@ -10,6 +10,12 @@ export const PORTAL_AUTH_ERRORS: Record<string, string> = {
   "invalid-credentials":
     "That email and password did not match. Please check them and try again.",
   "weak-password": "Please choose a password of at least 8 characters.",
+  "signups-disabled":
+    "New account creation is currently turned off. Please contact the team who invited you.",
+  "email-send-failed":
+    "We could not send the confirmation email just now. Please wait a few minutes and try again.",
+  "invalid-redirect":
+    "This sign-up link is not configured correctly. Please contact the team who invited you.",
   "signup-failed":
     "We could not create your account. If you already have one, sign in instead.",
 };

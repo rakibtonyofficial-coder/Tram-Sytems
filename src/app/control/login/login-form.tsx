@@ -27,6 +27,12 @@ export default function ControlLoginForm() {
     "missing-fields": "Please complete all required fields.",
     "invalid-credentials": "Email or password is incorrect.",
     "weak-password": "Your password must be at least 8 characters.",
+    "signups-disabled":
+      "New account creation is currently turned off. Please contact your administrator.",
+    "email-send-failed":
+      "We could not send the confirmation email just now. Please wait a few minutes and try again.",
+    "invalid-redirect":
+      "This sign-up link is not configured correctly. Please contact your administrator.",
     "signup-failed": "Account creation failed. Please try again.",
   };
 

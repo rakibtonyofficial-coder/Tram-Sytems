@@ -44,7 +44,7 @@ export default async function PortalJoinPage({
   searchParams: Promise<{ error?: string; message?: string }>;
 }) {
   const { token } = await params;
-  const { error: acceptError, message } = await searchParams;
+  const { error: rawError, message } = await searchParams;
   const supabase = await createClient();
 
   const { data } = await supabase.rpc("get_portal_invite_preview", {
@@ -92,6 +92,17 @@ export default async function PortalJoinPage({
   const clientName = preview.company_name ?? preview.contact_name;
   const joinPath = `/portal/join/${token}`;
 
+  // The ?error= param is shared by two flows on this page: the
+  // accept-invite action (codes in ACCEPT_ERRORS above) and the
+  // auth form below it (sign-in / sign-up failures, whose codes
+  // live in PORTAL_AUTH_ERRORS). Route each code to the context
+  // that owns it — an auth failure must not be worded as an
+  // invite problem, and vice versa. Signed-in visitors only see
+  // the accept form, so for them every code is accept context.
+  const authError =
+    !user && rawError && !(rawError in ACCEPT_ERRORS) ? rawError : undefined;
+  const acceptError = rawError && !authError ? rawError : undefined;
+
   return (
     <div className={styles.authWrap}>
       <div className={styles.authCard}>
@@ -136,6 +147,7 @@ export default async function PortalJoinPage({
               next={joinPath}
               back={joinPath}
               allowSignUp
+              error={authError}
               message={message}
             />
           </>

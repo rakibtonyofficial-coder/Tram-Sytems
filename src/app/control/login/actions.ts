@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
+import { logSignUpError, signUpErrorCode } from "@/lib/supabase/auth-errors";
 
 export async function signIn(formData: FormData) {
   const email = String(formData.get("email") ?? "").trim();
@@ -56,7 +57,8 @@ export async function signUp(formData: FormData) {
   });
 
   if (error) {
-    redirect("/control/login?error=signup-failed");
+    logSignUpError("control signUp", error);
+    redirect(`/control/login?error=${signUpErrorCode(error)}`);
   }
 
   if (data.session) {
