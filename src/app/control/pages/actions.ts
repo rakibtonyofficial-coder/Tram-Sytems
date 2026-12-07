@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getWorkspaceContext } from "@/lib/control/workspace";
 import { parseSections } from "@/lib/control/sections";
-import { PAGE_TEMPLATES, templateSections } from "@/lib/control/page-templates";
+import { templateSections } from "@/lib/control/page-templates";
 import { createClient } from "@/lib/supabase/server";
 import { slugifySlug, type SiteTheme } from "@/types/control/pages";
 
@@ -151,62 +151,6 @@ export async function createPage(formData: FormData) {
 
   revalidatePath("/control/pages");
   redirect(`/control/pages/${data.id}`);
-}
-
-/**
- * Gallery one-click path: create a DRAFT page prefilled with a
- * template's sections and land in the editor. The title comes
- * from the template; the slug is made globally unique by
- * suffixing (-2, -3, …) instead of failing on a clash.
- */
-export async function createPageFromTemplate(formData: FormData) {
-  const context = await getWorkspaceContext();
-  const supabase = await createClient();
-
-  const siteId = text(formData, "site_id");
-  const templateId = text(formData, "template");
-  const template = PAGE_TEMPLATES.find((entry) => entry.id === templateId);
-  if (!siteId || !template) {
-    redirect("/control/pages?error=missing-fields");
-  }
-
-  const baseSlug = slugifySlug(template.name);
-  const sections = templateSections(template.id);
-
-  let createdId: string | null = null;
-  let lastError: { code?: string } | null = null;
-  for (let attempt = 0; attempt < 25 && !createdId; attempt += 1) {
-    const slug = attempt === 0 ? baseSlug : `${baseSlug}-${attempt + 1}`;
-    const { data, error } = await supabase
-      .from("site_pages")
-      .insert({
-        workspace_id: context.workspace.id,
-        site_id: siteId,
-        title: template.name,
-        slug,
-        sections,
-      })
-      .select("id")
-      .single();
-
-    if (!error && data) {
-      createdId = data.id as string;
-    } else {
-      lastError = error;
-      if (!isUniqueViolation(error)) break;
-    }
-  }
-
-  if (!createdId) {
-    redirect(
-      isUniqueViolation(lastError)
-        ? "/control/pages?error=slug-taken"
-        : "/control/pages?error=create-failed"
-    );
-  }
-
-  revalidatePath("/control/pages");
-  redirect(`/control/pages/${createdId}`);
 }
 
 export async function updatePage(formData: FormData) {

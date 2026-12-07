@@ -11,6 +11,7 @@ import SitesClient, {
 import TemplateCard, { type SiteOption } from "./template-card";
 import SubmitButton from "../ui/submit-button";
 import ui from "../ui/ui.module.css";
+import w from "../ui/websites-ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
 export const instant = false;
@@ -154,7 +155,7 @@ export default async function PagesPage({
         </div>
       )}
 
-      <section className={ui.panel} id="create-site">
+      <section className={`${ui.panel} ${w.elevate}`} id="create-site">
         <h2 className={ui.panelTitle}>Sites</h2>
         <p className={ui.panelHint}>
           Pages live under a site, and a site must be published (along with the
@@ -211,7 +212,7 @@ export default async function PagesPage({
         </form>
       </section>
 
-      <section className={ui.panel}>
+      <section className={`${ui.panel} ${w.elevate}`}>
         <h2 className={ui.panelTitle}>Start from a template</h2>
         <p className={ui.panelHint}>
           One click creates a draft page filled with the template&apos;s
@@ -249,7 +250,7 @@ export default async function PagesPage({
         )}
       </section>
 
-      <section className={ui.panel}>
+      <section className={`${ui.panel} ${w.elevate}`}>
         <h2 className={ui.panelTitle}>Pages</h2>
         <p className={ui.panelHint}>
           Every page is built from sections and gets a public link once it and
@@ -273,11 +274,7 @@ export default async function PagesPage({
           <form action={createPage} className={ui.form}>
             <div className={ui.grid3}>
               {PAGE_TEMPLATES.map((template, index) => (
-                <label
-                  key={template.id}
-                  className={ui.card}
-                  style={{ cursor: "pointer", display: "block" }}
-                >
+                <label key={template.id} className={w.choiceCard}>
                   <span
                     className={ui.linkRow}
                     style={{ marginBottom: 6, display: "flex" }}

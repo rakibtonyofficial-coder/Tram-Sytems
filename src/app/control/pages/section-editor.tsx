@@ -102,11 +102,16 @@ function emptyItem(type: SectionType): ItemRecord {
 export function SectionFields({
   section,
   forms,
+  formsLoading = false,
   onProps,
   onItems,
 }: {
   section: PageSection;
   forms: FormOption[];
+  /** True while the form options are still being fetched on
+   *  demand (the page builder loads them lazily; the classic
+   *  editor always passes a ready list). */
+  formsLoading?: boolean;
   onProps: (patch: Record<string, unknown>) => void;
   onItems: (items: ItemRecord[]) => void;
 }) {
@@ -154,8 +159,11 @@ export function SectionFields({
               className={ui.select}
               value={textValue(section, "form_id")}
               onChange={(event) => onProps({ form_id: event.target.value })}
+              disabled={formsLoading}
             >
-              <option value="">Choose a form…</option>
+              <option value="">
+                {formsLoading ? "Loading forms…" : "Choose a form…"}
+              </option>
               {forms.map((form) => (
                 <option key={form.id} value={form.id}>
                   {form.name}

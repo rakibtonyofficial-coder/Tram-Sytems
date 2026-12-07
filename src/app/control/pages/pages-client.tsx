@@ -4,8 +4,10 @@ import { useState } from "react";
 import Link from "next/link";
 import { deletePageInline, togglePagePublished } from "./inline-actions";
 import ListToast from "./list-toast";
+import StatusPill, { pageStatus } from "./status-pill";
 import { formatRelative } from "../ui/relative-time";
 import ui from "../ui/ui.module.css";
+import w from "../ui/websites-ui.module.css";
 
 export type PageListRow = {
   id: string;
@@ -89,7 +91,7 @@ export default function PagesClient({
   }
 
   return (
-    <div className={ui.tableWrap}>
+    <div className={`${ui.tableWrap} ${w.elevate}`}>
       <table className={ui.table}>
         <thead>
           <tr>
@@ -113,15 +115,12 @@ export default function PagesClient({
                 </td>
                 <td>{site?.name ?? "—"}</td>
                 <td>
-                  {isLive ? (
-                    <span className={`${ui.badge} ${ui.badgeGreen}`}>Live</span>
-                  ) : page.is_published ? (
-                    <span className={`${ui.badge} ${ui.badgeAmber}`}>
-                      Site is draft
-                    </span>
-                  ) : (
-                    <span className={ui.badge}>Draft</span>
-                  )}
+                  <StatusPill
+                    status={pageStatus(
+                      page.is_published,
+                      site?.is_published ?? false
+                    )}
+                  />
                 </td>
                 <td>{viewCounts[page.id] ?? 0}</td>
                 <td className={ui.cellMuted}>
@@ -134,7 +133,7 @@ export default function PagesClient({
                   >
                     <Link
                       href={`/control/pages/${page.id}`}
-                      className={`${ui.btnGhost} ${ui.btnSmall}`}
+                      className={`${ui.btnPrimary} ${ui.btnSmall}`}
                     >
                       Edit
                     </Link>

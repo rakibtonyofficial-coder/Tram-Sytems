@@ -16,6 +16,7 @@ import { PAGE_TEMPLATES } from "@/lib/control/page-templates";
 import SoonBadge from "../ui/soon-badge";
 import HubRecentPages, { type HubRecentPage } from "./hub-recent-pages";
 import ui from "../ui/ui.module.css";
+import w from "../ui/websites-ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
 export const instant = false;
@@ -209,7 +210,7 @@ export default async function WebsitesHubPage() {
 
       <div className={ui.stats}>
         {stats.map((stat) => (
-          <div key={stat.label} className={ui.stat}>
+          <div key={stat.label} className={`${ui.stat} ${w.elevate}`}>
             <span className={ui.statLabel}>{stat.label}</span>
             <span className={ui.statValue}>{stat.value}</span>
             <span className={ui.statHint}>{stat.hint}</span>
@@ -217,7 +218,10 @@ export default async function WebsitesHubPage() {
         ))}
       </div>
 
-      <section className={ui.panel} style={{ marginTop: 18 }}>
+      <section
+        className={`${ui.panel} ${w.elevate}`}
+        style={{ marginTop: 18 }}
+      >
         <h2 className={ui.panelTitle}>Recent pages</h2>
         <p className={ui.panelHint}>
           The pages you touched last — jump back into the builder, view the
@@ -233,13 +237,14 @@ export default async function WebsitesHubPage() {
             <Link
               key={card.name}
               href={card.href}
-              className={ui.card}
+              className={`${w.card} ${w.cardHover}`}
               style={{
                 display: "flex",
                 flexDirection: "column",
                 gap: 9,
                 padding: 20,
                 textDecoration: "none",
+                borderRadius: 18,
               }}
             >
               <span
@@ -281,7 +286,7 @@ export default async function WebsitesHubPage() {
           return (
             <div
               key={card.name}
-              className={ui.card}
+              className={w.card}
               aria-disabled="true"
               style={{
                 display: "flex",
@@ -289,6 +294,7 @@ export default async function WebsitesHubPage() {
                 gap: 9,
                 padding: 20,
                 opacity: 0.75,
+                borderRadius: 18,
               }}
             >
               <span
@@ -330,7 +336,10 @@ export default async function WebsitesHubPage() {
         })}
       </div>
 
-      <section className={ui.panel} style={{ marginTop: 18 }}>
+      <section
+        className={`${ui.panel} ${w.elevate}`}
+        style={{ marginTop: 18 }}
+      >
         <h2 className={ui.panelTitle}>How it works</h2>
         <p className={ui.panelHint} style={{ lineHeight: 1.65 }}>
           1. Create a site, then add pages by hand or from a template. 2. Edit

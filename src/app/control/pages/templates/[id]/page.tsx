@@ -5,10 +5,10 @@ import { createClient } from "@/lib/supabase/server";
 import { PAGE_TEMPLATES } from "@/lib/control/page-templates";
 import { SECTION_TYPES } from "@/types/control/pages";
 import type { SiteOption } from "../../template-card";
-import SubmitButton from "../../../ui/submit-button";
-import { createPageFromTemplate } from "../../actions";
+import UseTemplateControl from "../../use-template";
 import SectionPreview from "../../section-preview";
 import ui from "../../../ui/ui.module.css";
+import w from "../../../ui/websites-ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
 export const instant = false;
@@ -54,7 +54,7 @@ export default async function TemplateDemoPage({
     <main className={ui.page}>
       {/* Demo bar */}
       <div
-        className={ui.panel}
+        className={`${ui.panel} ${w.elevate}`}
         style={{
           display: "flex",
           flexWrap: "wrap",
@@ -93,29 +93,7 @@ export default async function TemplateDemoPage({
             ← All templates
           </Link>
           {sites.length > 0 ? (
-            <form
-              action={createPageFromTemplate}
-              className={ui.form}
-              style={{ display: "flex", gap: 8, alignItems: "flex-end" }}
-            >
-              <input type="hidden" name="template" value={template.id} />
-              <label className={ui.field}>
-                <span className={ui.label}>Site</span>
-                <select
-                  className={ui.select}
-                  name="site_id"
-                  required
-                  defaultValue={sites[0].id}
-                >
-                  {sites.map((site) => (
-                    <option key={site.id} value={site.id}>
-                      {site.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <SubmitButton label="Use this template" pendingLabel="Creating…" />
-            </form>
+            <UseTemplateControl templateId={template.id} sites={sites} />
           ) : (
             <Link href="/control/pages" className={ui.btnPrimary}>
               Create a site to use it

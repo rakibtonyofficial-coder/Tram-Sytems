@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { useRouter } from "next/navigation";
 import {
@@ -29,6 +29,7 @@ import {
   type SectionType,
 } from "@/types/control/pages";
 import { SectionFields, type FormOption } from "./section-editor";
+import { getFormsInline } from "./inline-actions";
 import SectionPreview from "./section-preview";
 import SoonBadge from "../ui/soon-badge";
 import ui from "../ui/ui.module.css";
@@ -129,7 +130,6 @@ const BuilderPreview = memo(function BuilderPreview({
  */
 export default function PageBuilder({
   initialSections,
-  forms,
   pageId,
   pageTitle,
   pageSlug,
@@ -140,7 +140,6 @@ export default function PageBuilder({
   sitePages,
 }: {
   initialSections: PageSection[];
-  forms: FormOption[];
   pageId: string;
   pageTitle: string;
   pageSlug: string;
@@ -159,11 +158,38 @@ export default function PageBuilder({
   const dragIndex = useRef<number | null>(null);
   const [dragging, setDragging] = useState<number | null>(null);
 
+  // Form options load ON DEMAND: they only matter when a form
+  // block's settings are open, so they stay out of the builder's
+  // first server load entirely. null = not fetched yet; the first
+  // selection of a form block (existing or just added from the
+  // picker — both change the selected section) fetches the list
+  // once via getFormsInline.
+  const [forms, setForms] = useState<FormOption[] | null>(null);
+  const formsRequested = useRef(false);
+
   const selectedSection =
     sections.length > 0
       ? sections[Math.min(selected, sections.length - 1)]
       : null;
   const isLive = published && sitePublished;
+
+  const selectedType = selectedSection?.type;
+  useEffect(() => {
+    if (selectedType !== "form" || forms !== null || formsRequested.current) {
+      return;
+    }
+    formsRequested.current = true;
+    let cancelled = false;
+    getFormsInline().then((result) => {
+      if (cancelled) return;
+      // On failure fall back to an empty list (the select shows
+      // its placeholder) rather than blocking the builder.
+      setForms(result.ok ? result.forms : []);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedType, forms]);
 
   function addSection(type: SectionType) {
     setSections((current) => {
@@ -502,7 +528,8 @@ export default function PageBuilder({
               <>
                 <SectionFields
                   section={selectedSection}
-                  forms={forms}
+                  forms={forms ?? []}
+                  formsLoading={forms === null}
                   onProps={(patch) =>
                     updateProps(
                       Math.min(selected, sections.length - 1),

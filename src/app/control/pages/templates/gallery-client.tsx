@@ -9,14 +9,17 @@ import {
 } from "@/lib/control/page-templates";
 import TemplateCard, { type SiteOption } from "../template-card";
 import ui from "../../ui/ui.module.css";
+import w from "../../ui/websites-ui.module.css";
 
 type CategoryFilter = TemplateCategory | "All";
 
 /**
- * GHL-style template picker: category chips + search filter the
- * grid instantly on the client (the template definitions are an
- * in-code module, so filtering costs zero requests). Cards lazy-
- * mount their previews, so first paint stays fast with any count.
+ * GHL-style template picker: a clean white filter bar (title +
+ * count on the left, search on the right, category chips beneath)
+ * over the card grid. Filtering is instant and client-side — the
+ * template definitions are an in-code module, so it costs zero
+ * requests — and cards lazy-mount their previews, so first paint
+ * stays fast with any template count.
  */
 export default function GalleryClient({ sites }: { sites: SiteOption[] }) {
   const [category, setCategory] = useState<CategoryFilter>("All");
@@ -33,78 +36,48 @@ export default function GalleryClient({ sites }: { sites: SiteOption[] }) {
     });
   }, [category, query]);
 
-  const chipStyle = (active: boolean): React.CSSProperties => ({
-    padding: "7px 13px",
-    borderRadius: 999,
-    border: "1px solid var(--tc-border)",
-    background: active ? "var(--tc-red)" : "var(--tc-panel)",
-    color: active ? "#FFFFFF" : "var(--tc-muted)",
-    fontSize: 13,
-    fontWeight: 600,
-    cursor: "pointer",
-    whiteSpace: "nowrap",
-  });
+  const chip = (value: CategoryFilter, label: string) => (
+    <button
+      key={value}
+      type="button"
+      className={`${w.chipBtn} ${category === value ? w.chipBtnActive : ""}`}
+      onClick={() => setCategory(value)}
+      aria-pressed={category === value}
+    >
+      {label}
+    </button>
+  );
 
   return (
     <div>
-      <div
-        style={{
-          display: "flex",
-          flexWrap: "wrap",
-          gap: 10,
-          alignItems: "center",
-          marginBottom: 16,
-        }}
-      >
+      <div className={`${w.card} ${w.filterBar}`}>
+        <div className={w.filterTop}>
+          <h2 className={w.filterTitle}>Browse templates</h2>
+          <span className={w.filterCount}>
+            {filtered.length} of {PAGE_TEMPLATES.length} template
+            {PAGE_TEMPLATES.length === 1 ? "" : "s"}
+            {category !== "All" ? ` in ${category}` : ""}
+          </span>
+          <label className={w.searchWrap}>
+            <Search size={15} aria-hidden className={w.searchIcon} />
+            <input
+              className={`${ui.input} ${w.searchInput}`}
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search templates…"
+              aria-label="Search templates"
+            />
+          </label>
+        </div>
         <div
-          style={{
-            display: "flex",
-            gap: 6,
-            flexWrap: "wrap",
-            alignItems: "center",
-          }}
+          className={w.chipRow}
           role="group"
           aria-label="Filter templates by category"
         >
-          <button
-            type="button"
-            style={chipStyle(category === "All")}
-            onClick={() => setCategory("All")}
-            aria-pressed={category === "All"}
-          >
-            All
-          </button>
-          {TEMPLATE_CATEGORIES.map((entry) => (
-            <button
-              key={entry}
-              type="button"
-              style={chipStyle(category === entry)}
-              onClick={() => setCategory(entry)}
-              aria-pressed={category === entry}
-            >
-              {entry}
-            </button>
-          ))}
+          {chip("All", "All")}
+          {TEMPLATE_CATEGORIES.map((entry) => chip(entry, entry))}
         </div>
-        <label
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 8,
-            marginLeft: "auto",
-            flex: "0 1 260px",
-          }}
-        >
-          <Search size={15} aria-hidden style={{ color: "var(--tc-muted)" }} />
-          <input
-            className={ui.input}
-            type="search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search templates…"
-            aria-label="Search templates"
-          />
-        </label>
       </div>
 
       {filtered.length === 0 ? (

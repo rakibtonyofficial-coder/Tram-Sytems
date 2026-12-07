@@ -2,15 +2,17 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronRight, Globe } from "lucide-react";
 import type { SiteTheme } from "@/types/control/pages";
 import { deleteSite, updateSite } from "./actions";
 import { toggleSitePublished } from "./inline-actions";
 import ListToast from "./list-toast";
+import StatusPill, { pageStatus } from "./status-pill";
 import { formatRelative } from "../ui/relative-time";
 import SoonBadge from "../ui/soon-badge";
 import SubmitButton from "../ui/submit-button";
 import ui from "../ui/ui.module.css";
+import w from "../ui/websites-ui.module.css";
 
 export type SiteListRow = {
   id: string;
@@ -31,10 +33,11 @@ export type PageLite = {
 };
 
 /**
- * GHL-style websites list: one row per site with page count, total
- * views and updated time; the publish pill is an optimistic toggle
- * (flips instantly, rolls back with a toast on failure); expanding
- * a row shows its pages inline plus the site settings form.
+ * GHL-style websites list: one white card per site with page
+ * count, total views and updated time; the publish pill is an
+ * optimistic toggle (flips instantly, rolls back with a toast on
+ * failure); expanding a card shows its pages as tidy sub-rows plus
+ * the site settings form in a muted inner box.
  */
 export default function SitesClient({
   sites,
@@ -106,24 +109,13 @@ function SiteRow({
   }
 
   return (
-    <div>
-      <div className={ui.listRow}>
+    <div className={`${w.card} ${w.siteCard}`}>
+      <div className={w.siteHead}>
         <button
           type="button"
           onClick={onToggleExpand}
           aria-expanded={expanded}
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 10,
-            background: "none",
-            border: "none",
-            padding: 0,
-            cursor: "pointer",
-            textAlign: "left",
-            flex: 1,
-            minWidth: 0,
-          }}
+          className={w.siteExpandBtn}
         >
           {expanded ? (
             <ChevronDown size={16} aria-hidden style={{ flexShrink: 0 }} />
@@ -132,17 +124,13 @@ function SiteRow({
           )}
           <span
             aria-hidden
-            style={{
-              width: 12,
-              height: 12,
-              borderRadius: 999,
-              flexShrink: 0,
-              background: site.theme?.primary_color || "var(--tc-red)",
-              boxShadow: "0 0 0 3px rgba(87, 70, 44, 0.10)",
-            }}
-          />
+            className={w.siteSwatch}
+            style={{ background: site.theme?.primary_color || "var(--tc-red)" }}
+          >
+            <Globe size={17} />
+          </span>
           <span style={{ minWidth: 0 }}>
-            <span className={ui.cardTitle} style={{ display: "block" }}>
+            <span className={ui.cardTitle} style={{ display: "block", fontSize: 14 }}>
               {site.name}
             </span>
             <span className={ui.cardMeta} style={{ display: "block" }}>
@@ -159,18 +147,15 @@ function SiteRow({
             onClick={togglePublish}
             aria-pressed={published}
             title={published ? "Unpublish this site" : "Publish this site"}
-            style={{ background: "none", border: "none", padding: 0, cursor: "pointer" }}
+            className={`${w.pill} ${published ? w.pillLive : ""}`}
           >
-            {published ? (
-              <span className={`${ui.badge} ${ui.badgeGreen}`}>Published</span>
-            ) : (
-              <span className={ui.badge}>Draft</span>
-            )}
+            <span className={w.pillDot} aria-hidden />
+            {published ? "Published" : "Draft"}
           </button>
           {firstPage ? (
             <Link
               href={`/control/pages/${firstPage.id}`}
-              className={`${ui.btnGhost} ${ui.btnSmall}`}
+              className={`${ui.btnPrimary} ${ui.btnSmall}`}
             >
               Builder
             </Link>
@@ -191,120 +176,109 @@ function SiteRow({
       </div>
 
       {expanded && (
-        <div style={{ padding: "6px 4px 20px" }}>
+        <div className={w.sitePages}>
           {pages.length > 0 && (
-            <div style={{ marginBottom: 16 }}>
-              {pages.map((page) => {
-                const isLive = page.is_published && published;
-                return (
-                  <div key={page.id} className={ui.listRow}>
-                    <div>
-                      <Link href={`/control/pages/${page.id}`}>
-                        {page.title}
-                      </Link>
-                      <span className={ui.cellMuted}>
-                        {" "}
-                        · /{page.slug} · {page.views} view
-                        {page.views === 1 ? "" : "s"} · updated{" "}
-                        {formatRelative(page.updated_at)}
-                      </span>
-                    </div>
-                    <div className={ui.linkRow}>
-                      {isLive ? (
-                        <span className={`${ui.badge} ${ui.badgeGreen}`}>
-                          Live
-                        </span>
-                      ) : page.is_published ? (
-                        <span className={`${ui.badge} ${ui.badgeAmber}`}>
-                          Site is draft
-                        </span>
-                      ) : (
-                        <span className={ui.badge}>Draft</span>
-                      )}
-                      <Link
-                        href={`/control/pages/${page.id}`}
+            <div>
+              {pages.map((page) => (
+                <div key={page.id} className={w.pageRow}>
+                  <div style={{ minWidth: 0 }}>
+                    <Link href={`/control/pages/${page.id}`}>{page.title}</Link>
+                    <span className={ui.cellMuted}>
+                      {" "}
+                      · /{page.slug} · {page.views} view
+                      {page.views === 1 ? "" : "s"} · updated{" "}
+                      {formatRelative(page.updated_at)}
+                    </span>
+                  </div>
+                  <div className={ui.linkRow}>
+                    <StatusPill
+                      status={pageStatus(page.is_published, published)}
+                    />
+                    <Link
+                      href={`/control/pages/${page.id}`}
+                      className={`${ui.btnGhost} ${ui.btnSmall}`}
+                    >
+                      Edit in builder
+                    </Link>
+                    {page.is_published && published && (
+                      <a
+                        href={`/p/${page.slug}`}
+                        target="_blank"
+                        rel="noreferrer"
                         className={`${ui.btnGhost} ${ui.btnSmall}`}
                       >
-                        Edit in builder
-                      </Link>
-                      {isLive && (
-                        <a
-                          href={`/p/${page.slug}`}
-                          target="_blank"
-                          rel="noreferrer"
-                          className={`${ui.btnGhost} ${ui.btnSmall}`}
-                        >
-                          View live
-                        </a>
-                      )}
-                    </div>
+                        View live
+                      </a>
+                    )}
                   </div>
-                );
-              })}
+                </div>
+              ))}
             </div>
           )}
 
-          <form action={updateSite} className={ui.form}>
-            <input type="hidden" name="id" value={site.id} />
-            {/* Publish state is owned by the toggle above; the hidden
-                field keeps this form's save consistent with it. */}
-            {published && (
-              <input type="hidden" name="is_published" value="on" />
-            )}
-            <div className={ui.formRow}>
-              <label className={ui.field}>
-                <span className={ui.label}>Site name *</span>
-                <input
-                  className={ui.input}
-                  name="name"
-                  defaultValue={site.name}
-                  required
+          <div className={w.settingsBox}>
+            <form action={updateSite} className={ui.form}>
+              <input type="hidden" name="id" value={site.id} />
+              {/* Publish state is owned by the toggle above; the hidden
+                  field keeps this form's save consistent with it. */}
+              {published && (
+                <input type="hidden" name="is_published" value="on" />
+              )}
+              <div className={ui.formRow}>
+                <label className={ui.field}>
+                  <span className={ui.label}>Site name *</span>
+                  <input
+                    className={ui.input}
+                    name="name"
+                    defaultValue={site.name}
+                    required
+                  />
+                </label>
+                <label className={ui.field}>
+                  <span className={ui.label}>Slug *</span>
+                  <input
+                    className={ui.input}
+                    name="slug"
+                    defaultValue={site.slug}
+                    required
+                  />
+                </label>
+                <label className={ui.field}>
+                  <span className={ui.label}>Primary colour</span>
+                  <input
+                    className={ui.input}
+                    name="primary_color"
+                    defaultValue={site.theme?.primary_color ?? ""}
+                    placeholder="#C93435"
+                  />
+                </label>
+              </div>
+              <div className={ui.toolbar}>
+                <SubmitButton
+                  label="Save site"
+                  pendingLabel="Saving…"
+                  className={`${ui.btnPrimary} ${ui.btnSmall}`}
                 />
-              </label>
-              <label className={ui.field}>
-                <span className={ui.label}>Slug *</span>
-                <input
-                  className={ui.input}
-                  name="slug"
-                  defaultValue={site.slug}
-                  required
-                />
-              </label>
-              <label className={ui.field}>
-                <span className={ui.label}>Primary colour</span>
-                <input
-                  className={ui.input}
-                  name="primary_color"
-                  defaultValue={site.theme?.primary_color ?? ""}
-                  placeholder="#C93435"
-                />
-              </label>
-            </div>
-            <div className={ui.toolbar}>
-              <SubmitButton
-                label="Save site"
-                pendingLabel="Saving…"
-                className={`${ui.btnPrimary} ${ui.btnSmall}`}
-              />
-              <span className={ui.grow} />
-              <span
-                className={ui.cellMuted}
-                style={{ display: "flex", alignItems: "center", gap: 8 }}
-              >
-                Custom domain <SoonBadge /> — pages are served from
-                /p/&lt;slug&gt; for now.
-              </span>
-            </div>
-          </form>
+                <span className={ui.grow} />
+                <span
+                  className={ui.cellMuted}
+                  style={{ display: "flex", alignItems: "center", gap: 8 }}
+                >
+                  Custom domain <SoonBadge /> — pages are served from
+                  /p/&lt;slug&gt; for now.
+                </span>
+              </div>
+            </form>
 
-          <form action={deleteSite} style={{ marginTop: 10 }}>
-            <input type="hidden" name="id" value={site.id} />
-            <SubmitButton
-              label="Delete site"
-              pendingLabel="Deleting…"
-              className={`${ui.btnDanger} ${ui.btnSmall}`}
-            />
-          </form>
+            <form action={deleteSite} style={{ marginTop: 12 }}>
+              <input type="hidden" name="id" value={site.id} />
+              <SubmitButton
+                label="Delete site"
+                pendingLabel="Deleting…"
+                className={`${ui.btnDanger} ${ui.btnSmall}`}
+              />
+            </form>
+          </div>
         </div>
       )}
     </div>
