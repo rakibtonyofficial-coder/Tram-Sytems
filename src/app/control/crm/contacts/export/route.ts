@@ -3,6 +3,8 @@ import { createClient } from "@/lib/supabase/server";
 import { toCsvRow } from "../csv";
 import type { ContactDepth } from "../types";
 
+export const preferredRegion = "icn1"; // Run beside the Supabase DB (Seoul, ap-northeast-2) — set 2026-12-08
+
 // Authenticated route: exports every non-archived contact in the active
 // workspace as a CSV download. Reads the session (cookies) on every
 // request, which keeps it dynamic under Cache Components.

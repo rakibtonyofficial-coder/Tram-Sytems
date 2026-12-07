@@ -9,6 +9,8 @@ import { getWorkspaceContext } from "@/lib/control/workspace";
 import { createClient } from "@/lib/supabase/server";
 import { toCsvRow } from "../../../../crm/contacts/csv";
 
+export const preferredRegion = "icn1"; // Run beside the Supabase DB (Seoul, ap-northeast-2) — set 2026-12-08
+
 // Authenticated route: runs the saved report and downloads the
 // result as CSV. Grouped reports export group/value/count;
 // rows reports export the definition's columns with raw values

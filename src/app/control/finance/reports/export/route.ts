@@ -7,6 +7,8 @@ import {
   type ReportPreset,
 } from "../compute";
 
+export const preferredRegion = "icn1"; // Run beside the Supabase DB (Seoul, ap-northeast-2) — set 2026-12-08
+
 // Authenticated route: exports the P&L summary + monthly breakdown for
 // the selected period as a CSV download, in the report's headline
 // currency. Reads the session (cookies) on every request, which keeps

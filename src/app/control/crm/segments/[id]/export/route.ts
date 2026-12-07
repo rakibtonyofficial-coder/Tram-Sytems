@@ -2,6 +2,8 @@ import { getWorkspaceContext } from "@/lib/control/workspace";
 import { createClient } from "@/lib/supabase/server";
 import { evaluateSegment } from "../../evaluate";
 
+export const preferredRegion = "icn1"; // Run beside the Supabase DB (Seoul, ap-northeast-2) — set 2026-12-08
+
 // Streams the segment's matching contacts as a CSV download.
 // Columns mirror the contacts export: First name, Last name,
 // Email, Phone, Company, Lifecycle stage, Lead status, Source,
