@@ -48,23 +48,48 @@ export default async function MyWorkPage() {
   const rows = (data ?? []) as unknown as TaskDataRow[];
   const projects = (projectData ?? []) as { id: string; name: string }[];
 
-  // Wave 2: time entries for exactly those tasks (aggregated in JS)
-  // plus open-blocker counts for the blocked badges.
+  // Wave 2: aggregate time entries in Postgres so the page transfers
+  // one summary per task instead of up to 5,000 raw time-entry rows.
   const taskIds = rows.map((row) => row.id);
   let timeRows: TimeDataRow[] = [];
   let blockerCounts = new Map<string, number>();
   if (taskIds.length > 0) {
-    const [entryResult, counts] = await Promise.all([
-      supabase
-        .from("time_entries")
-        .select("task_id, user_id, minutes, started_at")
-        .eq("workspace_id", workspaceId)
-        .in("task_id", taskIds)
-        .limit(5000),
+    const [timeResult, counts] = await Promise.all([
+      supabase.rpc("get_task_time_summaries", {
+        p_workspace_id: workspaceId,
+        p_task_ids: taskIds,
+      }),
       loadOpenBlockerCounts(supabase, workspaceId, taskIds),
     ]);
-    timeRows = (entryResult.data ?? []) as TimeDataRow[];
+    const summaries = (timeResult.data ?? []) as {
+      taskId: string;
+      loggedMinutes: number;
+      runningEntryId: string | null;
+      runningUserId: string | null;
+      runningStartedAt: string | null;
+    }[];
+    timeRows = summaries.flatMap((summary) => [
+      ...(summary.loggedMinutes > 0
+        ? [{
+            task_id: summary.taskId,
+            user_id: "",
+            minutes: summary.loggedMinutes,
+            started_at: null,
+          }]
+        : []),
+      ...(summary.runningUserId && summary.runningStartedAt
+        ? [{
+            task_id: summary.taskId,
+            user_id: summary.runningUserId,
+            minutes: null,
+            started_at: summary.runningStartedAt,
+          }]
+        : []),
+    ]);
     blockerCounts = counts;
+    if (timeResult.error) {
+      console.error("Task time summary failed:", timeResult.error.message);
+    }
   }
 
   const tasks = assembleTaskViewTasks(rows, timeRows, blockerCounts);

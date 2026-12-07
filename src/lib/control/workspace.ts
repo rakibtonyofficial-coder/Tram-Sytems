@@ -15,14 +15,14 @@ export const getWorkspaceContext = cache(
   async (): Promise<WorkspaceContext> => {
   const supabase = await createClient();
 
-  // The proxy already refreshes and verifies the session JWT. Verify its
-  // claims here instead of making a second network request to Auth with
-  // getUser() on every authenticated navigation.
+  // Verify the JWT before using its identity for workspace access.
   const [{ data: claimsData, error: authError }, cookieStore] =
     await Promise.all([supabase.auth.getClaims(), cookies()]);
-  const claims = claimsData?.claims;
-  const userId = typeof claims?.sub === "string" ? claims.sub : null;
-  const email = typeof claims?.email === "string" ? claims.email : null;
+  const userId = claimsData?.claims?.sub ?? null;
+  const email =
+    typeof claimsData?.claims?.email === "string"
+      ? claimsData.claims.email
+      : null;
 
   if (authError || !userId) {
     redirect("/control/login");
