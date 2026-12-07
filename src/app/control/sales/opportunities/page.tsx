@@ -457,7 +457,7 @@ export default async function OpportunitiesPage({
     <main className={styles.page}>
       <div className={styles.header}>
         <div>
-          <p className={styles.kicker}>Tram Control / Sales</p>
+          <p className={styles.kicker}>Brand You Brain / Sales</p>
           <h1 className={styles.title}>
             Opportunities, <em>every deal.</em>
           </h1>

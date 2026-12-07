@@ -107,7 +107,7 @@ export default async function ExecutionLogsPage({
     <main className={ui.page}>
       <header className={ui.header}>
         <div>
-          <p className={ui.kicker}>Tram Control / Automation / Logs</p>
+          <p className={ui.kicker}>Brand You Brain / Automation / Logs</p>
           <h1 className={ui.title}>
             Execution logs, <em>every run on record.</em>
           </h1>

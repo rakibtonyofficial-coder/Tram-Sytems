@@ -211,7 +211,7 @@ export default async function SalesPipelinesPage({
     <main className={styles.page}>
       <div className={styles.header}>
         <div>
-          <p className={styles.kicker}>Tram Control / Sales</p>
+          <p className={styles.kicker}>Brand You Brain / Sales</p>
           <h1 className={styles.title}>
             Pipelines, <em>your way.</em>
           </h1>

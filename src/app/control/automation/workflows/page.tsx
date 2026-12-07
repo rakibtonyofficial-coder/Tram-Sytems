@@ -63,7 +63,7 @@ export default async function WorkflowsPage({
     <main className={ui.page}>
       <header className={ui.header}>
         <div>
-          <p className={ui.kicker}>Tram Control / Automation / Workflows</p>
+          <p className={ui.kicker}>Brand You Brain / Automation / Workflows</p>
           <h1 className={ui.title}>
             Workflows, <em>your rules.</em>
           </h1>

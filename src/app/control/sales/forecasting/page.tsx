@@ -15,7 +15,7 @@ export const instant = false;
 // - Weighted revenue: the same set, each deal weighted by its stage's
 //   probability.
 // - Won revenue: deals with status 'won' whose updated_at falls inside
-//   the period. Tram Control does not yet store a separate close
+//   the period. Brand You Brain does not yet store a separate close
 //   timestamp, so the last-updated date is the honest proxy.
 // - Currencies are never merged: headline figures use the currency with
 //   the most deals in scope, and the tables break down per currency.

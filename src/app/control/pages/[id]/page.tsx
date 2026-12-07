@@ -61,7 +61,7 @@ export default async function PageEditorPage({
     <main className={ui.page}>
       <header className={ui.header}>
         <div>
-          <p className={ui.kicker}>Tram Control / Websites</p>
+          <p className={ui.kicker}>Brand You Brain / Websites</p>
           <h1 className={ui.title}>{page.title}</h1>
           <p className={ui.subtitle}>
             {`Page on ${site?.name ?? "unknown site"} · ${context.workspace.name}`}

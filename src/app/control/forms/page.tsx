@@ -41,7 +41,7 @@ export default async function FormsPage({
     <main className={ui.page}>
       <header className={ui.header}>
         <div>
-          <p className={ui.kicker}>Tram Control / Lead Capture</p>
+          <p className={ui.kicker}>Brand You Brain / Lead Capture</p>
           <h1 className={ui.title}>Forms</h1>
           <p className={ui.subtitle}>
             {forms.length} form{forms.length === 1 ? "" : "s"} in {context.workspace.name}

@@ -273,7 +273,7 @@ export default async function LeadsPage({
     <main className={styles.page}>
       <div className={styles.header}>
         <div>
-          <p className={styles.kicker}>Tram Control / CRM</p>
+          <p className={styles.kicker}>Brand You Brain / CRM</p>
           <h1 className={styles.title}>
             Leads, <em>qualified.</em>
           </h1>

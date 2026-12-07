@@ -9,7 +9,7 @@ export default function ControlLoading() {
         justifyContent: "center",
         gap: "18px",
         background: "#0a0a0f",
-        color: "#f4f2ff",
+        color: "#ffffff",
         fontFamily: "inherit",
       }}
     >
@@ -23,11 +23,11 @@ export default function ControlLoading() {
           justifyContent: "center",
           fontSize: "26px",
           fontWeight: 700,
-          background: "linear-gradient(135deg, #7c5cff, #4f2ee0)",
+          background: "linear-gradient(135deg, #ff4d4d, #b91c1c)",
           animation: "tc-loading-pulse 1.1s ease-in-out infinite",
         }}
       >
-        T
+        B
       </div>
       <p style={{ fontSize: "14px", letterSpacing: "0.08em", opacity: 0.75 }}>
         LOADING…

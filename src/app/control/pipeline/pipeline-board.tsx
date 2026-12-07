@@ -188,7 +188,7 @@ export default function PipelineBoard({
     <main className={styles.page}>
       <div className={styles.header}>
         <div>
-          <p className={styles.kicker}>Tram Control / Sales Pipeline</p>
+          <p className={styles.kicker}>Brand You Brain / Sales Pipeline</p>
           <h1 className={styles.title}>{pipelineName}</h1>
           <p className={styles.subtitle}>
             {workspaceName} — drag deals between stages to keep the pipeline
@@ -297,8 +297,8 @@ export default function PipelineBoard({
               style={
                 isDragOver
                   ? {
-                      borderColor: "rgba(168, 121, 255, 0.65)",
-                      background: "rgba(139, 92, 246, 0.08)",
+                      borderColor: "rgba(255, 77, 77, 0.65)",
+                      background: "rgba(239, 68, 68, 0.08)",
                     }
                   : undefined
               }

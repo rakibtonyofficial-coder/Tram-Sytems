@@ -1,4 +1,4 @@
-/* Tram Control premium UI kit — same design language as the dashboard
+/* Brand You Brain premium UI kit — same design language as the dashboard
    (globals.css tc-* tokens): deep dark surfaces, glass panels, purple
    accent, tight premium typography. Module pages use these classes
    instead of the old plain crm.module.css look. */
@@ -35,7 +35,7 @@
   margin: 0;
 }
 .title em {
-  color: #b38aff;
+  color: #ff7a7a;
   font-style: normal;
 }
 .subtitle {
@@ -69,13 +69,13 @@
   white-space: nowrap;
 }
 .btnPrimary {
-  background: linear-gradient(135deg, #8b5cf6, #6d28d9);
+  background: linear-gradient(135deg, #ef4444, #b91c1c);
   color: #fff;
-  box-shadow: 0 8px 24px rgba(124, 92, 246, 0.35);
+  box-shadow: 0 8px 24px rgba(239, 68, 68, 0.35);
 }
 .btnPrimary:hover {
   transform: translateY(-1px);
-  box-shadow: 0 12px 30px rgba(124, 92, 246, 0.45);
+  box-shadow: 0 12px 30px rgba(239, 68, 68, 0.45);
 }
 .btnGhost {
   background: var(--tc-panel);
@@ -155,7 +155,7 @@
   position: absolute;
   inset: 0 0 auto 0;
   height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(168, 121, 255, 0.5), transparent);
+  background: linear-gradient(90deg, transparent, rgba(255, 77, 77, 0.5), transparent);
 }
 .statLabel {
   font-size: 10px;
@@ -259,9 +259,9 @@
   white-space: nowrap;
 }
 .badgePurple {
-  color: #d6bcff;
-  border-color: rgba(168, 121, 255, 0.4);
-  background: rgba(139, 92, 246, 0.16);
+  color: #ffb3b3;
+  border-color: rgba(255, 77, 77, 0.4);
+  background: rgba(239, 68, 68, 0.16);
 }
 .badgeGreen {
   color: #86efac;
@@ -314,8 +314,8 @@
 .input:focus,
 .select:focus,
 .textarea:focus {
-  border-color: rgba(168, 121, 255, 0.6);
-  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.18);
+  border-color: rgba(255, 77, 77, 0.6);
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.18);
 }
 .select option {
   background: #14121c;
@@ -344,7 +344,7 @@
   cursor: pointer;
 }
 .checkbox input {
-  accent-color: #8b5cf6;
+  accent-color: #ef4444;
   width: 16px;
   height: 16px;
 }
@@ -472,7 +472,7 @@
 .progressFill {
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, #8b5cf6, #c8a8ff);
+  background: linear-gradient(90deg, #ef4444, #ff9d9d);
 }
 
 /* ---------- Misc ---------- */

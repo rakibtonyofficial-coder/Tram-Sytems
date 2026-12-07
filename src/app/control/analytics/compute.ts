@@ -13,7 +13,7 @@ type ServerSupabase = Awaited<ReturnType<typeof createClient>>;
 // documented on the page itself):
 // - PERIOD: a [start, end) date range resolved from the preset, the
 //   same resolver the Finance reports use.
-// - WON / LOST DEALS: Tram Control keeps deals.status in sync with the
+// - WON / LOST DEALS: Brand You Brain keeps deals.status in sync with the
 //   Won/Lost pipeline stage, so a deal counts as won when its status is
 //   'won' OR its stage is named "Won" (likewise lost). There is no
 //   separate close timestamp, so "decided in period" means the deal's

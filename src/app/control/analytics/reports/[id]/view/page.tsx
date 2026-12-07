@@ -93,7 +93,7 @@ export default async function ReportViewPage({
       <header className={ui.header}>
         <div>
           <p className={ui.kicker}>
-            Tram Control / Analytics /{" "}
+            Brand You Brain / Analytics /{" "}
             <Link href={reportsListPath()}>Reports</Link>
           </p>
           <h1 className={ui.title}>{report.name}</h1>

@@ -297,7 +297,7 @@ export default async function FinanceOverviewPage() {
     <main className={ui.page}>
       <header className={ui.header}>
         <div>
-          <p className={ui.kicker}>Tram Control / Finance</p>
+          <p className={ui.kicker}>Brand You Brain / Finance</p>
           <h1 className={ui.title}>
             Finance, <em>clearly.</em>
           </h1>
@@ -471,7 +471,7 @@ export default async function FinanceOverviewPage() {
                   <div>
                     <Link
                       href={`/control/invoices/${invoice.id}`}
-                      style={{ color: "#c8a8ff", fontWeight: 600, fontSize: 13 }}
+                      style={{ color: "#ff9d9d", fontWeight: 600, fontSize: 13 }}
                     >
                       {invoice.number}
                     </Link>
@@ -516,7 +516,7 @@ export default async function FinanceOverviewPage() {
                   <div>
                     <Link
                       href={`/control/invoices/${invoice.id}`}
-                      style={{ color: "#c8a8ff", fontWeight: 600, fontSize: 13 }}
+                      style={{ color: "#ff9d9d", fontWeight: 600, fontSize: 13 }}
                     >
                       {invoice.number}
                     </Link>

@@ -20,7 +20,7 @@ const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 const CHIP_BACKGROUND: Record<string, string> = {
   todo: "rgba(255, 255, 255, 0.10)",
-  in_progress: "rgba(168, 121, 255, 0.28)",
+  in_progress: "rgba(255, 77, 77, 0.28)",
   review: "rgba(245, 197, 66, 0.22)",
   blocked: "rgba(248, 113, 113, 0.28)",
   done: "rgba(74, 222, 128, 0.20)",
@@ -125,7 +125,7 @@ export default async function TaskCalendarPage({
     <div className={styles.page}>
       <header className={styles.header}>
         <div>
-          <p className={styles.kicker}>Tram Control / Delivery</p>
+          <p className={styles.kicker}>Brand You Brain / Delivery</p>
           <h1 className={styles.title}>
             Task calendar, <em>by due date.</em>
           </h1>
@@ -210,7 +210,7 @@ export default async function TaskCalendarPage({
                 style={{
                   background: "var(--tc-panel)",
                   border: isToday
-                    ? "1px solid rgba(168, 121, 255, 0.65)"
+                    ? "1px solid rgba(255, 77, 77, 0.65)"
                     : "1px solid var(--tc-border)",
                   borderRadius: 12,
                   padding: 8,

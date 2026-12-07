@@ -129,12 +129,12 @@ export default async function SettingsPage({
     <main className={ui.page}>
       <header className={ui.header}>
         <div>
-          <p className={ui.kicker}>Tram Control / Settings</p>
+          <p className={ui.kicker}>Brand You Brain / Settings</p>
           <h1 className={ui.title}>
             Settings, <em>tuned.</em>
           </h1>
           <p className={ui.subtitle}>
-            Your profile, this workspace, and how Tram Control works for you.
+            Your profile, this workspace, and how Brand You Brain works for you.
           </p>
         </div>
       </header>
@@ -267,7 +267,7 @@ export default async function SettingsPage({
       <section className={ui.panel}>
         <h2 className={ui.panelTitle}>Preferences</h2>
         <p className={ui.panelHint}>
-          Defaults used when Tram Control shows money and times.
+          Defaults used when Brand You Brain shows money and times.
         </p>
         {preferencesAvailable ? (
           <form action={updatePreferences} className={ui.form}>

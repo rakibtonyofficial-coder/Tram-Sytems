@@ -67,7 +67,7 @@ export default async function PagesPage({
     <main className={ui.page}>
       <header className={ui.header}>
         <div>
-          <p className={ui.kicker}>Tram Control / Websites</p>
+          <p className={ui.kicker}>Brand You Brain / Websites</p>
           <h1 className={ui.title}>
             Pages &amp; <em>Sites</em>
           </h1>
@@ -132,7 +132,7 @@ export default async function PagesPage({
                         height: 12,
                         borderRadius: 999,
                         flexShrink: 0,
-                        background: site.theme?.primary_color || "#8b5cf6",
+                        background: site.theme?.primary_color || "#ef4444",
                         boxShadow: "0 0 0 3px rgba(255,255,255,0.06)",
                       }}
                     />
@@ -190,7 +190,7 @@ export default async function PagesPage({
                         className={ui.input}
                         name="primary_color"
                         defaultValue={site.theme?.primary_color ?? ""}
-                        placeholder="#8b5cf6"
+                        placeholder="#ef4444"
                       />
                     </label>
                   </div>
@@ -239,7 +239,7 @@ export default async function PagesPage({
               <input
                 className={ui.input}
                 name="primary_color"
-                placeholder="#8b5cf6"
+                placeholder="#ef4444"
               />
             </label>
           </div>
@@ -340,7 +340,7 @@ export default async function PagesPage({
                       name="template"
                       value={template.id}
                       defaultChecked={index === 0}
-                      style={{ accentColor: "#8b5cf6", width: 16, height: 16 }}
+                      style={{ accentColor: "#ef4444", width: 16, height: 16 }}
                     />
                     <span className={ui.cardTitle} style={{ margin: 0 }}>
                       {template.name}

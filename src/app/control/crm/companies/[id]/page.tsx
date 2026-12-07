@@ -281,7 +281,7 @@ export default async function CompanyProfilePage({
     <main className={styles.page}>
       <div className={styles.header}>
         <div>
-          <p className={styles.kicker}>Tram Control / CRM / Company</p>
+          <p className={styles.kicker}>Brand You Brain / CRM / Company</p>
           <h1 className={styles.title}>{company.name}</h1>
           <p className={styles.subtitle}>
             {company.industry ?? "Company profile"}

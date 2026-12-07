@@ -191,7 +191,7 @@ export default async function TaskDetailPage({
     <div className={styles.page}>
       <header className={styles.header}>
         <div>
-          <p className={styles.kicker}>Tram Control / Delivery / Task</p>
+          <p className={styles.kicker}>Brand You Brain / Delivery / Task</p>
           <h1 className={styles.title}>{task.title}</h1>
           <p className={styles.subtitle}>
             in {project.name} · {statusLabel(task.status)} · {task.priority}{" "}

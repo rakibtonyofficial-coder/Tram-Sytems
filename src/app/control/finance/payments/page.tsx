@@ -236,7 +236,7 @@ export default async function PaymentsPage({
     <main className={ui.page}>
       <header className={ui.header}>
         <div>
-          <p className={ui.kicker}>Tram Control / Finance / Payments</p>
+          <p className={ui.kicker}>Brand You Brain / Finance / Payments</p>
           <h1 className={ui.title}>
             Payments, <em>recorded.</em>
           </h1>

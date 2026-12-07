@@ -321,17 +321,13 @@ export default function ControlShell({
         }`}
       >
         <div className="tc-brand">
-          <div className="tc-brand-mark">
-            <span />
-            <span />
-            <span />
-          </div>
+          <div className="tc-brand-mark">B</div>
           {!collapsed && (
             <div className="tc-brand-copy">
               <strong>
-                tram<span>.</span>
+                Brand You <span>Brain</span>
               </strong>
-              <small>CONTROL CENTER</small>
+              <small>BUSINESS OS</small>
             </div>
           )}
           <button
@@ -576,13 +572,13 @@ export default function ControlShell({
                     height: 17,
                     padding: "0 5px",
                     borderRadius: 9,
-                    background: "#ad80ff",
+                    background: "#ff7a7a",
                     color: "#fff",
                     fontSize: 10,
                     fontWeight: 700,
                     display: "grid",
                     placeItems: "center",
-                    boxShadow: "0 0 9px rgba(173,128,255,.8)",
+                    boxShadow: "0 0 9px rgba(255,122,122,.8)",
                   }}
                 >
                   {notificationCount > 99 ? "99+" : notificationCount}
@@ -669,7 +665,7 @@ export default function ControlShell({
                               {workspace.role}
                             </small>
                             {isCurrent && (
-                              <Check size={15} style={{ color: "#ad80ff" }} />
+                              <Check size={15} style={{ color: "#ff7a7a" }} />
                             )}
                           </button>
                         </form>
@@ -681,7 +677,7 @@ export default function ControlShell({
                       style={{ height: 38, cursor: "default" }}
                     >
                       <span>{workspaceName}</span>
-                      <Check size={15} style={{ color: "#ad80ff" }} />
+                      <Check size={15} style={{ color: "#ff7a7a" }} />
                     </div>
                   )}
 

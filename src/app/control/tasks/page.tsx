@@ -146,7 +146,7 @@ export default async function MyWorkPage() {
     <div className={styles.page}>
       <header className={styles.header}>
         <div>
-          <p className={styles.kicker}>Tram Control / Delivery</p>
+          <p className={styles.kicker}>Brand You Brain / Delivery</p>
           <h1 className={styles.title}>
             My <em>Work</em>
           </h1>

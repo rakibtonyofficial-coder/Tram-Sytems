@@ -50,7 +50,7 @@ export default async function SegmentDetailPage({
       <main className={styles.page}>
         <div className={styles.header}>
           <div>
-            <p className={styles.kicker}>Tram Control / CRM / Segments</p>
+            <p className={styles.kicker}>Brand You Brain / CRM / Segments</p>
             <h1 className={styles.title}>
               Segments, <em>sharper audiences.</em>
             </h1>
@@ -139,7 +139,7 @@ export default async function SegmentDetailPage({
     <main className={styles.page}>
       <div className={styles.header}>
         <div>
-          <p className={styles.kicker}>Tram Control / CRM / Segments</p>
+          <p className={styles.kicker}>Brand You Brain / CRM / Segments</p>
           <h1 className={styles.title}>{segment.name}</h1>
           <p className={styles.subtitle}>
             {segment.description ??

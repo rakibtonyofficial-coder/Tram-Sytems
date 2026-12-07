@@ -35,7 +35,7 @@ function MessageCard({
   return (
     <main className={styles.shell}>
       <div className={styles.card}>
-        <p className={styles.kicker}>Tram Systems</p>
+        <p className={styles.kicker}>Brand You Brain</p>
         <h1 className={styles.title}>{title}</h1>
         <div className={styles.description}>{children}</div>
       </div>
@@ -111,13 +111,13 @@ export default async function JoinPage({
   return (
     <main className={styles.shell}>
       <div className={styles.card}>
-        <p className={styles.kicker}>Tram Systems · Workspace invite</p>
+        <p className={styles.kicker}>Brand You Brain · Workspace invite</p>
         <h1 className={styles.title}>
           You&apos;re invited to join {workspaceName}
         </h1>
         <p className={styles.description}>
           Accepting this invite adds you to the {workspaceName} workspace on
-          Tram Control with the role below.
+          Brand You Brain with the role below.
         </p>
         <div className={styles.meta}>
           <span className={styles.badge}>{preview.role}</span>
@@ -147,7 +147,7 @@ export default async function JoinPage({
           <>
             <p className={styles.description}>
               Sign in with the email address this invite was sent to, then
-              come back to this link to accept it. New to Tram Control? You
+              come back to this link to accept it. New to Brand You Brain? You
               can create your account on the sign-in page first.
             </p>
             <Link className={styles.button} href="/control/login">

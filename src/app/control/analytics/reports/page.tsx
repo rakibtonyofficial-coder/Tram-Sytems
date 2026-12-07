@@ -79,7 +79,7 @@ export default async function ReportsPage({
     <main className={ui.page}>
       <header className={ui.header}>
         <div>
-          <p className={ui.kicker}>Tram Control / Analytics / Reports</p>
+          <p className={ui.kicker}>Brand You Brain / Analytics / Reports</p>
           <h1 className={ui.title}>
             Reports, <em>built your way.</em>
           </h1>

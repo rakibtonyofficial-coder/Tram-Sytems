@@ -106,7 +106,7 @@ export default async function SalesPipelineDetailPage({
       <main className={styles.page}>
         <div className={styles.header}>
           <div>
-            <p className={styles.kicker}>Tram Control / Sales</p>
+            <p className={styles.kicker}>Brand You Brain / Sales</p>
             <h1 className={styles.title}>
               Pipeline <em>not found</em>
             </h1>
@@ -198,7 +198,7 @@ export default async function SalesPipelineDetailPage({
     <main className={styles.page}>
       <div className={styles.header}>
         <div>
-          <p className={styles.kicker}>Tram Control / Sales / Pipelines</p>
+          <p className={styles.kicker}>Brand You Brain / Sales / Pipelines</p>
           <h1 className={styles.title}>
             {pipeline.name}{" "}
             {pipeline.is_default && (

@@ -47,7 +47,7 @@ export default async function FunnelsPage({
     <main className={ui.page}>
       <header className={ui.header}>
         <div>
-          <p className={ui.kicker}>Tram Control / Websites</p>
+          <p className={ui.kicker}>Brand You Brain / Websites</p>
           <h1 className={ui.title}>
             <em>Funnels</em>
           </h1>
@@ -157,7 +157,7 @@ export default async function FunnelsPage({
               <input
                 className={ui.input}
                 name="primary_color"
-                placeholder="#8b5cf6"
+                placeholder="#ef4444"
               />
             </label>
           </div>

@@ -1,5 +1,5 @@
 // =========================================================
-// TRAM CONTROL — AUTOMATION ENGINE (spec Module 08)
+// BRAND YOU BRAIN — AUTOMATION ENGINE (spec Module 08)
 // Server-only. Executes the rule-based workflows stored in
 // automation_workflows: app actions call emitAutomationEvent()
 // after a business write succeeds; the engine claims an

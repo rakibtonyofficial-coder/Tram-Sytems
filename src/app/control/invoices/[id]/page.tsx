@@ -162,7 +162,7 @@ export default async function InvoiceDetailPage({
     <main className={ui.page}>
       <header className={ui.header}>
         <div>
-          <p className={ui.kicker}>Tram Control / Billing / Invoice</p>
+          <p className={ui.kicker}>Brand You Brain / Billing / Invoice</p>
           <h1 className={ui.title}>{invoice.number}</h1>
           <p className={ui.subtitle}>
             {clientName} · {invoice.status}
@@ -189,7 +189,7 @@ export default async function InvoiceDetailPage({
                 Linked project:{" "}
                 <Link
                   href={`/control/projects/${linkedProject.id}`}
-                  style={{ color: "#c8a8ff", fontWeight: 600 }}
+                  style={{ color: "#ff9d9d", fontWeight: 600 }}
                 >
                   {linkedProject.name}
                 </Link>
@@ -411,7 +411,7 @@ export default async function InvoiceDetailPage({
               <span className={ui.cellStrong} style={{ fontSize: 15 }}>Balance due</span>
               <span
                 className={`${ui.mono} ${ui.cellStrong}`}
-                style={{ fontSize: 20, color: "#b38aff" }}
+                style={{ fontSize: 20, color: "#ff7a7a" }}
               >
                 {formatMoney(Math.max(totals.balanceCents, 0), invoice.currency)}
               </span>

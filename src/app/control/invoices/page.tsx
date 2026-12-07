@@ -147,7 +147,7 @@ export default async function InvoicesPage({
     <main className={ui.page}>
       <header className={ui.header}>
         <div>
-          <p className={ui.kicker}>Tram Control / Billing</p>
+          <p className={ui.kicker}>Brand You Brain / Billing</p>
           <h1 className={ui.title}>Invoices</h1>
           <p className={ui.subtitle}>
             {invoices.length} invoice{invoices.length === 1 ? "" : "s"} in {context.workspace.name}

@@ -35,7 +35,7 @@ export default async function ProductsPage({
     <main className={ui.page}>
       <header className={ui.header}>
         <div>
-          <p className={ui.kicker}>Tram Control / Billing</p>
+          <p className={ui.kicker}>Brand You Brain / Billing</p>
           <h1 className={ui.title}>Products</h1>
           <p className={ui.subtitle}>
             {products.length} product{products.length === 1 ? "" : "s"} in {context.workspace.name}

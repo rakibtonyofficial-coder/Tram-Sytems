@@ -1,5 +1,5 @@
 // =========================================================
-// TRAM CONTROL — AUTOMATION CATALOG (spec Module 08)
+// BRAND YOU BRAIN — AUTOMATION CATALOG (spec Module 08)
 // Pure data + types describing every trigger, condition field
 // and action the automation engine (lib/control/automation.ts)
 // understands. This module has NO server imports on purpose:
@@ -475,7 +475,7 @@ export const ACTION_MAP: Record<string, ActionDef> = Object.fromEntries(
 );
 
 /** Actions the builder shows greyed out: real features that are
- *  blocked on infrastructure Tram Control does not have yet.
+ *  blocked on infrastructure Brand You Brain does not have yet.
  *  The engine has no executor for them — if one is ever saved
  *  into a workflow it is skipped with the reason below. */
 export const DISABLED_ACTIONS: Array<{

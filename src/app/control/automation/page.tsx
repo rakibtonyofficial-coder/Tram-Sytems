@@ -70,7 +70,7 @@ export default async function AutomationOverviewPage({
     <main className={ui.page}>
       <header className={ui.header}>
         <div>
-          <p className={ui.kicker}>Tram Control / Automation</p>
+          <p className={ui.kicker}>Brand You Brain / Automation</p>
           <h1 className={ui.title}>
             Automation, <em>working while you don&rsquo;t.</em>
           </h1>
@@ -139,7 +139,7 @@ export default async function AutomationOverviewPage({
       <section className={ui.panel}>
         <h2 className={ui.panelTitle}>How automation runs here</h2>
         <p className={ui.panelHint}>
-          Most workflows fire from real actions inside Tram Control: creating
+          Most workflows fire from real actions inside Brand You Brain: creating
           a contact, moving a deal, completing a task, recording a payment and
           the other events listed in the builder run their active workflows
           immediately, and every run is written to the execution logs.
@@ -147,7 +147,7 @@ export default async function AutomationOverviewPage({
         <p className={ui.panelHint}>
           Three kinds of checks are time-based — invoices going overdue, task
           deadlines approaching, and workflows set to run on a daily or weekly
-          schedule. Tram Control has no background worker connected yet, so
+          schedule. Brand You Brain has no background worker connected yet, so
           those run when a team member clicks the button below (the sweep).
           Nothing is silently skipped: if the sweep has not run, those
           workflows simply have not fired yet, and the logs show exactly what

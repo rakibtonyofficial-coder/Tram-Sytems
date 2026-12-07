@@ -83,7 +83,7 @@ export default async function ControlPipelinePage({
       <main className={styles.page}>
         <div className={styles.header}>
           <div>
-            <p className={styles.kicker}>Tram Control / Sales Pipeline</p>
+            <p className={styles.kicker}>Brand You Brain / Sales Pipeline</p>
             <h1 className={styles.title}>
               Sales <em>Pipeline</em>
             </h1>

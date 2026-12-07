@@ -184,7 +184,7 @@ export default async function NotificationsPage() {
     <div className={ui.page}>
       <header className={ui.header}>
         <div>
-          <p className={ui.kicker}>Tram Control / Notifications</p>
+          <p className={ui.kicker}>Brand You Brain / Notifications</p>
           <h1 className={ui.title}>
             Notifications, <em>nothing missed.</em>
           </h1>
@@ -266,7 +266,7 @@ export default async function NotificationsPage() {
                             width: 8,
                             height: 8,
                             borderRadius: 999,
-                            background: "#a879ff",
+                            background: "#ff4d4d",
                             marginTop: 6,
                             flexShrink: 0,
                           }}

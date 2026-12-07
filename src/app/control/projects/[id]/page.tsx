@@ -348,7 +348,7 @@ export default async function ProjectDetailPage({
     <div className={styles.page}>
       <header className={styles.header}>
         <div>
-          <p className={styles.kicker}>Tram Control / Delivery / Project</p>
+          <p className={styles.kicker}>Brand You Brain / Delivery / Project</p>
           <h1 className={styles.title}>{project.name}</h1>
           <p className={styles.subtitle}>
             {[

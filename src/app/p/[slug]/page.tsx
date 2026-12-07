@@ -56,7 +56,7 @@ export default async function PublicPageRoute({
     })
   );
 
-  const accent = page.theme?.primary_color || "#8b5cf6";
+  const accent = page.theme?.primary_color || "#ef4444";
 
   return (
     <main

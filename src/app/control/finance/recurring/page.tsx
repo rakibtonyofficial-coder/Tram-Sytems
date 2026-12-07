@@ -147,7 +147,7 @@ export default async function RecurringBillingPage({
     <main className={ui.page}>
       <header className={ui.header}>
         <div>
-          <p className={ui.kicker}>Tram Control / Finance / Recurring billing</p>
+          <p className={ui.kicker}>Brand You Brain / Finance / Recurring billing</p>
           <h1 className={ui.title}>
             Recurring billing, <em>on rhythm.</em>
           </h1>
@@ -198,7 +198,7 @@ export default async function RecurringBillingPage({
       )}
 
       <div className={ui.notice}>
-        <strong>How generation works:</strong> Tram Control does not run a
+        <strong>How generation works:</strong> Brand You Brain does not run a
         background billing job yet, so invoices are <em>not</em> created
         automatically overnight. Generation happens here, under your sign-in,
         when you click “Generate due invoices”. This page always shows exactly

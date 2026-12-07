@@ -479,7 +479,7 @@ export default async function AnalyticsOverviewPage({
         dated inside the selected period; <strong>“now” figures</strong>{" "}
         (open pipeline, active and overdue projects, overdue tasks,
         outstanding balances) are current snapshots that do not change
-        with the period. <strong>Won/lost timing:</strong> Tram Control
+        with the period. <strong>Won/lost timing:</strong> Brand You Brain
         does not store a separate close date for deals, so a deal counts
         as decided in the period its record was last updated while in the
         Won or Lost stage (status and stage are kept in sync) — the same

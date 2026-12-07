@@ -28,7 +28,7 @@ export async function GET(request: Request) {
   const currency = report.headlineCurrency;
 
   const lines: string[] = [
-    toCsvRow(["Tram Control — Profit & Loss export"]),
+    toCsvRow(["Brand You Brain — Profit & Loss export"]),
     toCsvRow(["Workspace", context.workspace.name]),
     toCsvRow(["Period", report.period.label]),
     toCsvRow(["Currency", currency]),

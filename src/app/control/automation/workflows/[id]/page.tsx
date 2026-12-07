@@ -126,7 +126,7 @@ export default async function WorkflowBuilderPage({
       <header className={ui.header}>
         <div>
           <p className={ui.kicker}>
-            Tram Control / Automation /{" "}
+            Brand You Brain / Automation /{" "}
             <Link href="/control/automation/workflows">Workflows</Link>
           </p>
           <h1 className={ui.title}>

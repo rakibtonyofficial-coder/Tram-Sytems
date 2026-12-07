@@ -17,7 +17,7 @@
 .kicker {
   font-size: 11px;
   letter-spacing: 0.22em;
-  color: #b68aff;
+  color: #ff7a7a;
   text-transform: uppercase;
   margin: 0 0 6px;
 }
@@ -52,7 +52,7 @@
 }
 
 .nav a:hover {
-  border-color: rgba(182, 138, 255, 0.55);
+  border-color: rgba(255, 122, 122, 0.55);
   color: #fff;
 }
 
@@ -95,7 +95,7 @@
 }
 
 .button {
-  background: linear-gradient(135deg, #8b5cf6, #b68aff);
+  background: linear-gradient(135deg, #ef4444, #ff7a7a);
   color: #fff;
   border: 0;
   border-radius: 10px;
@@ -171,7 +171,7 @@
 }
 
 .table a:hover {
-  color: #b68aff;
+  color: #ff7a7a;
 }
 
 .badge {
@@ -181,9 +181,9 @@
   text-transform: uppercase;
   padding: 4px 10px;
   border-radius: 999px;
-  border: 1px solid rgba(182, 138, 255, 0.4);
+  border: 1px solid rgba(255, 122, 122, 0.4);
   color: #d9c6ff;
-  background: rgba(139, 92, 246, 0.14);
+  background: rgba(239, 68, 68, 0.14);
   white-space: nowrap;
 }
 
@@ -216,7 +216,7 @@
 }
 
 .timelineItem {
-  border-left: 2px solid rgba(182, 138, 255, 0.35);
+  border-left: 2px solid rgba(255, 122, 122, 0.35);
   padding: 2px 0 2px 14px;
 }
 

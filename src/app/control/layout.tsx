@@ -2,8 +2,8 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Tram Control — Tram Systems",
-  description: "The operating workspace for Tram Systems.",
+  title: "Brand You Brain",
+  description: "The operating workspace for Brand You Brain.",
 };
 
 export default function ControlLayout({

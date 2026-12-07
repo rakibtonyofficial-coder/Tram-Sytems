@@ -162,7 +162,7 @@ export default async function ContactProfilePage({
     <main className={styles.page}>
       <div className={styles.header}>
         <div>
-          <p className={styles.kicker}>Tram Control / CRM / Contact</p>
+          <p className={styles.kicker}>Brand You Brain / CRM / Contact</p>
           <h1 className={styles.title}>{contactName(contact)}</h1>
           <p className={styles.subtitle}>
             {contact.companies

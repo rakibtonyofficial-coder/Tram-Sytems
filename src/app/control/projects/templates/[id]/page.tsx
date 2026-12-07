@@ -103,7 +103,7 @@ export default async function ProjectTemplateDetailPage({
     <div className={styles.page}>
       <header className={styles.header}>
         <div>
-          <p className={styles.kicker}>Tram Control / Templates</p>
+          <p className={styles.kicker}>Brand You Brain / Templates</p>
           <h1 className={styles.title}>
             {template.name}
           </h1>

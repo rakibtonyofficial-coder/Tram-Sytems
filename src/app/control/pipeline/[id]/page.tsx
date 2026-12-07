@@ -174,7 +174,7 @@ export default async function DealDetailPage({
       <main className={styles.page}>
         <div className={styles.header}>
           <div>
-            <p className={styles.kicker}>Tram Control / Sales Pipeline</p>
+            <p className={styles.kicker}>Brand You Brain / Sales Pipeline</p>
             <h1 className={styles.title}>Deal</h1>
           </div>
           <div className={styles.headerActions}>
@@ -289,7 +289,7 @@ export default async function DealDetailPage({
     <main className={styles.page}>
       <div className={styles.header}>
         <div>
-          <p className={styles.kicker}>Tram Control / Sales Pipeline / Deal</p>
+          <p className={styles.kicker}>Brand You Brain / Sales Pipeline / Deal</p>
           <h1 className={styles.title}>{deal.title}</h1>
           <p className={styles.subtitle}>{subtitleParts.join(" · ")}</p>
         </div>

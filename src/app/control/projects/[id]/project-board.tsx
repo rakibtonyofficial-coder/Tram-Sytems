@@ -96,8 +96,8 @@ export default function ProjectBoard({ projectId, tasks }: ProjectBoardProps) {
             style={
               isDragOver
                 ? {
-                    borderColor: "rgba(168, 121, 255, 0.65)",
-                    background: "rgba(139, 92, 246, 0.08)",
+                    borderColor: "rgba(255, 77, 77, 0.65)",
+                    background: "rgba(239, 68, 68, 0.08)",
                   }
                 : undefined
             }

@@ -68,7 +68,7 @@ export default async function FunnelEditorPage({
     <main className={ui.page}>
       <header className={ui.header}>
         <div>
-          <p className={ui.kicker}>Tram Control / Websites</p>
+          <p className={ui.kicker}>Brand You Brain / Websites</p>
           <h1 className={ui.title}>{funnel.name}</h1>
           <p className={ui.subtitle}>
             {`Funnel in ${context.workspace.name} · ${steps.length} step${steps.length === 1 ? "" : "s"}`}
@@ -146,7 +146,7 @@ export default async function FunnelEditorPage({
                 className={ui.input}
                 name="primary_color"
                 defaultValue={funnel.theme?.primary_color ?? ""}
-                placeholder="#8b5cf6"
+                placeholder="#ef4444"
               />
             </label>
           </div>

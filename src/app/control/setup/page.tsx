@@ -31,12 +31,12 @@ export default async function WorkspaceSetupPage({
       <div className="tc-login-shell" style={{ maxWidth: 560, minHeight: "auto" }}>
         <section className="tc-login-form-panel" style={{ gridColumn: "1 / -1" }}>
           <div className="tc-login-mobile-symbol" style={{ display: "grid" }}>
-            T
+            B
           </div>
 
           <div className="tc-login-form-heading">
             <span className="tc-login-form-label">
-              TRAM CONTROL / WORKSPACE SETUP
+              BRAND YOU BRAIN / WORKSPACE SETUP
             </span>
             <h2>Build your workspace.</h2>
             <p>

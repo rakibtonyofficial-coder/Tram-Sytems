@@ -29,7 +29,7 @@ export const WORKFLOW_TEMPLATES: WorkflowTemplate[] = [
     name: "New lead follow-up",
     description:
       "When a new lead is captured, create a follow-up task due in one day and notify the lead's owner, so no lead sits untouched.",
-    note: "Tasks live inside projects in Tram Control — after installing, open the builder and choose which project the follow-up task belongs to (the builder flags this until you do).",
+    note: "Tasks live inside projects in Brand You Brain — after installing, open the builder and choose which project the follow-up task belongs to (the builder flags this until you do).",
     triggerType: "lead_created",
     triggerConfig: {},
     conditions: [],

@@ -464,15 +464,11 @@ function Sidebar({
         }`}
       >
         <div className="tc-brand">
-          <div className="tc-brand-mark">
-            <span />
-            <span />
-            <span />
-          </div>
+          <div className="tc-brand-mark">B</div>
           {!collapsed && (
             <div className="tc-brand-copy">
-              <strong>tram<span>.</span></strong>
-              <small>CONTROL CENTER</small>
+              <strong>Brand You <span>Brain</span></strong>
+              <small>BUSINESS OS</small>
             </div>
           )}
           <button className="tc-mobile-close" onClick={onClose}>
@@ -666,15 +662,15 @@ function RevenueChart({
         >
           <defs>
             <linearGradient id="revenueFill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#A879FF" stopOpacity=".3" />
-              <stop offset="100%" stopColor="#A879FF" stopOpacity="0" />
+              <stop offset="0%" stopColor="#FF4D4D" stopOpacity=".3" />
+              <stop offset="100%" stopColor="#FF4D4D" stopOpacity="0" />
             </linearGradient>
           </defs>
           <path d={areaPath} fill="url(#revenueFill)" />
           <path
             d={linePath}
             fill="none"
-            stroke="#B68AFF"
+            stroke="#FF7A7A"
             strokeWidth="3"
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -919,13 +915,13 @@ export default function ControlDashboard({
                     height: 17,
                     padding: "0 5px",
                     borderRadius: 9,
-                    background: "#ad80ff",
+                    background: "#ff7a7a",
                     color: "#fff",
                     fontSize: 10,
                     fontWeight: 700,
                     display: "grid",
                     placeItems: "center",
-                    boxShadow: "0 0 9px rgba(173,128,255,.8)",
+                    boxShadow: "0 0 9px rgba(255,122,122,.8)",
                   }}
                 >
                   {notificationCount > 99 ? "99+" : notificationCount}
@@ -1012,7 +1008,7 @@ export default function ControlDashboard({
                               {workspace.role}
                             </small>
                             {isCurrent && (
-                              <Check size={15} style={{ color: "#ad80ff" }} />
+                              <Check size={15} style={{ color: "#ff7a7a" }} />
                             )}
                           </button>
                         </form>
@@ -1024,7 +1020,7 @@ export default function ControlDashboard({
                       style={{ height: 38, cursor: "default" }}
                     >
                       <span>{workspaceName}</span>
-                      <Check size={15} style={{ color: "#ad80ff" }} />
+                      <Check size={15} style={{ color: "#ff7a7a" }} />
                     </div>
                   )}
 
@@ -1300,7 +1296,7 @@ export default function ControlDashboard({
                 <div
                   className="tc-focus-ring"
                   style={{
-                    background: `conic-gradient(#ac82f6 0deg ${Math.round(
+                    background: `conic-gradient(#ff5c5c 0deg ${Math.round(
                       (todaysFocus.completed + todaysFocus.remaining > 0
                         ? (todaysFocus.completed /
                             (todaysFocus.completed + todaysFocus.remaining)) *
@@ -1360,8 +1356,8 @@ export default function ControlDashboard({
           </section>
 
           <footer className="tc-footer">
-            <span>© 2026 Tram Systems</span>
-            <span>TRAM CONTROL <i /> YOUR BUSINESS, IN SYNC.</span>
+            <span>© 2026 Brand You Brain</span>
+            <span>BRAND YOU BRAIN <i /> YOUR BUSINESS, IN SYNC.</span>
           </footer>
         </div>
       </main>

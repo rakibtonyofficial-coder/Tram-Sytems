@@ -44,8 +44,8 @@ export default function ControlLoginForm() {
       >
         <section className="tc-login-brand">
           <div className="tc-login-brand-top">
-            <div className="tc-login-symbol">T</div>
-            <span>TRAM <b>SYSTEMS</b></span>
+            <div className="tc-login-symbol">B</div>
+            <span>BRAND YOU <b style={{ color: "#ff4d4d" }}>BRAIN</b></span>
           </div>
 
           <div className="tc-login-brand-copy">
@@ -80,13 +80,13 @@ export default function ControlLoginForm() {
 
         <section className="tc-login-form-panel">
           <div className="tc-login-form-heading">
-            <div className="tc-login-mobile-symbol">T</div>
-            <span className="tc-login-form-label">TRAM CONTROL / ACCESS</span>
+            <div className="tc-login-mobile-symbol">B</div>
+            <span className="tc-login-form-label">BRAND YOU BRAIN / ACCESS</span>
             <h2>{mode === "login" ? "Welcome back." : "Create your account."}</h2>
             <p>
               {mode === "login"
                 ? "Sign in to continue to your workspace."
-                : "Create your initial Tram Control account."}
+                : "Create your initial Brand You Brain account."}
             </p>
           </div>
 
@@ -169,7 +169,7 @@ export default function ControlLoginForm() {
           <div className="tc-login-switch">
             {mode === "login" ? (
               <>
-                New to Tram Control?{" "}
+                New to Brand You Brain?{" "}
                 <button type="button" onClick={() => setMode("signup")}>
                   Create account
                 </button>
@@ -192,7 +192,7 @@ export default function ControlLoginForm() {
       </motion.div>
 
       <footer className="tc-login-bottom">
-        <span>© {new Date().getFullYear()} TRAM SYSTEMS</span>
+        <span>© {new Date().getFullYear()} BRAND YOU BRAIN</span>
         <span>ENGINEERED FOR WHAT&apos;S NEXT.</span>
       </footer>
     </main>

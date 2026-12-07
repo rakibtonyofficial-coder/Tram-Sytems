@@ -205,7 +205,7 @@ export default async function ExpensesPage({
     <div className={styles.page}>
       <header className={styles.header}>
         <div>
-          <p className={styles.kicker}>Tram Control / Finance</p>
+          <p className={styles.kicker}>Brand You Brain / Finance</p>
           <h1 className={styles.title}>
             Expenses, <em>every taka tracked.</em>
           </h1>
@@ -538,7 +538,7 @@ export default async function ExpensesPage({
           <p className={styles.emptyTitle}>No expenses yet</p>
           <p className={styles.emptyText}>
             Log the first one with the form above — subscriptions, ads,
-            contractors, the lot — and Tram Control will keep the running
+            contractors, the lot — and Brand You Brain will keep the running
             total for you.
           </p>
         </div>

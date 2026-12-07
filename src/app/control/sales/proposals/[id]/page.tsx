@@ -159,7 +159,7 @@ export default async function ProposalDetailPage({
     <main className={ui.page}>
       <header className={ui.header}>
         <div>
-          <p className={ui.kicker}>Tram Control / Sales / Proposal</p>
+          <p className={ui.kicker}>Brand You Brain / Sales / Proposal</p>
           <h1 className={ui.title}>{proposal.number}</h1>
           <p className={ui.subtitle}>
             {proposal.title} · {clientName}
@@ -656,7 +656,7 @@ export default async function ProposalDetailPage({
               </span>
               <span
                 className={`${ui.mono} ${ui.cellStrong}`}
-                style={{ fontSize: 20, color: "#b38aff" }}
+                style={{ fontSize: 20, color: "#ff7a7a" }}
               >
                 {formatMoney(totals.totalCents, proposal.currency)}
               </span>

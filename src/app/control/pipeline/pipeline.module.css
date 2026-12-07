@@ -15,7 +15,7 @@
   font-size: 11px;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: #a879ff;
+  color: #ff4d4d;
 }
 
 .title {
@@ -76,11 +76,11 @@
 .input:focus,
 .inputSmall:focus,
 .select:focus {
-  border-color: #a879ff;
+  border-color: #ff4d4d;
 }
 
 .addButton {
-  background: #a879ff;
+  background: #ff4d4d;
   border: none;
   border-radius: 9px;
   color: #ffffff;
@@ -91,7 +91,7 @@
 }
 
 .addButton:hover {
-  background: #b68aff;
+  background: #ff7a7a;
 }
 
 /* ---------- Board ---------- */
@@ -116,8 +116,8 @@
 }
 
 .columnDragOver {
-  border-color: #a879ff;
-  background: rgba(168, 121, 255, 0.08);
+  border-color: #ff4d4d;
+  background: rgba(255, 77, 77, 0.08);
 }
 
 .columnHeader {
@@ -144,8 +144,8 @@
   text-align: center;
   font-size: 12px;
   font-weight: 600;
-  color: #b68aff;
-  background: rgba(168, 121, 255, 0.14);
+  color: #ff7a7a;
+  background: rgba(255, 77, 77, 0.14);
   border: 1px solid rgba(255, 255, 255, 0.075);
   border-radius: 999px;
   padding: 2px 8px;
@@ -181,7 +181,7 @@
 }
 
 .card:hover {
-  border-color: rgba(168, 121, 255, 0.55);
+  border-color: rgba(255, 77, 77, 0.55);
 }
 
 .cardTitle {
@@ -195,7 +195,7 @@
   margin: 0 0 6px;
   font-size: 15px;
   font-weight: 700;
-  color: #b68aff;
+  color: #ff7a7a;
 }
 
 .cardMeta {

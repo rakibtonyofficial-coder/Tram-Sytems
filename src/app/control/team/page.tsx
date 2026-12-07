@@ -114,7 +114,7 @@ export default async function TeamPage({
     <main className={ui.page}>
       <header className={ui.header}>
         <div>
-          <p className={ui.kicker}>Tram Control / Team</p>
+          <p className={ui.kicker}>Brand You Brain / Team</p>
           <h1 className={ui.title}>
             Team, <em>aligned.</em>
           </h1>

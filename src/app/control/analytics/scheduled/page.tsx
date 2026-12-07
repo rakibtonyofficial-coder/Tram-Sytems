@@ -105,7 +105,7 @@ export default async function ScheduledReportsPage({
     <main className={ui.page}>
       <header className={ui.header}>
         <div>
-          <p className={ui.kicker}>Tram Control / Analytics / Scheduled</p>
+          <p className={ui.kicker}>Brand You Brain / Analytics / Scheduled</p>
           <h1 className={ui.title}>
             Scheduled reports, <em>ready when email is.</em>
           </h1>
@@ -137,7 +137,7 @@ export default async function ScheduledReportsPage({
       <section className={ui.panel}>
         <h2 className={ui.panelTitle}>Delivery is not connected yet</h2>
         <p className={ui.panelHint} style={{ margin: 0 }}>
-          Scheduled delivery needs two things Tram Control does not have
+          Scheduled delivery needs two things Brand You Brain does not have
           yet: a connected email provider to send the reports, and a
           background scheduler to send them on time. Neither is connected,
           so you can prepare schedules now — report, recipients, frequency —

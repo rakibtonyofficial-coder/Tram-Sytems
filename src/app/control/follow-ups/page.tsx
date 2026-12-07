@@ -343,7 +343,7 @@ export default async function FollowUpsPage({
     <main className={ui.page}>
       <header className={ui.header}>
         <div>
-          <p className={ui.kicker}>Tram Control / Follow-ups</p>
+          <p className={ui.kicker}>Brand You Brain / Follow-ups</p>
           <h1 className={ui.title}>
             Follow-ups, <em>never dropped.</em>
           </h1>

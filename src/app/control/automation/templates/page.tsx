@@ -56,7 +56,7 @@ export default async function WorkflowTemplatesPage({
     <main className={ui.page}>
       <header className={ui.header}>
         <div>
-          <p className={ui.kicker}>Tram Control / Automation / Templates</p>
+          <p className={ui.kicker}>Brand You Brain / Automation / Templates</p>
           <h1 className={ui.title}>
             Templates, <em>ready to install.</em>
           </h1>

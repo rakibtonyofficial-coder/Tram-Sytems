@@ -20,7 +20,7 @@
 .kicker {
   font-size: 11px;
   letter-spacing: 0.22em;
-  color: #b68aff;
+  color: #ff7a7a;
   text-transform: uppercase;
   margin: 0 0 8px;
 }
@@ -54,14 +54,14 @@
   text-transform: uppercase;
   padding: 4px 10px;
   border-radius: 999px;
-  border: 1px solid rgba(168, 121, 255, 0.4);
-  color: #d6bcff;
-  background: rgba(139, 92, 246, 0.16);
+  border: 1px solid rgba(255, 77, 77, 0.4);
+  color: #ffb3b3;
+  background: rgba(239, 68, 68, 0.16);
 }
 
 .button {
   display: inline-block;
-  background: linear-gradient(135deg, #8b5cf6, #b68aff);
+  background: linear-gradient(135deg, #ef4444, #ff7a7a);
   color: #fff;
   border: 0;
   border-radius: 10px;

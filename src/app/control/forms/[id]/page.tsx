@@ -54,7 +54,7 @@ export default async function FormEditorPage({
     <main className={ui.page}>
       <header className={ui.header}>
         <div>
-          <p className={ui.kicker}>Tram Control / Lead Capture</p>
+          <p className={ui.kicker}>Brand You Brain / Lead Capture</p>
           <h1 className={ui.title}>{form.name}</h1>
           <p className={ui.subtitle}>
             Form in {context.workspace.name} · {submissions.length} submission{submissions.length === 1 ? "" : "s"}

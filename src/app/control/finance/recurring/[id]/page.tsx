@@ -146,7 +146,7 @@ export default async function RecurringTemplateDetailPage({
     <main className={ui.page}>
       <header className={ui.header}>
         <div>
-          <p className={ui.kicker}>Tram Control / Finance / Recurring template</p>
+          <p className={ui.kicker}>Brand You Brain / Finance / Recurring template</p>
           <h1 className={ui.title}>{template.name}</h1>
           <p className={ui.subtitle}>
             {clientName} ·{" "}
@@ -614,7 +614,7 @@ export default async function RecurringTemplateDetailPage({
               </span>
               <span
                 className={`${ui.mono} ${ui.cellStrong}`}
-                style={{ fontSize: 20, color: "#b38aff" }}
+                style={{ fontSize: 20, color: "#ff7a7a" }}
               >
                 {formatMoney(totals.totalCents, template.currency)}
               </span>

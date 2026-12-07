@@ -126,7 +126,7 @@ export default async function ProposalsPage({
     <main className={ui.page}>
       <header className={ui.header}>
         <div>
-          <p className={ui.kicker}>Tram Control / Sales / Proposals</p>
+          <p className={ui.kicker}>Brand You Brain / Sales / Proposals</p>
           <h1 className={ui.title}>
             Proposals, <em>that close.</em>
           </h1>

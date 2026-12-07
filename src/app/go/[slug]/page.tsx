@@ -58,7 +58,7 @@ export default async function PublicFunnelRoute({
     })
   );
 
-  const accent = funnel.theme?.primary_color || "#8b5cf6";
+  const accent = funnel.theme?.primary_color || "#ef4444";
 
   return (
     <main

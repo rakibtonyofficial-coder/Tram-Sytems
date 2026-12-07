@@ -60,7 +60,7 @@ export default async function ExpenseDetailPage({
       <div className={styles.page}>
         <header className={styles.header}>
           <div>
-            <p className={styles.kicker}>Tram Control / Finance</p>
+            <p className={styles.kicker}>Brand You Brain / Finance</p>
             <h1 className={styles.title}>
               Expense, <em>not live yet.</em>
             </h1>
@@ -118,7 +118,7 @@ export default async function ExpenseDetailPage({
     <div className={styles.page}>
       <header className={styles.header}>
         <div>
-          <p className={styles.kicker}>Tram Control / Finance</p>
+          <p className={styles.kicker}>Brand You Brain / Finance</p>
           <h1 className={styles.title}>
             {expense.title}
           </h1>
