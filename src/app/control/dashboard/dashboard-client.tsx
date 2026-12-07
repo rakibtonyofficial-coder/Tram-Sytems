@@ -460,6 +460,18 @@ function Sidebar({
     );
   }
 
+  // Header click: navigate to the section's first page AND open the
+  // group in the same click (the chevron alone toggles without
+  // navigating — see toggleGroup).
+  function openGroup(name: string) {
+    if (collapsed) {
+      onExpandSidebar();
+    }
+    setOpenGroups((previous) =>
+      previous.includes(name) ? previous : [...previous, name],
+    );
+  }
+
   return (
     <>
       {mobileOpen && (
@@ -510,26 +522,70 @@ function Sidebar({
                 const expanded = openGroups.includes(entry.name);
                 return (
                   <div key={entry.name}>
-                    <button
-                      className="tc-nav-item"
-                      title={collapsed ? entry.name : undefined}
-                      onClick={() => toggleGroup(entry.name)}
-                      aria-expanded={!collapsed && expanded}
-                    >
-                      <Icon size={18} strokeWidth={1.8} />
-                      {!collapsed && <span>{entry.name}</span>}
-                      {!collapsed && (
-                        <ChevronDown
-                          size={15}
-                          style={{
-                            transform: expanded
-                              ? "rotate(0deg)"
-                              : "rotate(-90deg)",
-                            transition: ".2s ease",
-                          }}
-                        />
-                      )}
-                    </button>
+                    {(() => {
+                      const firstHref = entry.children.find(
+                        (child) => child.href,
+                      )?.href;
+                      if (!firstHref) {
+                        return (
+                          <button
+                            className="tc-nav-item"
+                            title={collapsed ? entry.name : undefined}
+                            onClick={() => toggleGroup(entry.name)}
+                            aria-expanded={!collapsed && expanded}
+                          >
+                            <Icon size={18} strokeWidth={1.8} />
+                            {!collapsed && <span>{entry.name}</span>}
+                            {!collapsed && (
+                              <ChevronDown
+                                size={15}
+                                style={{
+                                  transform: expanded
+                                    ? "rotate(0deg)"
+                                    : "rotate(-90deg)",
+                                  transition: ".2s ease",
+                                }}
+                              />
+                            )}
+                          </button>
+                        );
+                      }
+                      return (
+                        <div
+                          className="tc-nav-item"
+                          title={collapsed ? entry.name : undefined}
+                        >
+                          <Link
+                            href={firstHref}
+                            className="tc-nav-main"
+                            style={{ textDecoration: "none" }}
+                            onClick={() => openGroup(entry.name)}
+                          >
+                            <Icon size={18} strokeWidth={1.8} />
+                            {!collapsed && <span>{entry.name}</span>}
+                          </Link>
+                          {!collapsed && (
+                            <button
+                              type="button"
+                              className="tc-nav-toggle"
+                              onClick={() => toggleGroup(entry.name)}
+                              aria-expanded={expanded}
+                              aria-label={`Toggle ${entry.name} submenu`}
+                            >
+                              <ChevronDown
+                                size={15}
+                                style={{
+                                  transform: expanded
+                                    ? "rotate(0deg)"
+                                    : "rotate(-90deg)",
+                                  transition: ".2s ease",
+                                }}
+                              />
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })()}
                     {!collapsed &&
                       expanded &&
                       entry.children.map((child) =>
