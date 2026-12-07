@@ -53,7 +53,7 @@ function TaskRefRow({
       <span className={detail.widgetRowTitle}>{taskRef.title}</span>
       <span
         className={detail.widgetRowMeta}
-        style={danger ? { color: "#fca5a5" } : undefined}
+        style={danger ? { color: "#B42318" } : undefined}
       >
         {taskRef.dueDate}
         {taskRef.assigneeName ? ` · ${taskRef.assigneeName}` : ""}
@@ -169,7 +169,7 @@ export default function OverviewWidgets({
                   <span
                     className={detail.widgetRowMeta}
                     style={
-                      milestone.overdue ? { color: "#fca5a5" } : undefined
+                      milestone.overdue ? { color: "#B42318" } : undefined
                     }
                   >
                     {milestone.dueDate ?? "no date"}

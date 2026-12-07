@@ -84,7 +84,7 @@ export async function updateDeal(formData: FormData) {
   const basePayload = {
     title,
     value,
-    currency: text(formData, "currency") ?? "BDT",
+    currency: text(formData, "currency") ?? "EUR",
     stage_id: stage.id,
     pipeline_id: stage.pipeline_id,
     status: newStatus,

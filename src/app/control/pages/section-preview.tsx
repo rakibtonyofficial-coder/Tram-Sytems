@@ -29,7 +29,7 @@ export default function SectionPreview({
       className={publicStyles.shell}
       style={
         {
-          "--accent": accent || "#ef4444",
+          "--accent": accent || "#D92D20",
           minHeight: "auto",
         } as CSSProperties
       }
@@ -50,7 +50,7 @@ export default function SectionPreview({
           overflow: "hidden",
           position: "relative",
           borderRadius: 10,
-          background: "#faf9fc",
+          background: "#FAF6EF",
           pointerEvents: "none",
           userSelect: "none",
         }}
@@ -82,7 +82,7 @@ export default function SectionPreview({
       style={{
         borderRadius: 12,
         overflow: "hidden",
-        background: "#faf9fc",
+        background: "#FAF6EF",
         pointerEvents: "none",
         userSelect: "none",
       }}

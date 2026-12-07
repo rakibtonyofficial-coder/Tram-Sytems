@@ -320,7 +320,7 @@ export default async function ExpensesPage({
                   id="exp-currency"
                   name="currency"
                   className={styles.select}
-                  defaultValue="BDT"
+                  defaultValue="EUR"
                 >
                   {CURRENCIES.map((currency) => (
                     <option key={currency} value={currency}>

@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import type { MemberType, WorkspaceRole } from "@/types/control/workspace";
 
 const MEMBER_TYPES: MemberType[] = ["employee", "freelancer", "contractor"];
-const RATE_CURRENCIES = ["BDT", "USD", "EUR"] as const;
+const RATE_CURRENCIES = ["EUR", "USD", "BDT"] as const;
 
 function text(formData: FormData, key: string): string | null {
   const value = formData.get(key);
@@ -95,12 +95,12 @@ export async function updatePerson(formData: FormData) {
     hourlyRateCents = Math.round(rate * 100);
   }
 
-  const currencyRaw = text(formData, "rate_currency") ?? "BDT";
+  const currencyRaw = text(formData, "rate_currency") ?? "EUR";
   const rateCurrency = (RATE_CURRENCIES as readonly string[]).includes(
     currencyRaw,
   )
     ? currencyRaw
-    : "BDT";
+    : "EUR";
 
   const { error } = await supabase
     .from("workspace_members")

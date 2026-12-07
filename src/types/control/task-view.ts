@@ -129,12 +129,12 @@ export const TASK_STATUS_META: {
   label: string;
   color: string;
 }[] = [
-  { value: "todo", label: "To do", color: "#a49bb5" },
-  { value: "in_progress", label: "In progress", color: "#7dd3fc" },
-  { value: "review", label: "Review", color: "#fcd34d" },
-  { value: "blocked", label: "Blocked", color: "#f87171" },
-  { value: "done", label: "Done", color: "#4ade80" },
-  { value: "cancelled", label: "Cancelled", color: "#61596d" },
+  { value: "todo", label: "To do", color: "#6E6459" },
+  { value: "in_progress", label: "In progress", color: "#175CD3" },
+  { value: "review", label: "Review", color: "#B54708" },
+  { value: "blocked", label: "Blocked", color: "#D92D20" },
+  { value: "done", label: "Done", color: "#12805C" },
+  { value: "cancelled", label: "Cancelled", color: "#9A8F83" },
 ];
 
 export const TASK_STATUS_ORDER: TaskStatusValue[] = TASK_STATUS_META.map(
@@ -166,10 +166,10 @@ export const PRIORITY_META: {
   label: string;
   color: string;
 }[] = [
-  { value: "urgent", label: "Urgent", color: "#ef4444" },
-  { value: "high", label: "High", color: "#f59e0b" },
-  { value: "medium", label: "Medium", color: "#60a5fa" },
-  { value: "low", label: "Low", color: "#8f879d" },
+  { value: "urgent", label: "Urgent", color: "#D92D20" },
+  { value: "high", label: "High", color: "#B54708" },
+  { value: "medium", label: "Medium", color: "#175CD3" },
+  { value: "low", label: "Low", color: "#6E6459" },
 ];
 
 export function priorityMeta(priority: string): {
@@ -183,14 +183,14 @@ export function priorityMeta(priority: string): {
 }
 
 const AVATAR_COLORS = [
-  "#ef4444",
-  "#f59e0b",
-  "#22c55e",
-  "#3b82f6",
-  "#a855f7",
-  "#ec4899",
-  "#14b8a6",
-  "#f97316",
+  "#D92D20",
+  "#B54708",
+  "#12805C",
+  "#175CD3",
+  "#6941C6",
+  "#C11574",
+  "#0E7490",
+  "#C24E0A",
 ];
 
 export function initialsOf(name: string): string {

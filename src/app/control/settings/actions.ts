@@ -17,7 +17,7 @@ function isAdminRole(role: WorkspaceRole): boolean {
   return role === "owner" || role === "admin";
 }
 
-const CURRENCY_OPTIONS: readonly string[] = ["BDT", "USD", "EUR", "GBP"];
+const CURRENCY_OPTIONS: readonly string[] = ["EUR", "USD", "GBP", "BDT"];
 const TIMEZONE_OPTIONS: readonly string[] = [
   "Asia/Dhaka",
   "UTC",

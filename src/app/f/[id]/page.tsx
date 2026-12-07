@@ -1,3 +1,4 @@
+import { Fraunces, Inter } from "next/font/google";
 import { createClient } from "@/lib/supabase/server";
 import type { PublicForm } from "@/types/control/forms";
 import PublicFormFields from "./public-form";
@@ -6,6 +7,19 @@ import styles from "./form.module.css";
 // Public route: the form definition comes from the
 // get_public_form RPC on every request (no table access).
 export const instant = false;
+
+const fraunces = Fraunces({
+  variable: "--font-display",
+  subsets: ["latin"],
+  axes: ["opsz"],
+});
+
+const inter = Inter({
+  variable: "--font-sans",
+  subsets: ["latin"],
+});
+
+const shellClass = `${styles.shell} ${fraunces.variable} ${inter.variable}`;
 
 export default async function PublicFormPage({
   params,
@@ -20,7 +34,7 @@ export default async function PublicFormPage({
 
   if (!form) {
     return (
-      <main className={styles.shell}>
+      <main className={shellClass}>
         <div className={styles.card}>
           <p className={styles.kicker}>Tram Systems</p>
           <h1 className={styles.title}>This form is not available</h1>
@@ -34,7 +48,7 @@ export default async function PublicFormPage({
   }
 
   return (
-    <main className={styles.shell}>
+    <main className={shellClass}>
       <div className={styles.card}>
         <p className={styles.kicker}>Tram Systems</p>
         <h1 className={styles.title}>{form.name}</h1>

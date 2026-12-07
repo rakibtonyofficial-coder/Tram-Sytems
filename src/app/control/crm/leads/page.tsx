@@ -451,7 +451,7 @@ export default async function LeadsPage({
                             <span
                               style={
                                 nextOverdue
-                                  ? { color: "#fca5a5", fontWeight: 600 }
+                                  ? { color: "#B42318", fontWeight: 600 }
                                   : undefined
                               }
                             >

@@ -34,7 +34,7 @@ type ProposalRow = Proposal & {
   contacts: { id: string; first_name: string; last_name: string | null } | null;
 };
 
-const CURRENCIES = ["BDT", "USD", "EUR", "GBP", "AED", "INR"];
+const CURRENCIES = ["EUR", "USD", "GBP", "BDT", "AED", "INR"];
 
 const ERROR_MESSAGES: Record<string, string> = {
   "missing-title": "A proposal needs a title.",
@@ -341,7 +341,7 @@ export default async function ProposalDetailPage({
                   <span>
                     {proposal.expiry_date ?? "—"}
                     {expired && (
-                      <span style={{ color: "#e5484d" }}> · Past expiry</span>
+                      <span style={{ color: "#D92D20" }}> · Past expiry</span>
                     )}
                   </span>
                 </div>
@@ -656,7 +656,7 @@ export default async function ProposalDetailPage({
               </span>
               <span
                 className={`${ui.mono} ${ui.cellStrong}`}
-                style={{ fontSize: 20, color: "#ff7a7a" }}
+                style={{ fontSize: 20, color: "#B42318" }}
               >
                 {formatMoney(totals.totalCents, proposal.currency)}
               </span>

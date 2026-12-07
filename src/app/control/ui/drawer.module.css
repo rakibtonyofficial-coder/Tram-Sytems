@@ -25,10 +25,10 @@
   display: flex;
   flex-direction: column;
   background:
-    linear-gradient(160deg, rgba(239, 68, 68, 0.07), transparent 42%),
-    #12101b;
+    linear-gradient(160deg, rgba(217, 45, 32, 0.07), transparent 42%),
+    #FFFFFF;
   border-left: 1px solid var(--tc-border-bright);
-  box-shadow: -24px 0 60px rgba(0, 0, 0, 0.55);
+  box-shadow: -24px 0 60px rgba(60, 45, 20, 0.25);
   animation: tc-drawer-slide 0.22s cubic-bezier(0.32, 0.72, 0.35, 1);
 }
 
@@ -67,7 +67,7 @@
   height: 30px;
   border-radius: 9px;
   border: 1px solid var(--tc-border);
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(87, 70, 44, 0.04);
   color: var(--tc-muted);
   font-size: 15px;
   line-height: 1;
@@ -91,7 +91,7 @@
   flex-wrap: wrap;
   padding: 14px 22px 18px;
   border-top: 1px solid var(--tc-border);
-  background: rgba(255, 255, 255, 0.02);
+  background: rgba(87, 70, 44, 0.02);
 }
 
 @keyframes tc-drawer-slide {

@@ -356,7 +356,7 @@ export default function ProjectHeader({
           </label>
         </div>
         {error && (
-          <p style={{ color: "#fca5a5", fontSize: 12, marginTop: 8 }} role="alert">
+          <p style={{ color: "#B42318", fontSize: 12, marginTop: 8 }} role="alert">
             {error}
           </p>
         )}

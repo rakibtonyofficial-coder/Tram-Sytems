@@ -266,7 +266,7 @@ export default async function NotificationsPage() {
                             width: 8,
                             height: 8,
                             borderRadius: 999,
-                            background: "#ff4d4d",
+                            background: "#D92D20",
                             marginTop: 6,
                             flexShrink: 0,
                           }}

@@ -6,7 +6,7 @@
 .bar {
   position: relative;
   overflow: hidden;
-  background: rgba(255, 255, 255, 0.055);
+  background: rgba(87, 70, 44, 0.055);
   border-radius: 8px;
   flex: none;
 }
@@ -17,7 +17,7 @@
   background: linear-gradient(
     90deg,
     transparent,
-    rgba(255, 77, 77, 0.16),
+    rgba(217, 45, 32, 0.16),
     transparent
   );
   transform: translateX(-100%);
@@ -78,7 +78,7 @@
   align-items: center;
   gap: 18px;
   padding: 15px 18px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+  border-bottom: 1px solid #E6DCCB;
 }
 .row:last-child {
   border-bottom: none;

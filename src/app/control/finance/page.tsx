@@ -175,7 +175,7 @@ export default async function FinanceOverviewPage() {
       (invoiceCountByCurrency.get(invoice.currency) ?? 0) + 1
     );
   }
-  let headline = "USD";
+  let headline = "EUR";
   let headlineCount = -1;
   for (const [currency, count] of invoiceCountByCurrency) {
     if (
@@ -445,7 +445,7 @@ export default async function FinanceOverviewPage() {
                   className={`${ui.mono} ${ui.cellStrong}`}
                   style={{
                     textAlign: "right",
-                    color: row.net < 0 ? "#fca5a5" : undefined,
+                    color: row.net < 0 ? "#B42318" : undefined,
                   }}
                 >
                   {formatMoney(row.net, headline)}
@@ -471,7 +471,7 @@ export default async function FinanceOverviewPage() {
                   <div>
                     <Link
                       href={`/control/invoices/${invoice.id}`}
-                      style={{ color: "#ff9d9d", fontWeight: 600, fontSize: 13 }}
+                      style={{ color: "#B42318", fontWeight: 600, fontSize: 13 }}
                     >
                       {invoice.number}
                     </Link>
@@ -516,7 +516,7 @@ export default async function FinanceOverviewPage() {
                   <div>
                     <Link
                       href={`/control/invoices/${invoice.id}`}
-                      style={{ color: "#ff9d9d", fontWeight: 600, fontSize: 13 }}
+                      style={{ color: "#B42318", fontWeight: 600, fontSize: 13 }}
                     >
                       {invoice.number}
                     </Link>
@@ -527,7 +527,7 @@ export default async function FinanceOverviewPage() {
                   </div>
                   <span
                     className={`${ui.mono} ${ui.cellStrong}`}
-                    style={isOverdue ? { color: "#fca5a5" } : undefined}
+                    style={isOverdue ? { color: "#B42318" } : undefined}
                   >
                     {totals
                       ? formatMoney(Math.max(totals.balanceCents, 0), headline)

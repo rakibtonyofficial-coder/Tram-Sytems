@@ -7,7 +7,7 @@
 .viewToggle {
   display: inline-flex;
   gap: 4px;
-  background: rgba(255, 255, 255, 0.03);
+  background: rgba(87, 70, 44, 0.03);
   border: 1px solid var(--tc-border);
   border-radius: 11px;
   padding: 3px;
@@ -33,8 +33,8 @@
 }
 
 .viewToggleBtnActive {
-  background: rgba(239, 68, 68, 0.16);
-  color: #ffb3b3;
+  background: rgba(217, 45, 32, 0.16);
+  color: #B42318;
 }
 
 /* ================= List shell ================= */
@@ -75,7 +75,7 @@
 .colHead {
   height: 32px;
   border-bottom: 1px solid var(--tc-border);
-  background: rgba(255, 255, 255, 0.02);
+  background: rgba(87, 70, 44, 0.02);
   font-size: 10px;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -95,9 +95,9 @@
   gap: 9px;
   width: 100%;
   padding: 9px 14px;
-  background: rgba(255, 255, 255, 0.025);
+  background: rgba(87, 70, 44, 0.025);
   border-top: 1px solid var(--tc-border);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+  border-bottom: 1px solid #E6DCCB;
 }
 
 .groupToggle {
@@ -119,7 +119,7 @@
   width: 15px;
   height: 15px;
   flex: none;
-  accent-color: #ef4444;
+  accent-color: #D92D20;
   cursor: pointer;
   opacity: 0;
   transition: opacity 0.12s ease;
@@ -135,7 +135,7 @@
 }
 
 .groupHead:hover {
-  background: rgba(255, 255, 255, 0.045);
+  background: rgba(87, 70, 44, 0.045);
 }
 
 .groupChevron {
@@ -167,7 +167,7 @@
 .groupCount {
   font-size: 11px;
   color: var(--tc-muted);
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(87, 70, 44, 0.05);
   border: 1px solid var(--tc-border);
   border-radius: 999px;
   padding: 1px 8px;
@@ -177,25 +177,25 @@
 
 .row {
   min-height: 37px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+  border-bottom: 1px solid #E6DCCB;
   font-size: 13px;
   color: var(--tc-text);
   transition: background 0.1s ease;
 }
 
 .row:hover {
-  background: rgba(255, 255, 255, 0.03);
+  background: rgba(87, 70, 44, 0.03);
 }
 
 .rowDone .titleText {
   color: var(--tc-muted);
   text-decoration: line-through;
-  text-decoration-color: rgba(255, 255, 255, 0.35);
+  text-decoration-color: rgba(33, 29, 25, 0.35);
 }
 
 .subRow {
   min-height: 33px;
-  background: rgba(255, 255, 255, 0.012);
+  background: rgba(87, 70, 44, 0.012);
 }
 
 .subRow .titleCell {
@@ -222,18 +222,18 @@
 }
 
 .check:hover {
-  border-color: #4ade80;
-  color: rgba(74, 222, 128, 0.55);
+  border-color: #12805C;
+  color: rgba(18, 128, 92, 0.55);
 }
 
 .checkDone {
-  background: #22c55e;
-  border-color: #22c55e;
-  color: #08130b;
+  background: #12805C;
+  border-color: #12805C;
+  color: #E7F6EF;
 }
 
 .checkDone:hover {
-  color: #08130b;
+  color: #E7F6EF;
 }
 
 /* Title cell */
@@ -256,21 +256,21 @@
 }
 
 .titleText:hover {
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(87, 70, 44, 0.05);
 }
 
 .titleInput {
   flex: 1;
   min-width: 0;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 77, 77, 0.55);
+  background: rgba(87, 70, 44, 0.05);
+  border: 1px solid rgba(217, 45, 32, 0.55);
   border-radius: 7px;
   color: var(--tc-text);
   font: inherit;
   font-weight: 550;
   padding: 3px 7px;
   outline: none;
-  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.16);
+  box-shadow: 0 0 0 3px rgba(217, 45, 32, 0.16);
 }
 
 .openBtn {
@@ -297,7 +297,7 @@
 }
 
 .openBtn:hover {
-  background: rgba(255, 255, 255, 0.07);
+  background: rgba(87, 70, 44, 0.07);
   color: var(--tc-text);
   border-color: var(--tc-border);
 }
@@ -321,7 +321,7 @@
 }
 
 .cellBtn:hover {
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(87, 70, 44, 0.06);
   color: var(--tc-text);
   border-color: var(--tc-border);
 }
@@ -381,7 +381,7 @@
 }
 
 .subChip:hover {
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(87, 70, 44, 0.06);
   color: var(--tc-text);
 }
 
@@ -398,12 +398,12 @@
 
 /* Due + estimate text */
 .dueOverdue {
-  color: #f87171;
+  color: #D92D20;
   font-weight: 650;
 }
 
 .dueToday {
-  color: #fcd34d;
+  color: #B54708;
   font-weight: 650;
 }
 
@@ -454,7 +454,7 @@
 
 .avatarBtn:hover {
   transform: scale(1.1);
-  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.14);
+  box-shadow: 0 0 0 2px rgba(217, 45, 32, 0.35);
 }
 
 .avatarEmpty {
@@ -492,10 +492,10 @@
   left: 0;
   z-index: 61;
   min-width: 208px;
-  background: #17141f;
+  background: #FFFFFF;
   border: 1px solid var(--tc-border-bright);
   border-radius: 13px;
-  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 18px 44px rgba(60, 45, 20, 0.22);
   padding: 6px;
   animation: tl-menu-in 0.13s ease;
 }
@@ -533,16 +533,16 @@
 }
 
 .menuItem:hover {
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(87, 70, 44, 0.06);
 }
 
 .menuItemCurrent {
-  background: rgba(239, 68, 68, 0.1);
+  background: rgba(217, 45, 32, 0.1);
 }
 
 .menuCheck {
   margin-left: auto;
-  color: #ff9d9d;
+  color: #B42318;
   font-size: 12px;
 }
 
@@ -563,7 +563,7 @@
 }
 
 .menuInput {
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(87, 70, 44, 0.05);
   border: 1px solid var(--tc-border);
   border-radius: 9px;
   color: var(--tc-text);
@@ -572,12 +572,12 @@
   padding: 7px 9px;
   outline: none;
   width: 100%;
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 .menuInput:focus {
-  border-color: rgba(255, 77, 77, 0.6);
-  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.16);
+  border-color: rgba(217, 45, 32, 0.6);
+  box-shadow: 0 0 0 3px rgba(217, 45, 32, 0.16);
 }
 
 .menuRow {
@@ -588,7 +588,7 @@
 
 .chipBtn {
   border: 1px solid var(--tc-border);
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(87, 70, 44, 0.04);
   color: var(--tc-muted);
   font: inherit;
   font-size: 11.5px;
@@ -601,7 +601,7 @@
 .chipBtn:hover {
   color: var(--tc-text);
   border-color: var(--tc-border-bright);
-  background: rgba(255, 255, 255, 0.07);
+  background: rgba(87, 70, 44, 0.07);
 }
 
 /* ================= Quick add ================= */
@@ -611,7 +611,7 @@
   align-items: center;
   gap: 8px;
   padding: 5px 14px 7px 44px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+  border-bottom: 1px solid #E6DCCB;
 }
 
 .quickAddPlus {
@@ -637,7 +637,7 @@
 }
 
 .quickAddSelect {
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(87, 70, 44, 0.05);
   border: 1px solid var(--tc-border);
   border-radius: 8px;
   color: var(--tc-muted);
@@ -649,7 +649,7 @@
 }
 
 .quickAddSelect option {
-  background: #17141f;
+  background: #FFFFFF;
   color: var(--tc-text);
 }
 
@@ -665,14 +665,14 @@
   left: 50%;
   transform: translateX(-50%);
   z-index: 120;
-  background: #241016;
+  background: #FDEEEC;
   border: 1px solid rgba(248, 113, 113, 0.45);
   color: #fecaca;
   font-size: 13px;
   font-weight: 550;
   padding: 10px 16px;
   border-radius: 12px;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 16px 40px rgba(60, 45, 20, 0.20);
   animation: tl-menu-in 0.15s ease;
 }
 
@@ -711,11 +711,11 @@
   display: flex;
   flex-direction: column;
   background:
-    linear-gradient(165deg, rgba(239, 68, 68, 0.05), transparent 38%),
-    #12101b;
+    linear-gradient(165deg, rgba(217, 45, 32, 0.05), transparent 38%),
+    #FFFFFF;
   border: 1px solid var(--tc-border-bright);
   border-radius: 20px;
-  box-shadow: 0 32px 80px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 32px 80px rgba(60, 45, 20, 0.28);
   animation: tl-modal-in 0.2s cubic-bezier(0.32, 0.72, 0.35, 1);
   overflow: hidden;
 }
@@ -749,7 +749,7 @@
   height: 30px;
   border-radius: 9px;
   border: 1px solid var(--tc-border);
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(87, 70, 44, 0.04);
   color: var(--tc-muted);
   font-size: 14px;
   cursor: pointer;
@@ -770,7 +770,7 @@
   color: var(--tc-muted);
   text-decoration: none;
   border: 1px solid var(--tc-border);
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(87, 70, 44, 0.04);
   padding: 6px 11px;
   border-radius: 9px;
   white-space: nowrap;
@@ -821,9 +821,9 @@
 }
 
 .modalTitle:focus {
-  border-color: rgba(255, 77, 77, 0.55);
-  background: rgba(255, 255, 255, 0.03);
-  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.15);
+  border-color: rgba(217, 45, 32, 0.55);
+  background: rgba(87, 70, 44, 0.03);
+  box-shadow: 0 0 0 3px rgba(217, 45, 32, 0.15);
 }
 
 .modalSectionLabel {
@@ -845,7 +845,7 @@
 .descArea {
   width: 100%;
   min-height: 84px;
-  background: rgba(255, 255, 255, 0.025);
+  background: rgba(87, 70, 44, 0.025);
   border: 1px solid var(--tc-border);
   border-radius: 12px;
   color: var(--tc-text);
@@ -858,8 +858,8 @@
 }
 
 .descArea:focus {
-  border-color: rgba(255, 77, 77, 0.55);
-  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.15);
+  border-color: rgba(217, 45, 32, 0.55);
+  box-shadow: 0 0 0 3px rgba(217, 45, 32, 0.15);
 }
 
 .saveHint {
@@ -875,7 +875,7 @@
 .progressTrack {
   height: 6px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(87, 70, 44, 0.08);
   overflow: hidden;
   margin-bottom: 10px;
 }
@@ -883,7 +883,7 @@
 .progressFill {
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, #ef4444, #ff9d9d);
+  background: linear-gradient(90deg, #D92D20, #B42318);
   transition: width 0.2s ease;
 }
 
@@ -897,7 +897,7 @@
 }
 
 .modalSubRow:hover {
-  background: rgba(255, 255, 255, 0.035);
+  background: rgba(87, 70, 44, 0.035);
 }
 
 .modalSubTitle {
@@ -929,8 +929,8 @@
 }
 
 .subDelete:hover {
-  color: #fca5a5;
-  background: rgba(239, 68, 68, 0.12);
+  color: #B42318;
+  background: rgba(217, 45, 32, 0.12);
 }
 
 .modalAddInput {
@@ -997,7 +997,7 @@
 .commentInput {
   flex: 1;
   min-width: 0;
-  background: rgba(255, 255, 255, 0.03);
+  background: rgba(87, 70, 44, 0.03);
   border: 1px solid var(--tc-border);
   border-radius: 12px;
   color: var(--tc-text);
@@ -1010,13 +1010,13 @@
 }
 
 .commentInput:focus {
-  border-color: rgba(255, 77, 77, 0.55);
-  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.15);
+  border-color: rgba(217, 45, 32, 0.55);
+  box-shadow: 0 0 0 3px rgba(217, 45, 32, 0.15);
 }
 
 .postBtn {
   border: none;
-  background: linear-gradient(135deg, #ef4444, #b91c1c);
+  background: linear-gradient(135deg, #D92D20, #B42318);
   color: #fff;
   font: inherit;
   font-size: 12.5px;
@@ -1035,7 +1035,7 @@
 /* Modal rail */
 .modalRail {
   border-left: 1px solid var(--tc-border);
-  background: rgba(255, 255, 255, 0.018);
+  background: rgba(87, 70, 44, 0.018);
   padding: 18px;
   overflow-y: auto;
   min-height: 0;
@@ -1079,14 +1079,14 @@
 }
 
 .railBtn:hover {
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(87, 70, 44, 0.06);
   border-color: var(--tc-border);
 }
 
 .timerBtn {
-  border: 1px solid rgba(74, 222, 128, 0.4);
+  border: 1px solid rgba(18, 128, 92, 0.4);
   background: rgba(34, 197, 94, 0.12);
-  color: #86efac;
+  color: #12805C;
   font: inherit;
   font-size: 12.5px;
   font-weight: 650;
@@ -1097,8 +1097,8 @@
 
 .timerBtnStop {
   border-color: rgba(248, 113, 113, 0.45);
-  background: rgba(239, 68, 68, 0.13);
-  color: #fca5a5;
+  background: rgba(217, 45, 32, 0.13);
+  color: #B42318;
 }
 
 .timerBtn:disabled {
@@ -1107,14 +1107,14 @@
 }
 
 .timerLive {
-  color: #86efac;
+  color: #12805C;
   font-weight: 650;
 }
 
 .deleteBtn {
   border: 1px solid rgba(248, 113, 113, 0.3);
-  background: rgba(239, 68, 68, 0.08);
-  color: #fca5a5;
+  background: rgba(217, 45, 32, 0.08);
+  color: #B42318;
   font: inherit;
   font-size: 12.5px;
   font-weight: 600;
@@ -1125,7 +1125,7 @@
 }
 
 .deleteBtn:hover {
-  background: rgba(239, 68, 68, 0.16);
+  background: rgba(217, 45, 32, 0.16);
 }
 
 .muted {
@@ -1227,7 +1227,7 @@
 /* ================= Board cards ================= */
 
 .boardCard {
-  background: rgba(255, 255, 255, 0.045);
+  background: rgba(87, 70, 44, 0.045);
   border: 1px solid var(--tc-border);
   border-radius: 13px;
   padding: 11px 12px 10px;
@@ -1237,7 +1237,7 @@
 
 .boardCard:hover {
   border-color: var(--tc-border-bright);
-  background: rgba(255, 255, 255, 0.065);
+  background: rgba(87, 70, 44, 0.065);
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
 }
 
@@ -1281,7 +1281,7 @@
   font-size: 11px;
   font-weight: 600;
   color: var(--tc-muted);
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(87, 70, 44, 0.05);
   border: 1px solid var(--tc-border);
   padding: 2px 7px;
   border-radius: 999px;
@@ -1289,13 +1289,13 @@
 }
 
 .dueChipOverdue {
-  color: #fca5a5;
+  color: #B42318;
   border-color: rgba(248, 113, 113, 0.4);
-  background: rgba(239, 68, 68, 0.12);
+  background: rgba(217, 45, 32, 0.12);
 }
 
 .dueChipToday {
-  color: #fcd34d;
+  color: #B54708;
   border-color: rgba(251, 191, 36, 0.35);
   background: rgba(245, 158, 11, 0.1);
 }
@@ -1321,14 +1321,14 @@
   width: 44px;
   height: 4px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(87, 70, 44, 0.1);
   overflow: hidden;
   display: inline-block;
 }
 
 .subProgressFill {
   height: 100%;
-  background: linear-gradient(90deg, #ef4444, #ff9d9d);
+  background: linear-gradient(90deg, #D92D20, #B42318);
   border-radius: 999px;
 }
 
@@ -1352,7 +1352,7 @@
 }
 
 .flagBtn:hover {
-  background: rgba(255, 255, 255, 0.07);
+  background: rgba(87, 70, 44, 0.07);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1381,7 +1381,7 @@
   padding: 0 12px;
   border-radius: 9px;
   border: 1px solid var(--tc-border);
-  background: rgba(255, 255, 255, 0.03);
+  background: rgba(87, 70, 44, 0.03);
   color: var(--tc-text);
   font-size: 13px;
   font-family: inherit;
@@ -1389,7 +1389,7 @@
 
 .toolbarSearch:focus {
   outline: none;
-  border-color: rgba(255, 77, 77, 0.6);
+  border-color: rgba(217, 45, 32, 0.6);
 }
 
 .toolbarBtn {
@@ -1400,7 +1400,7 @@
   padding: 0 12px;
   border-radius: 9px;
   border: 1px solid var(--tc-border);
-  background: rgba(255, 255, 255, 0.03);
+  background: rgba(87, 70, 44, 0.03);
   color: var(--tc-text);
   font-size: 12.5px;
   font-weight: 600;
@@ -1409,12 +1409,12 @@
 }
 
 .toolbarBtn:hover {
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(87, 70, 44, 0.06);
 }
 
 .toolbarBtnActive {
-  border-color: rgba(255, 77, 77, 0.55);
-  color: #ffb3b3;
+  border-color: rgba(217, 45, 32, 0.55);
+  color: #B42318;
 }
 
 .filterCount {
@@ -1422,7 +1422,7 @@
   height: 17px;
   padding: 0 5px;
   border-radius: 999px;
-  background: #ef4444;
+  background: #D92D20;
   color: #fff;
   font-size: 10.5px;
   font-weight: 700;
@@ -1447,7 +1447,7 @@
   border: 1px solid var(--tc-border-bright);
   border-radius: 4px;
   font-size: 10px;
-  color: #ffb3b3;
+  color: #B42318;
 }
 
 .filterClear {
@@ -1456,9 +1456,9 @@
   margin-top: 8px;
   padding: 7px 10px;
   border: none;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  border-top: 1px solid #E6DCCB;
   background: none;
-  color: #f87171;
+  color: #D92D20;
   font-size: 12.5px;
   font-weight: 600;
   font-family: inherit;
@@ -1485,7 +1485,7 @@
   padding: 0 8px;
   border-radius: 9px;
   border: 1px solid var(--tc-border);
-  background: rgba(255, 255, 255, 0.03);
+  background: rgba(87, 70, 44, 0.03);
   color: var(--tc-text);
   font-size: 12.5px;
   font-family: inherit;
@@ -1493,7 +1493,7 @@
 }
 
 .toolbarSelect option {
-  background: #17141f;
+  background: #FFFFFF;
   color: var(--tc-text);
 }
 
@@ -1503,7 +1503,7 @@
   gap: 2px;
   border: 1px solid var(--tc-border);
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.03);
+  background: rgba(87, 70, 44, 0.03);
 }
 
 .scopeTab {
@@ -1524,8 +1524,8 @@
 }
 
 .scopeTabActive {
-  background: rgba(239, 68, 68, 0.16);
-  color: #ffb3b3;
+  background: rgba(217, 45, 32, 0.16);
+  color: #B42318;
 }
 
 /* ================= Selection + bulk bar ================= */
@@ -1544,7 +1544,7 @@
   transform: translateY(-50%);
   width: 14px;
   height: 14px;
-  accent-color: #ef4444;
+  accent-color: #D92D20;
   cursor: pointer;
   opacity: 0;
   pointer-events: none;
@@ -1560,7 +1560,7 @@
 }
 
 .rowSelected {
-  background: rgba(239, 68, 68, 0.07);
+  background: rgba(217, 45, 32, 0.07);
 }
 
 .bulkBar {
@@ -1576,7 +1576,7 @@
   border-radius: 14px;
   border: 1px solid var(--tc-border-bright);
   background: rgba(18, 15, 26, 0.97);
-  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 18px 44px rgba(60, 45, 20, 0.22);
 }
 
 .bulkCount {
@@ -1592,7 +1592,7 @@
   padding: 0 12px;
   border-radius: 8px;
   border: 1px solid var(--tc-border);
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(87, 70, 44, 0.04);
   color: var(--tc-text);
   font-size: 12.5px;
   font-weight: 600;
@@ -1602,12 +1602,12 @@
 }
 
 .bulkBtn:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(87, 70, 44, 0.08);
 }
 
 .bulkBtnDanger {
   border-color: rgba(248, 113, 113, 0.45);
-  color: #fca5a5;
+  color: #B42318;
 }
 
 .bulkClose {
@@ -1623,7 +1623,7 @@
 
 .bulkClose:hover {
   color: var(--tc-text);
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(87, 70, 44, 0.06);
 }
 
 .listEmpty {
@@ -1637,7 +1637,7 @@
   border: none;
   background: none;
   padding: 0;
-  color: #ff8a8a;
+  color: #B42318;
   font-size: 13px;
   font-weight: 600;
   font-family: inherit;
@@ -1657,7 +1657,7 @@
   border-radius: 999px;
   border: 1px solid rgba(248, 113, 113, 0.45);
   background: rgba(248, 113, 113, 0.12);
-  color: #fca5a5;
+  color: #B42318;
   font-size: 10.5px;
   font-weight: 700;
   white-space: nowrap;
@@ -1673,7 +1673,7 @@
 
 .chipBtnDanger {
   border-color: rgba(248, 113, 113, 0.55);
-  color: #fca5a5;
+  color: #B42318;
 }
 
 /* ================= Comments (edit / delete) ================= */
@@ -1694,7 +1694,7 @@
 }
 
 .commentActionDanger {
-  color: #f87171;
+  color: #D92D20;
 }
 
 .commentEdit {
@@ -1791,7 +1791,7 @@
 .capacityTrack {
   height: 6px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.07);
+  background: rgba(87, 70, 44, 0.07);
   overflow: hidden;
   margin: 7px 0 5px;
 }
@@ -1799,7 +1799,7 @@
 .capacityFill {
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, #ef4444, #f59e0b);
+  background: linear-gradient(90deg, #D92D20, #B54708);
 }
 
 /* ================= Full task page ================= */

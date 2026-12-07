@@ -91,9 +91,9 @@ export default async function FunnelEditorPage({
         <div
           className={ui.notice}
           style={{
-            borderColor: "rgba(74, 222, 128, 0.35)",
-            background: "rgba(74, 222, 128, 0.08)",
-            color: "#bbf7d0",
+            borderColor: "rgba(18, 128, 92, 0.35)",
+            background: "rgba(18, 128, 92, 0.08)",
+            color: "#12805C",
           }}
         >
           Funnel saved.
@@ -146,7 +146,7 @@ export default async function FunnelEditorPage({
                 className={ui.input}
                 name="primary_color"
                 defaultValue={funnel.theme?.primary_color ?? ""}
-                placeholder="#ef4444"
+                placeholder="#D92D20"
               />
             </label>
           </div>

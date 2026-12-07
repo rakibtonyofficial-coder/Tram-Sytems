@@ -86,9 +86,9 @@ export default async function PageEditorPage({
         <div
           className={ui.notice}
           style={{
-            borderColor: "rgba(74, 222, 128, 0.35)",
-            background: "rgba(74, 222, 128, 0.08)",
-            color: "#bbf7d0",
+            borderColor: "rgba(18, 128, 92, 0.35)",
+            background: "rgba(18, 128, 92, 0.08)",
+            color: "#12805C",
           }}
         >
           Page saved.

@@ -31,7 +31,7 @@ const SAVED_MESSAGES: Record<string, string> = {
   preferences: "Saved — your preferences have been updated.",
 };
 
-const CURRENCY_OPTIONS = ["BDT", "USD", "EUR", "GBP"] as const;
+const CURRENCY_OPTIONS = ["EUR", "USD", "GBP", "BDT"] as const;
 const TIMEZONE_OPTIONS = [
   "Asia/Dhaka",
   "UTC",
@@ -109,7 +109,7 @@ export default async function SettingsPage({
       storedPreferences.default_currency,
     )
       ? storedPreferences.default_currency
-      : "BDT";
+      : "EUR";
 
   const currentTimezone =
     typeof storedPreferences.timezone === "string" &&
@@ -316,7 +316,7 @@ export default async function SettingsPage({
                   <select
                     className={ui.select}
                     name="default_currency"
-                    defaultValue="BDT"
+                    defaultValue="EUR"
                     disabled
                   >
                     {CURRENCY_OPTIONS.map((currency) => (

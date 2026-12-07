@@ -19,7 +19,7 @@
   font-weight: 650;
   letter-spacing: 0.04em;
   color: var(--tc-muted);
-  background: rgba(255, 255, 255, 0.03);
+  background: rgba(87, 70, 44, 0.03);
   border: 1px solid var(--tc-border);
   text-decoration: none;
   transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
@@ -30,9 +30,9 @@
 }
 .tabActive {
   color: #fff;
-  background: linear-gradient(135deg, #ef4444, #b91c1c);
+  background: linear-gradient(135deg, #D92D20, #B42318);
   border-color: transparent;
-  box-shadow: 0 6px 18px rgba(239, 68, 68, 0.3);
+  box-shadow: 0 6px 18px rgba(217, 45, 32, 0.3);
 }
 .tabActive:hover {
   color: #fff;
@@ -83,28 +83,28 @@
   position: relative;
   height: 18px;
   border-radius: 6px;
-  background: rgba(255, 255, 255, 0.03);
+  background: rgba(87, 70, 44, 0.03);
 }
 .timelineToday {
   position: absolute;
   top: -3px;
   bottom: -3px;
   width: 1px;
-  background: rgba(255, 255, 255, 0.35);
+  background: rgba(87, 70, 44, 0.35);
 }
 .timelineBar {
   position: absolute;
   top: 4px;
   height: 10px;
   border-radius: 999px;
-  background: linear-gradient(90deg, #ef4444, #ff9d9d);
+  background: linear-gradient(90deg, #D92D20, #B42318);
   min-width: 8px;
 }
 .timelineBarDone {
-  background: rgba(255, 255, 255, 0.22);
+  background: rgba(87, 70, 44, 0.22);
 }
 .timelineBarOverdue {
-  background: linear-gradient(90deg, #dc2626, #f87171);
+  background: linear-gradient(90deg, #D92D20, #D92D20);
   box-shadow: 0 0 0 1px rgba(248, 113, 113, 0.5);
 }
 .timelineDot {
@@ -113,7 +113,7 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #ff9d9d;
+  background: #B42318;
   transform: translateX(-4px);
 }
 .timelineDiamond {
@@ -121,12 +121,12 @@
   top: 4px;
   width: 10px;
   height: 10px;
-  background: #fcd34d;
+  background: #B54708;
   transform: translateX(-5px) rotate(45deg);
   border-radius: 2px;
 }
 .timelineDiamondDone {
-  background: #86efac;
+  background: #12805C;
 }
 @media (max-width: 700px) {
   .timelineAxis {
@@ -149,7 +149,7 @@
   position: absolute;
   top: 0;
   width: 1px;
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(87, 70, 44, 0.05);
   pointer-events: none;
 }
 .timelineArrows {
@@ -226,7 +226,7 @@
 .widgetBarTrack {
   height: 8px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(87, 70, 44, 0.06);
   overflow: hidden;
 }
 .widgetBarFill {
@@ -247,7 +247,7 @@
   gap: 10px;
   width: 100%;
   padding: 6px 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+  border-bottom: 1px solid #E6DCCB;
   font-size: 12.5px;
   text-align: left;
 }
@@ -279,7 +279,7 @@
   background: none;
   border: none;
   padding: 0;
-  color: #ff9d9d;
+  color: #B42318;
   font: inherit;
   cursor: pointer;
 }
@@ -317,13 +317,13 @@
   margin-bottom: 4px;
 }
 .markdown code {
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(87, 70, 44, 0.08);
   border-radius: 4px;
   padding: 1px 5px;
   font-size: 12.5px;
 }
 .markdown pre {
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(87, 70, 44, 0.05);
   border: 1px solid var(--tc-border);
   border-radius: 8px;
   padding: 12px 14px;
@@ -335,7 +335,7 @@
   padding: 0;
 }
 .markdown blockquote {
-  border-left: 3px solid rgba(255, 77, 77, 0.55);
+  border-left: 3px solid rgba(217, 45, 32, 0.55);
   margin: 0 0 12px;
   padding: 2px 0 2px 14px;
   color: var(--tc-muted);
@@ -346,7 +346,7 @@
   margin: 16px 0;
 }
 .markdown a {
-  color: #ff9d9d;
+  color: #B42318;
 }
 .docTextarea {
   min-height: 320px;

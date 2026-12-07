@@ -242,7 +242,7 @@ const menuPanelStyle: React.CSSProperties = {
   top: "calc(100% + 10px)",
   right: 0,
   minWidth: 232,
-  background: "linear-gradient(145deg, #1c1628, #110d19)",
+  background: "linear-gradient(145deg, #F4EEE3, #FFFFFF)",
   border: "1px solid var(--tc-border-bright)",
   borderRadius: 12,
   boxShadow: "0 18px 50px rgba(0,0,0,.55)",
@@ -251,7 +251,7 @@ const menuPanelStyle: React.CSSProperties = {
 };
 
 const menuLabelStyle: React.CSSProperties = {
-  color: "#686071",
+  color: "#9A8F83",
   fontSize: 9,
   fontWeight: 750,
   letterSpacing: 1.7,
@@ -267,7 +267,7 @@ const menuDividerStyle: React.CSSProperties = {
 function buildMetrics(stats: DashboardStats) {
   const money = new Intl.NumberFormat("en-US", {
     style: "currency",
-    currency: stats.pipelineCurrency || "USD",
+    currency: stats.pipelineCurrency || "EUR",
     maximumFractionDigits: 0,
   }).format(stats.pipelineValue);
 
@@ -344,14 +344,14 @@ export type DashboardProjectItem = {
 function formatMoneyCents(cents: number, currency: string): string {
   return new Intl.NumberFormat("en-US", {
     style: "currency",
-    currency: currency || "USD",
+    currency: currency || "EUR",
   }).format(cents / 100);
 }
 
 function formatCompactCents(cents: number, currency: string): string {
   return new Intl.NumberFormat("en-US", {
     style: "currency",
-    currency: currency || "USD",
+    currency: currency || "EUR",
     notation: "compact",
     maximumFractionDigits: 1,
   }).format(cents / 100);
@@ -673,21 +673,21 @@ function RevenueChart({
         >
           <defs>
             <linearGradient id="revenueFill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#FF4D4D" stopOpacity=".3" />
-              <stop offset="100%" stopColor="#FF4D4D" stopOpacity="0" />
+              <stop offset="0%" stopColor="#D92D20" stopOpacity=".3" />
+              <stop offset="100%" stopColor="#D92D20" stopOpacity="0" />
             </linearGradient>
           </defs>
           <path d={areaPath} fill="url(#revenueFill)" />
           <path
             d={linePath}
             fill="none"
-            stroke="#FF7A7A"
+            stroke="#D92D20"
             strokeWidth="3"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
           {lastPoint && (
-            <circle cx={lastPoint[0]} cy={lastPoint[1]} r="5" fill="#DCC5FF" />
+            <circle cx={lastPoint[0]} cy={lastPoint[1]} r="5" fill="#D92D20" />
           )}
         </svg>
 
@@ -926,13 +926,13 @@ export default function ControlDashboard({
                     height: 17,
                     padding: "0 5px",
                     borderRadius: 9,
-                    background: "#ff7a7a",
+                    background: "#B42318",
                     color: "#fff",
                     fontSize: 10,
                     fontWeight: 700,
                     display: "grid",
                     placeItems: "center",
-                    boxShadow: "0 0 9px rgba(255,122,122,.8)",
+                    boxShadow: "0 0 9px rgba(180, 35, 24,.8)",
                   }}
                 >
                   {notificationCount > 99 ? "99+" : notificationCount}
@@ -1019,7 +1019,7 @@ export default function ControlDashboard({
                               {workspace.role}
                             </small>
                             {isCurrent && (
-                              <Check size={15} style={{ color: "#ff7a7a" }} />
+                              <Check size={15} style={{ color: "#B42318" }} />
                             )}
                           </button>
                         </form>
@@ -1031,7 +1031,7 @@ export default function ControlDashboard({
                       style={{ height: 38, cursor: "default" }}
                     >
                       <span>{workspaceName}</span>
-                      <Check size={15} style={{ color: "#ff7a7a" }} />
+                      <Check size={15} style={{ color: "#B42318" }} />
                     </div>
                   )}
 
@@ -1307,13 +1307,13 @@ export default function ControlDashboard({
                 <div
                   className="tc-focus-ring"
                   style={{
-                    background: `conic-gradient(#ff5c5c 0deg ${Math.round(
+                    background: `conic-gradient(#D92D20 0deg ${Math.round(
                       (todaysFocus.completed + todaysFocus.remaining > 0
                         ? (todaysFocus.completed /
                             (todaysFocus.completed + todaysFocus.remaining)) *
                           100
                         : 0) * 3.6,
-                    )}deg, rgba(255,255,255,.08) 0deg 360deg)`,
+                    )}deg, rgba(87, 70, 44, .10) 0deg 360deg)`,
                   }}
                 >
                   <div>

@@ -43,7 +43,7 @@ export const PAYMENT_METHODS = [
   { value: "other", label: "Other" },
 ] as const;
 
-export const CURRENCIES = ["BDT", "USD", "EUR"] as const;
+export const CURRENCIES = ["EUR", "USD", "BDT"] as const;
 
 export function paymentMethodLabel(value: string): string {
   return (

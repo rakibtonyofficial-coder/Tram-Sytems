@@ -251,7 +251,7 @@ export default function ProjectTimeline({
         diamonds; the pale line is today.
       </p>
       {error && (
-        <p style={{ color: "#fca5a5", fontSize: 12 }} role="alert">
+        <p style={{ color: "#B42318", fontSize: 12 }} role="alert">
           {error}
         </p>
       )}
@@ -297,7 +297,7 @@ export default function ProjectTimeline({
                     strokeWidth="1.5"
                     vectorEffect="non-scaling-stroke"
                   />
-                  <circle cx={arrow.x2} cy={arrow.y2} r="3" fill="#ff9d9d" />
+                  <circle cx={arrow.x2} cy={arrow.y2} r="3" fill="#B42318" />
                 </g>
               ))}
             </svg>

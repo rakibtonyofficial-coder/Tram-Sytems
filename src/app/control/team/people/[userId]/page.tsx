@@ -35,7 +35,7 @@ const MEMBER_TYPE_OPTIONS: { value: MemberType; label: string }[] = [
   { value: "contractor", label: "Contractor" },
 ];
 
-const CURRENCY_OPTIONS = ["BDT", "USD", "EUR"];
+const CURRENCY_OPTIONS = ["EUR", "USD", "BDT"];
 
 function roleBadgeClass(role: WorkspaceRole): string {
   switch (role) {
@@ -259,7 +259,7 @@ export default async function PersonDetailPage({
 
   const memberType: MemberType = membership.member_type ?? "employee";
   const rateCents = membership.hourly_rate_cents ?? null;
-  const rateCurrency = membership.rate_currency ?? "BDT";
+  const rateCurrency = membership.rate_currency ?? "EUR";
   const capacityHours = Number(membership.capacity_hours ?? 40) || 0;
 
   // Estimated pay: month minutes at the stored hourly rate.

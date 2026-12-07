@@ -8,7 +8,7 @@ export default function ControlLoading() {
         alignItems: "center",
         justifyContent: "center",
         gap: "18px",
-        background: "#0a0a0f",
+        background: "#F4EEE3",
         color: "#ffffff",
         fontFamily: "inherit",
       }}
@@ -23,7 +23,7 @@ export default function ControlLoading() {
           justifyContent: "center",
           fontSize: "26px",
           fontWeight: 700,
-          background: "linear-gradient(135deg, #ff4d4d, #b91c1c)",
+          background: "linear-gradient(135deg, #D92D20, #B42318)",
           animation: "tc-loading-pulse 1.1s ease-in-out infinite",
         }}
       >

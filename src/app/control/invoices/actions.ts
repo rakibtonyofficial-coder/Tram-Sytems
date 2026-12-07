@@ -60,6 +60,7 @@ export async function createInvoice(formData: FormData) {
     contact_id: text(formData, "contact_id"),
     due_date: text(formData, "due_date"),
     tax_rate: numberOr(formData, "tax_rate", 0),
+    currency: "EUR",
     notes: text(formData, "notes"),
   };
   const projectId = text(formData, "project_id");
@@ -154,6 +155,7 @@ export async function updateInvoiceDetails(formData: FormData) {
     issue_date: text(formData, "issue_date"),
     due_date: text(formData, "due_date"),
     tax_rate: numberOr(formData, "tax_rate", 0),
+    currency: "EUR",
     notes: text(formData, "notes"),
   };
 

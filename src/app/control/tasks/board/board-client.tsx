@@ -88,7 +88,7 @@ function BoardColumnAdd({
         display: "flex",
         flexDirection: "column",
         gap: 6,
-        borderTop: "1px solid rgba(255, 255, 255, 0.05)",
+        borderTop: "1px solid #E6DCCB",
         paddingTop: 10,
       }}
     >
@@ -323,8 +323,8 @@ export default function TaskBoard({
               style={
                 isDragOver
                   ? {
-                      borderColor: "rgba(255, 77, 77, 0.65)",
-                      background: "rgba(239, 68, 68, 0.08)",
+                      borderColor: "rgba(217, 45, 32, 0.65)",
+                      background: "rgba(217, 45, 32, 0.08)",
                     }
                   : undefined
               }
@@ -388,7 +388,7 @@ export default function TaskBoard({
                       {task.runningEntry && (
                         <span
                           className={styles.miniChip}
-                          style={{ color: "#86efac" }}
+                          style={{ color: "#12805C" }}
                         >
                           ● timer
                         </span>
@@ -531,8 +531,8 @@ export default function TaskBoard({
               width: 44,
               alignSelf: "stretch",
               minHeight: 180,
-              background: "rgba(255, 255, 255, 0.025)",
-              border: `1px solid ${dragOverStatus === "cancelled" ? "rgba(255, 77, 77, 0.65)" : "var(--tc-border)"}`,
+              background: "rgba(87, 70, 44, 0.04)",
+              border: `1px solid ${dragOverStatus === "cancelled" ? "rgba(217, 45, 32, 0.65)" : "var(--tc-border)"}`,
               borderRadius: 18,
               color: "var(--tc-muted)",
               cursor: "pointer",

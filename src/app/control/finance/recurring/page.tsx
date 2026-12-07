@@ -327,7 +327,7 @@ export default async function RecurringBillingPage({
                       {template.status === "ended" ? (
                         "—"
                       ) : isDue ? (
-                        <span style={{ color: "#e5484d" }}>
+                        <span style={{ color: "#D92D20" }}>
                           {template.next_run_date} · due
                           {due > 1 ? ` (${due} periods)` : ""}
                         </span>

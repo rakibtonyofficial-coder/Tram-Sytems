@@ -36,7 +36,7 @@ type TemplateRow = RecurringInvoice & {
   projects: { id: string; name: string } | null;
 };
 
-const CURRENCIES = ["BDT", "USD", "EUR", "GBP", "AED", "INR"];
+const CURRENCIES = ["EUR", "USD", "GBP", "BDT", "AED", "INR"];
 
 const FREQUENCY_OPTIONS = [
   { value: "weekly", label: "Weekly" },
@@ -467,7 +467,7 @@ export default async function RecurringTemplateDetailPage({
                 {template.status === "ended" ? (
                   "—"
                 ) : isDue ? (
-                  <span style={{ color: "#e5484d" }}>
+                  <span style={{ color: "#D92D20" }}>
                     {template.next_run_date} · due
                     {duePeriods > 1 ? ` (${duePeriods} periods)` : ""}
                   </span>
@@ -614,7 +614,7 @@ export default async function RecurringTemplateDetailPage({
               </span>
               <span
                 className={`${ui.mono} ${ui.cellStrong}`}
-                style={{ fontSize: 20, color: "#ff7a7a" }}
+                style={{ fontSize: 20, color: "#B42318" }}
               >
                 {formatMoney(totals.totalCents, template.currency)}
               </span>

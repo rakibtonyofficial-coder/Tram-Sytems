@@ -58,7 +58,7 @@ export default async function TemplateDemoPage({
           flexWrap: "wrap",
           alignItems: "flex-end",
           gap: 12,
-          borderColor: "rgba(239, 68, 68, 0.45)",
+          borderColor: "rgba(217, 45, 32, 0.45)",
         }}
       >
         <div style={{ flex: "1 1 260px" }}>

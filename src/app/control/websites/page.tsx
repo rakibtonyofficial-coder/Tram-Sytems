@@ -157,8 +157,8 @@ export default async function WebsitesHubPage() {
                   width: 44,
                   height: 44,
                   borderRadius: 12,
-                  background: "rgba(239, 68, 68, 0.14)",
-                  color: "#f87171",
+                  background: "rgba(217, 45, 32, 0.14)",
+                  color: "#D92D20",
                 }}
               >
                 <Icon size={22} />
@@ -174,7 +174,7 @@ export default async function WebsitesHubPage() {
                 style={{ marginTop: "auto", justifyContent: "space-between" }}
               >
                 <span className={ui.cellMuted}>{card.meta}</span>
-                <span style={{ color: "#f87171", fontWeight: 700, fontSize: 13 }}>
+                <span style={{ color: "#D92D20", fontWeight: 700, fontSize: 13 }}>
                   {card.cta} →
                 </span>
               </span>
@@ -206,8 +206,8 @@ export default async function WebsitesHubPage() {
                   width: 44,
                   height: 44,
                   borderRadius: 12,
-                  background: "rgba(255, 255, 255, 0.06)",
-                  color: "var(--tc-muted, #a7a3b8)",
+                  background: "#F4EEE3",
+                  color: "var(--tc-muted, #6E6459)",
                 }}
               >
                 <Icon size={22} />

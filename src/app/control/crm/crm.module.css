@@ -1,7 +1,7 @@
 .shell {
   min-height: 100vh;
-  background: #09080e;
-  color: #f4f1fa;
+  background: #FAF6EF;
+  color: #211D19;
   padding: 28px clamp(16px, 4vw, 44px) 60px;
 }
 
@@ -17,7 +17,7 @@
 .kicker {
   font-size: 11px;
   letter-spacing: 0.22em;
-  color: #ff7a7a;
+  color: #B42318;
   text-transform: uppercase;
   margin: 0 0 6px;
 }
@@ -29,7 +29,7 @@
 }
 
 .subtitle {
-  color: #a99fb5;
+  color: #6E6459;
   margin: 6px 0 0;
   font-size: 14px;
 }
@@ -42,23 +42,23 @@
 }
 
 .nav a {
-  color: #d9d2e8;
+  color: #211D19;
   text-decoration: none;
   font-size: 13px;
   padding: 8px 14px;
-  border: 1px solid rgba(255, 255, 255, 0.09);
+  border: 1px solid #E6DCCB;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.03);
+  background: rgba(87, 70, 44, 0.03);
 }
 
 .nav a:hover {
-  border-color: rgba(255, 122, 122, 0.55);
-  color: #fff;
+  border-color: rgba(180, 35, 24, 0.55);
+  color: #211D19;
 }
 
 .panel {
-  background: rgba(255, 255, 255, 0.035);
-  border: 1px solid rgba(255, 255, 255, 0.075);
+  background: rgba(87, 70, 44, 0.035);
+  border: 1px solid #E6DCCB;
   border-radius: 16px;
   padding: 20px;
   margin-bottom: 20px;
@@ -75,17 +75,17 @@
 .input,
 .select,
 .textarea {
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.11);
+  background: rgba(87, 70, 44, 0.05);
+  border: 1px solid #E6DCCB;
   border-radius: 10px;
-  color: #f4f1fa;
+  color: #211D19;
   padding: 10px 12px;
   font-size: 14px;
   min-width: 0;
 }
 
 .select option {
-  color: #17131f;
+  color: #211D19;
 }
 
 .textarea {
@@ -95,7 +95,7 @@
 }
 
 .button {
-  background: linear-gradient(135deg, #ef4444, #ff7a7a);
+  background: linear-gradient(135deg, #D92D20, #B42318);
   color: #fff;
   border: 0;
   border-radius: 10px;
@@ -106,9 +106,9 @@
 }
 
 .buttonSecondary {
-  background: rgba(255, 255, 255, 0.06);
-  color: #f4f1fa;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(87, 70, 44, 0.06);
+  color: #211D19;
+  border: 1px solid #E6DCCB;
   border-radius: 10px;
   padding: 10px 16px;
   font-size: 14px;
@@ -134,7 +134,7 @@
   gap: 6px;
   font-size: 12px;
   letter-spacing: 0.06em;
-  color: #a99fb5;
+  color: #6E6459;
   text-transform: uppercase;
 }
 
@@ -146,32 +146,32 @@
 
 .table th {
   text-align: left;
-  color: #a99fb5;
+  color: #6E6459;
   font-size: 11px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   padding: 10px 12px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid #E6DCCB;
 }
 
 .table td {
   padding: 12px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  border-bottom: 1px solid #E6DCCB;
   vertical-align: top;
 }
 
 .table tr:hover td {
-  background: rgba(255, 255, 255, 0.02);
+  background: rgba(87, 70, 44, 0.02);
 }
 
 .table a {
-  color: #fff;
+  color: #B42318;
   font-weight: 600;
   text-decoration: none;
 }
 
 .table a:hover {
-  color: #ff7a7a;
+  color: #B42318;
 }
 
 .badge {
@@ -181,20 +181,20 @@
   text-transform: uppercase;
   padding: 4px 10px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 122, 122, 0.4);
-  color: #d9c6ff;
-  background: rgba(239, 68, 68, 0.14);
+  border: 1px solid rgba(180, 35, 24, 0.4);
+  color: #B42318;
+  background: rgba(217, 45, 32, 0.14);
   white-space: nowrap;
 }
 
 .muted {
-  color: #a99fb5;
+  color: #6E6459;
   font-size: 13px;
 }
 
 .empty {
   text-align: center;
-  color: #a99fb5;
+  color: #6E6459;
   padding: 38px 16px;
   font-size: 14px;
 }
@@ -216,7 +216,7 @@
 }
 
 .timelineItem {
-  border-left: 2px solid rgba(255, 122, 122, 0.35);
+  border-left: 2px solid rgba(180, 35, 24, 0.35);
   padding: 2px 0 2px 14px;
 }
 
@@ -226,14 +226,14 @@
 }
 
 .timelineItem span {
-  color: #a99fb5;
+  color: #6E6459;
   font-size: 12px;
 }
 
 .timelineItem p {
   margin: 4px 0 0;
   font-size: 13px;
-  color: #d9d2e8;
+  color: #211D19;
 }
 
 .twoCol {

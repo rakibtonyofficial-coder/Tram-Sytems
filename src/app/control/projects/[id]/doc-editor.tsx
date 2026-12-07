@@ -116,7 +116,7 @@ export default function DocEditor({
             <span
               className={styles.cellMuted}
               style={
-                saveState.kind === "error" ? { color: "#fca5a5" } : undefined
+                saveState.kind === "error" ? { color: "#B42318" } : undefined
               }
               role="status"
             >

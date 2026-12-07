@@ -41,7 +41,7 @@ function formatMoney(value: number, currency: string): string {
   try {
     return new Intl.NumberFormat("en-US", {
       style: "currency",
-      currency: currency || "USD",
+      currency: currency || "EUR",
       maximumFractionDigits: value % 1 === 0 ? 0 : 2,
     }).format(value);
   } catch {
@@ -108,7 +108,7 @@ export default async function SalesPipelinesPage({
       const entry = openDeals.get(deal.pipeline_id) ?? {
         count: 0,
         value: 0,
-        currency: "BDT",
+        currency: "EUR",
       };
       entry.count += 1;
       entry.value += value;
@@ -143,7 +143,7 @@ export default async function SalesPipelinesPage({
 
   function pipelinePanel(pipeline: PipelineRow) {
     const stages = stageCounts.get(pipeline.id) ?? 0;
-    const open = openDeals.get(pipeline.id) ?? { count: 0, value: 0, currency: "BDT" };
+    const open = openDeals.get(pipeline.id) ?? { count: 0, value: 0, currency: "EUR" };
     const isArchived = Boolean(pipeline.archived_at);
 
     return (

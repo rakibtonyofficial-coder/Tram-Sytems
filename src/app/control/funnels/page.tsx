@@ -157,7 +157,7 @@ export default async function FunnelsPage({
               <input
                 className={ui.input}
                 name="primary_color"
-                placeholder="#ef4444"
+                placeholder="#D92D20"
               />
             </label>
           </div>

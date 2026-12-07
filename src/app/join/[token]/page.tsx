@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Fraunces, Inter } from "next/font/google";
 import { createClient } from "@/lib/supabase/server";
 import { acceptInvite } from "./actions";
 import styles from "./join.module.css";
@@ -13,6 +14,19 @@ type InvitePreview = {
   status: string;
   expired: boolean;
 };
+
+const fraunces = Fraunces({
+  variable: "--font-display",
+  subsets: ["latin"],
+  axes: ["opsz"],
+});
+
+const inter = Inter({
+  variable: "--font-sans",
+  subsets: ["latin"],
+});
+
+const shellClass = `${styles.shell} ${fraunces.variable} ${inter.variable}`;
 
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -33,7 +47,7 @@ function MessageCard({
   children: React.ReactNode;
 }) {
   return (
-    <main className={styles.shell}>
+    <main className={shellClass}>
       <div className={styles.card}>
         <p className={styles.kicker}>Brand You Brain</p>
         <h1 className={styles.title}>{title}</h1>
@@ -109,7 +123,7 @@ export default async function JoinPage({
   const workspaceName = preview.workspace_name ?? "a workspace";
 
   return (
-    <main className={styles.shell}>
+    <main className={shellClass}>
       <div className={styles.card}>
         <p className={styles.kicker}>Brand You Brain · Workspace invite</p>
         <h1 className={styles.title}>

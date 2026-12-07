@@ -105,7 +105,7 @@ export async function createProposal(formData: FormData) {
       title,
       contact_id: text(formData, "contact_id"),
       company_id: text(formData, "company_id"),
-      currency: text(formData, "currency") ?? "BDT",
+      currency: text(formData, "currency") ?? "EUR",
     })
     .select("id")
     .single();

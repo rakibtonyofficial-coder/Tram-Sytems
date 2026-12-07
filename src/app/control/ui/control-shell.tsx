@@ -225,7 +225,7 @@ const menuPanelStyle: React.CSSProperties = {
   top: "calc(100% + 10px)",
   right: 0,
   minWidth: 232,
-  background: "linear-gradient(145deg, #1c1628, #110d19)",
+  background: "linear-gradient(145deg, #F4EEE3, #FFFFFF)",
   border: "1px solid var(--tc-border-bright)",
   borderRadius: 12,
   boxShadow: "0 18px 50px rgba(0,0,0,.55)",
@@ -234,7 +234,7 @@ const menuPanelStyle: React.CSSProperties = {
 };
 
 const menuLabelStyle: React.CSSProperties = {
-  color: "#686071",
+  color: "#9A8F83",
   fontSize: 9,
   fontWeight: 750,
   letterSpacing: 1.7,
@@ -583,13 +583,13 @@ export default function ControlShell({
                     height: 17,
                     padding: "0 5px",
                     borderRadius: 9,
-                    background: "#ff7a7a",
+                    background: "#B42318",
                     color: "#fff",
                     fontSize: 10,
                     fontWeight: 700,
                     display: "grid",
                     placeItems: "center",
-                    boxShadow: "0 0 9px rgba(255,122,122,.8)",
+                    boxShadow: "0 0 9px rgba(180, 35, 24,.8)",
                   }}
                 >
                   {notificationCount > 99 ? "99+" : notificationCount}
@@ -676,7 +676,7 @@ export default function ControlShell({
                               {workspace.role}
                             </small>
                             {isCurrent && (
-                              <Check size={15} style={{ color: "#ff7a7a" }} />
+                              <Check size={15} style={{ color: "#B42318" }} />
                             )}
                           </button>
                         </form>
@@ -688,7 +688,7 @@ export default function ControlShell({
                       style={{ height: 38, cursor: "default" }}
                     >
                       <span>{workspaceName}</span>
-                      <Check size={15} style={{ color: "#ff7a7a" }} />
+                      <Check size={15} style={{ color: "#B42318" }} />
                     </div>
                   )}
 

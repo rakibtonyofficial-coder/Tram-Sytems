@@ -589,7 +589,7 @@ export default function ReportBuilder(props: ReportBuilderProps) {
               {issues.map((issue, index) => (
                 <li
                   key={index}
-                  style={{ color: "#fca5a5", fontSize: 13, marginBottom: 6 }}
+                  style={{ color: "#B42318", fontSize: 13, marginBottom: 6 }}
                 >
                   {issue}
                 </li>

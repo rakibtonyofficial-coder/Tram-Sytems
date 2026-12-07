@@ -16,7 +16,7 @@ type ProposalRow = Proposal & {
   contacts: { first_name: string; last_name: string | null } | null;
 };
 
-const CURRENCIES = ["BDT", "USD", "EUR", "GBP", "AED", "INR"];
+const CURRENCIES = ["EUR", "USD", "GBP", "BDT", "AED", "INR"];
 
 const ERROR_MESSAGES: Record<string, string> = {
   "missing-title": "A proposal needs a title before it can be created.",
@@ -233,7 +233,7 @@ export default async function ProposalsPage({
                     <td className={ui.cellMuted}>
                       {proposal.expiry_date ?? "—"}
                       {expired && (
-                        <span style={{ color: "#e5484d", display: "block" }}>
+                        <span style={{ color: "#D92D20", display: "block" }}>
                           Past expiry
                         </span>
                       )}
@@ -312,7 +312,7 @@ export default async function ProposalsPage({
             </label>
             <label className={ui.field}>
               <span className={ui.label}>Currency</span>
-              <select className={ui.select} name="currency" defaultValue="BDT">
+              <select className={ui.select} name="currency" defaultValue="EUR">
                 {CURRENCIES.map((currency) => (
                   <option key={currency} value={currency}>
                     {currency}

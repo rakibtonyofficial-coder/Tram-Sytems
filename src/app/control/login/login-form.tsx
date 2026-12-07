@@ -45,7 +45,7 @@ export default function ControlLoginForm() {
         <section className="tc-login-brand">
           <div className="tc-login-brand-top">
             <div className="tc-login-symbol">B</div>
-            <span>BRAND YOU <b style={{ color: "#ff4d4d" }}>BRAIN</b></span>
+            <span>BRAND YOU <b style={{ color: "#D92D20" }}>BRAIN</b></span>
           </div>
 
           <div className="tc-login-brand-copy">

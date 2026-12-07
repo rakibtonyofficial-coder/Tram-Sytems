@@ -14,8 +14,8 @@
 }
 
 .column {
-  background: rgba(255, 255, 255, 0.035);
-  border: 1px solid rgba(255, 255, 255, 0.075);
+  background: rgba(87, 70, 44, 0.035);
+  border: 1px solid #E6DCCB;
   border-radius: 16px;
   padding: 14px;
   min-height: 160px;
@@ -23,8 +23,8 @@
 }
 
 .columnDragOver {
-  border-color: rgba(255, 77, 77, 0.65);
-  background: rgba(239, 68, 68, 0.08);
+  border-color: rgba(217, 45, 32, 0.65);
+  background: rgba(217, 45, 32, 0.08);
 }
 
 .columnHeader {
@@ -39,16 +39,16 @@
   font-size: 12px;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: #d9d2e8;
+  color: #211D19;
   margin: 0;
 }
 
 .countBadge {
   font-size: 11px;
   font-weight: 700;
-  color: #d9c6ff;
-  background: rgba(239, 68, 68, 0.18);
-  border: 1px solid rgba(255, 77, 77, 0.4);
+  color: #B42318;
+  background: rgba(217, 45, 32, 0.18);
+  border: 1px solid rgba(217, 45, 32, 0.4);
   border-radius: 999px;
   padding: 2px 9px;
 }
@@ -61,8 +61,8 @@
 
 .card {
   display: block;
-  background: rgba(255, 255, 255, 0.045);
-  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(87, 70, 44, 0.045);
+  border: 1px solid #E6DCCB;
   border-radius: 12px;
   padding: 12px;
   text-decoration: none;
@@ -71,8 +71,8 @@
 }
 
 .card:hover {
-  border-color: rgba(255, 122, 122, 0.55);
-  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(180, 35, 24, 0.55);
+  background: rgba(87, 70, 44, 0.06);
 }
 
 .card:active {
@@ -80,7 +80,7 @@
 }
 
 .cardTitle {
-  color: #fff;
+  color: #211D19;
   font-size: 14px;
   font-weight: 600;
   margin: 0 0 8px;
@@ -88,7 +88,7 @@
 }
 
 .cardMeta {
-  color: #a99fb5;
+  color: #6E6459;
   font-size: 12px;
   margin: 4px 0 0;
 }
@@ -108,15 +108,15 @@
   text-transform: uppercase;
   padding: 3px 8px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  color: #d9d2e8;
-  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid #E6DCCB;
+  color: #211D19;
+  background: rgba(87, 70, 44, 0.05);
   white-space: nowrap;
 }
 
 .priorityUrgent {
   border-color: rgba(255, 107, 107, 0.55);
-  color: #ffb3b3;
+  color: #B42318;
   background: rgba(255, 107, 107, 0.12);
 }
 
@@ -127,23 +127,23 @@
 }
 
 .priorityMedium {
-  border-color: rgba(255, 77, 77, 0.45);
-  color: #d9c6ff;
-  background: rgba(239, 68, 68, 0.14);
+  border-color: rgba(217, 45, 32, 0.45);
+  color: #B42318;
+  background: rgba(217, 45, 32, 0.14);
 }
 
 .priorityLow {
-  border-color: rgba(255, 255, 255, 0.14);
-  color: #a99fb5;
-  background: rgba(255, 255, 255, 0.04);
+  border-color: #E6DCCB;
+  color: #6E6459;
+  background: rgba(87, 70, 44, 0.04);
 }
 
 .emptyColumn {
-  color: #a99fb5;
+  color: #6E6459;
   font-size: 13px;
   text-align: center;
   padding: 18px 8px;
   margin: 0;
-  border: 1px dashed rgba(255, 255, 255, 0.1);
+  border: 1px dashed #E6DCCB;
   border-radius: 12px;
 }

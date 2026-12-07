@@ -75,7 +75,7 @@ export function MilestoneNameEditor({
         {name}
       </span>
       {error && (
-        <span style={{ color: "#fca5a5", fontSize: 11, marginLeft: 8 }} role="alert">
+        <span style={{ color: "#B42318", fontSize: 11, marginLeft: 8 }} role="alert">
           {error}
         </span>
       )}
@@ -141,7 +141,7 @@ export function MilestoneDueEditor({
         title="Click to change the due date"
         style={
           overdue
-            ? { color: "#fca5a5", fontWeight: 600, cursor: "pointer" }
+            ? { color: "#B42318", fontWeight: 600, cursor: "pointer" }
             : { cursor: "pointer" }
         }
       >
@@ -149,7 +149,7 @@ export function MilestoneDueEditor({
         {overdue ? " · overdue" : ""}
       </span>
       {error && (
-        <span style={{ color: "#fca5a5", fontSize: 11, marginLeft: 8 }} role="alert">
+        <span style={{ color: "#B42318", fontSize: 11, marginLeft: 8 }} role="alert">
           {error}
         </span>
       )}

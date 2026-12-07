@@ -27,7 +27,7 @@ export async function createProduct(formData: FormData) {
     name,
     description: text(formData, "description"),
     price_cents: dollarsToCents(text(formData, "price")) ?? 0,
-    currency: text(formData, "currency") ?? "USD",
+    currency: text(formData, "currency") ?? "EUR",
   });
 
   if (error) {

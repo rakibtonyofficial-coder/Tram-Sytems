@@ -139,6 +139,7 @@ export async function createDeal(formData: FormData) {
       stage_id: stage.id,
       title,
       value,
+      currency: "EUR",
       contact_id: contactId || null,
       status: statusForStageName(stage.name),
     })

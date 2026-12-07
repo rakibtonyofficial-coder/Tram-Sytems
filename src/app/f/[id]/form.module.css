@@ -1,7 +1,8 @@
 .shell {
+  font-family: var(--font-sans), Inter, -apple-system, "Segoe UI", sans-serif;
   min-height: 100vh;
-  background: #09080e;
-  color: #f4f1fa;
+  background: #FAF6EF;
+  color: #211D19;
   display: flex;
   align-items: flex-start;
   justify-content: center;
@@ -11,28 +12,31 @@
 .card {
   width: 100%;
   max-width: 560px;
-  background: rgba(255, 255, 255, 0.035);
-  border: 1px solid rgba(255, 255, 255, 0.075);
+  background: #FFFFFF;
+  border: 1px solid #E6DCCB;
   border-radius: 16px;
   padding: 28px;
+  box-shadow: 0 1px 2px rgba(80, 60, 30, 0.05), 0 12px 32px rgba(80, 60, 30, 0.07);
 }
 
 .kicker {
   font-size: 11px;
   letter-spacing: 0.22em;
-  color: #ff7a7a;
+  color: #B42318;
   text-transform: uppercase;
   margin: 0 0 8px;
 }
 
 .title {
+  font-family: var(--font-display), Fraunces, Georgia, serif;
+  letter-spacing: -0.01em;
   font-size: clamp(22px, 3vw, 30px);
   font-weight: 700;
   margin: 0;
 }
 
 .description {
-  color: #a99fb5;
+  color: #6E6459;
   margin: 10px 0 0;
   font-size: 14px;
   line-height: 1.55;
@@ -50,15 +54,15 @@
   flex-direction: column;
   gap: 6px;
   font-size: 13px;
-  color: #d9d2e8;
+  color: #211D19;
 }
 
 .input,
 .textarea {
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.11);
+  background: #FFFFFF;
+  border: 1px solid #E6DCCB;
   border-radius: 10px;
-  color: #f4f1fa;
+  color: #211D19;
   padding: 10px 12px;
   font-size: 14px;
   width: 100%;
@@ -66,7 +70,7 @@
 }
 
 .input option {
-  color: #17131f;
+  color: #211D19;
 }
 
 .textarea {
@@ -74,7 +78,7 @@
 }
 
 .button {
-  background: linear-gradient(135deg, #ef4444, #ff7a7a);
+  background: linear-gradient(135deg, #D92D20, #B42318);
   color: #fff;
   border: 0;
   border-radius: 10px;
@@ -91,15 +95,15 @@
 }
 
 .error {
-  color: #fda4af;
+  color: #B42318;
   font-size: 14px;
   margin: 0;
 }
 
 .success {
   margin-top: 22px;
-  border: 1px solid rgba(74, 222, 128, 0.35);
-  background: rgba(74, 222, 128, 0.08);
+  border: 1px solid rgba(18, 128, 92, 0.35);
+  background: rgba(18, 128, 92, 0.08);
   border-radius: 12px;
   padding: 18px;
 }
@@ -111,6 +115,6 @@
 
 .success p {
   margin: 0;
-  color: #d9d2e8;
+  color: #211D19;
   font-size: 14px;
 }

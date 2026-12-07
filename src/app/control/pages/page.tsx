@@ -104,9 +104,9 @@ export default async function PagesPage({
         <div
           className={ui.notice}
           style={{
-            borderColor: "rgba(74, 222, 128, 0.35)",
-            background: "rgba(74, 222, 128, 0.08)",
-            color: "#bbf7d0",
+            borderColor: "rgba(18, 128, 92, 0.35)",
+            background: "rgba(18, 128, 92, 0.08)",
+            color: "#12805C",
           }}
         >
           Saved.
@@ -142,8 +142,8 @@ export default async function PagesPage({
                         height: 12,
                         borderRadius: 999,
                         flexShrink: 0,
-                        background: site.theme?.primary_color || "#ef4444",
-                        boxShadow: "0 0 0 3px rgba(255,255,255,0.06)",
+                        background: site.theme?.primary_color || "#D92D20",
+                        boxShadow: "0 0 0 3px rgba(87, 70, 44, 0.10)",
                       }}
                     />
                     <div>
@@ -200,7 +200,7 @@ export default async function PagesPage({
                         className={ui.input}
                         name="primary_color"
                         defaultValue={site.theme?.primary_color ?? ""}
-                        placeholder="#ef4444"
+                        placeholder="#D92D20"
                       />
                     </label>
                   </div>
@@ -261,7 +261,7 @@ export default async function PagesPage({
               <input
                 className={ui.input}
                 name="primary_color"
-                placeholder="#ef4444"
+                placeholder="#D92D20"
               />
             </label>
           </div>
@@ -400,7 +400,7 @@ export default async function PagesPage({
                       name="template"
                       value={template.id}
                       defaultChecked={index === 0}
-                      style={{ accentColor: "#ef4444", width: 16, height: 16 }}
+                      style={{ accentColor: "#D92D20", width: 16, height: 16 }}
                     />
                     <span className={ui.cardTitle} style={{ margin: 0 }}>
                       {template.name}

@@ -45,7 +45,7 @@ function formatMoney(value: number, currency: string): string {
   try {
     return new Intl.NumberFormat("en-US", {
       style: "currency",
-      currency: currency || "USD",
+      currency: currency || "EUR",
       maximumFractionDigits: value % 1 === 0 ? 0 : 2,
     }).format(value);
   } catch {
@@ -90,7 +90,7 @@ export default function PipelineBoard({
   // The board's primary currency is taken from the first deal, for
   // formatting stage totals (deals in one pipeline share a currency
   // in practice; each card still shows its own currency).
-  const boardCurrency = deals[0]?.currency ?? "BDT";
+  const boardCurrency = deals[0]?.currency ?? "EUR";
   const boardTotal = deals.reduce((sum, deal) => sum + deal.value, 0);
 
   const probabilityByStage = new Map(
@@ -296,8 +296,8 @@ export default function PipelineBoard({
               style={
                 isDragOver
                   ? {
-                      borderColor: "rgba(255, 77, 77, 0.65)",
-                      background: "rgba(239, 68, 68, 0.08)",
+                      borderColor: "rgba(217, 45, 32, 0.65)",
+                      background: "rgba(217, 45, 32, 0.08)",
                     }
                   : undefined
               }

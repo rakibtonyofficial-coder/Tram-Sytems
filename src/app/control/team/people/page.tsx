@@ -274,7 +274,7 @@ export default async function PeoplePage({
                   <td>
                     <span className={ui.cellStrong}>{open}</span>
                     {overdue > 0 && (
-                      <span style={{ color: "#fca5a5" }}>
+                      <span style={{ color: "#B42318" }}>
                         {" "}
                         · {overdue} overdue
                       </span>

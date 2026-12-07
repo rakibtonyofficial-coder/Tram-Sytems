@@ -76,7 +76,7 @@ export default async function WorkspaceSetupPage({
               </div>
             </label>
 
-            <div style={{ color: "#a99fb5", fontSize: 12 }}>
+            <div style={{ color: "#6E6459", fontSize: 12 }}>
               Account: {user.email}
               <br />
               Your account will become the workspace owner.

@@ -142,7 +142,7 @@ export default async function ControlDashboardPage() {
       (sum, deal) => sum + Number(deal.value ?? 0),
       0
     ),
-    pipelineCurrency: openDeals[0]?.currency ?? "USD",
+    pipelineCurrency: openDeals[0]?.currency ?? "EUR",
     companies: companiesResult.count ?? 0,
     activities: activitiesResult.count ?? 0,
   };
@@ -156,7 +156,7 @@ export default async function ControlDashboardPage() {
   for (const invoice of paymentInvoicesResult.data ?? []) {
     invoiceCurrencyById.set(
       invoice.id as string,
-      (invoice.currency as string) || "USD",
+      (invoice.currency as string) || "EUR",
     );
   }
 
@@ -184,7 +184,7 @@ export default async function ControlDashboardPage() {
     );
   }
 
-  let revenueCurrency = "USD";
+  let revenueCurrency = "EUR";
   let bestTotal = -1;
   for (const [currency, total] of totalsByCurrency) {
     if (total > bestTotal) {
@@ -197,7 +197,7 @@ export default async function ControlDashboardPage() {
     // invoice currency so the card still speaks the right currency.
     const invoiceCurrencies = new Map<string, number>();
     for (const invoice of paymentInvoicesResult.data ?? []) {
-      const currency = (invoice.currency as string) || "USD";
+      const currency = (invoice.currency as string) || "EUR";
       invoiceCurrencies.set(
         currency,
         (invoiceCurrencies.get(currency) ?? 0) + 1,

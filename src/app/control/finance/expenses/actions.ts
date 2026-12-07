@@ -104,7 +104,7 @@ function parseExpenseFields(
       title,
       category: text(formData, "category") ?? "General",
       amount_cents: amountCents,
-      currency: text(formData, "currency") ?? "BDT",
+      currency: text(formData, "currency") ?? "EUR",
       expense_date: expenseDate,
       vendor: text(formData, "vendor"),
       payment_method: paymentMethod,

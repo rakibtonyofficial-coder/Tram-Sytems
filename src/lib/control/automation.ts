@@ -1117,7 +1117,7 @@ async function execGenerateInvoiceDraft(
       status: "draft",
       contact_id: snapshot.contactId,
       company_id: snapshot.companyId,
-      currency: configString(config, "currency") ?? snapshot.currency ?? "BDT",
+      currency: configString(config, "currency") ?? snapshot.currency ?? "EUR",
       created_by: ctx.userId,
     })
     .select("id")

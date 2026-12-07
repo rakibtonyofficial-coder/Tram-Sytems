@@ -359,8 +359,8 @@ export default function ProjectsIndexClient({
                 style={
                   isDragOver
                     ? {
-                        borderColor: "rgba(255, 77, 77, 0.65)",
-                        background: "rgba(239, 68, 68, 0.08)",
+                        borderColor: "rgba(217, 45, 32, 0.65)",
+                        background: "rgba(217, 45, 32, 0.08)",
                       }
                     : undefined
                 }

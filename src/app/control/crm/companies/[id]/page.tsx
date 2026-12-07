@@ -89,7 +89,7 @@ type CompanyInvoice = {
 function moneySummary(
   totals: Map<string, number>,
   format: (amount: number, currency: string) => string,
-  emptyCurrency = "USD"
+  emptyCurrency = "EUR"
 ): { value: string; extra: string | null } {
   if (totals.size === 0) return { value: format(0, emptyCurrency), extra: null };
   const entries = [...totals.entries()].sort((a, b) => b[1] - a[1]);
@@ -260,7 +260,7 @@ export default async function CompanyProfilePage({
   );
   const collectedByCurrency = new Map<string, number>();
   for (const payment of invoicePayments) {
-    const currency = currencyByInvoice.get(payment.invoice_id) ?? "USD";
+    const currency = currencyByInvoice.get(payment.invoice_id) ?? "EUR";
     collectedByCurrency.set(
       currency,
       (collectedByCurrency.get(currency) ?? 0) + payment.amount_cents

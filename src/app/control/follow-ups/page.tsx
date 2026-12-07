@@ -155,7 +155,7 @@ function FollowUpRow({
         {due ? (
           <span
             className={ui.cellMuted}
-            style={overdue ? { color: "#fca5a5" } : undefined}
+            style={overdue ? { color: "#B42318" } : undefined}
           >
             {formatDue(due)} — {relativeDueLabel(due, startToday)}
           </span>
@@ -373,7 +373,7 @@ export default async function FollowUpsPage({
           <p className={ui.statLabel}>Overdue</p>
           <p
             className={ui.statValue}
-            style={groups.overdue.length > 0 ? { color: "#fca5a5" } : undefined}
+            style={groups.overdue.length > 0 ? { color: "#B42318" } : undefined}
           >
             {groups.overdue.length}
           </p>
@@ -490,7 +490,7 @@ export default async function FollowUpsPage({
             <div className={ui.linkRow} style={{ gap: 10 }}>
               <h2
                 className={ui.panelTitle}
-                style={section.danger ? { color: "#fca5a5" } : undefined}
+                style={section.danger ? { color: "#B42318" } : undefined}
               >
                 {section.title}
               </h2>

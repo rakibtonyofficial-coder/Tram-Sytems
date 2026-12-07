@@ -381,7 +381,7 @@ export async function loadFinanceReport(
   for (const expense of expenses) {
     currencyScore.set(expense.currency, (currencyScore.get(expense.currency) ?? 0) + 1);
   }
-  let headlineCurrency = "USD";
+  let headlineCurrency = "EUR";
   let bestScore = -1;
   for (const [currency, score] of currencyScore) {
     if (score > bestScore) {

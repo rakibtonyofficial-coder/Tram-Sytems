@@ -461,9 +461,9 @@ export const ACTIONS: ActionDef[] = [
         label: "Currency",
         kind: "select",
         options: [
-          { value: "BDT", label: "BDT" },
-          { value: "USD", label: "USD" },
           { value: "EUR", label: "EUR" },
+          { value: "USD", label: "USD" },
+          { value: "BDT", label: "BDT" },
         ],
       },
     ],

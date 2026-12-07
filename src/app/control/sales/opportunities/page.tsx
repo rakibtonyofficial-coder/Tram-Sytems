@@ -66,7 +66,7 @@ function formatMoney(value: number, currency: string): string {
   try {
     return new Intl.NumberFormat("en-US", {
       style: "currency",
-      currency: currency || "USD",
+      currency: currency || "EUR",
       maximumFractionDigits: value % 1 === 0 ? 0 : 2,
     }).format(value);
   } catch {
@@ -721,7 +721,7 @@ export default async function OpportunitiesPage({
                             <span
                               style={
                                 overdue
-                                  ? { color: "#fca5a5", fontWeight: 600 }
+                                  ? { color: "#B42318", fontWeight: 600 }
                                   : undefined
                               }
                             >

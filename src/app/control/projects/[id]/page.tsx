@@ -74,7 +74,7 @@ type ProjectFileRow = {
 
 // Widened status set from the projects-depth migration. The shared
 // PROJECT_STATUSES list predates it, so the form uses this local list.
-const PROJECT_CURRENCY_OPTIONS = ["BDT", "USD", "EUR"];
+const PROJECT_CURRENCY_OPTIONS = ["EUR", "USD", "BDT"];
 
 function projectStatusBadge(status: string): string {
   switch (status) {

@@ -57,7 +57,7 @@ const PROJECT_STATUS_VALUES = [
 
 const PROJECT_PRIORITIES = ["low", "medium", "high", "urgent"] as const;
 
-const PROJECT_CURRENCIES = ["BDT", "USD", "EUR"] as const;
+const PROJECT_CURRENCIES = ["EUR", "USD", "BDT"] as const;
 
 function projectStatusValue(value: string | null): string {
   return (PROJECT_STATUS_VALUES as readonly string[]).includes(value ?? "")
@@ -74,7 +74,7 @@ function projectPriority(value: string | null): string {
 function projectCurrency(value: string | null): string {
   return (PROJECT_CURRENCIES as readonly string[]).includes(value ?? "")
     ? (value as string)
-    : "BDT";
+    : "EUR";
 }
 
 function numberOrNull(formData: FormData, key: string): number | null {

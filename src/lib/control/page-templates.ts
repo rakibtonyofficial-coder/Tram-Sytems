@@ -112,18 +112,18 @@ function salesPage(): PageSection[] {
       items: [
         {
           name: "Starter",
-          price: "$49/mo",
+          price: "€49/mo",
           features: "Up to 500 contacts\n1 pipeline\nForms & landing pages\nEmail support",
         },
         {
           name: "Growth",
-          price: "$119/mo",
+          price: "€119/mo",
           features:
             "Up to 5,000 contacts\nUnlimited pipelines\nFunnels & automation\nPriority support",
         },
         {
           name: "Scale",
-          price: "$249/mo",
+          price: "€249/mo",
           features:
             "Unlimited contacts\nMultiple workspaces\nCustom branding\nDedicated account manager",
         },

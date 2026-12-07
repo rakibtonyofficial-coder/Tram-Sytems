@@ -25,11 +25,11 @@ export function computeInvoiceTotals(
 }
 
 /** Format integer cents as a currency string, e.g. 12345 -> "$123.45". */
-export function formatMoney(cents: number, currency = "USD"): string {
+export function formatMoney(cents: number, currency = "EUR"): string {
   try {
     return new Intl.NumberFormat("en-US", {
       style: "currency",
-      currency: currency || "USD",
+      currency: currency || "EUR",
     }).format(cents / 100);
   } catch {
     return `${(cents / 100).toFixed(2)} ${currency}`;

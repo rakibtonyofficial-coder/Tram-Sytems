@@ -83,6 +83,7 @@ export async function createTemplate(formData: FormData) {
       contact_id: text(formData, "contact_id"),
       company_id: text(formData, "company_id"),
       frequency: frequency(text(formData, "frequency")),
+      currency: "EUR",
       start_date: today,
       next_run_date: today,
     })

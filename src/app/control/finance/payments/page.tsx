@@ -105,7 +105,7 @@ export default async function PaymentsPage({
   type CurrencyStat = { total: number; month: number; count: number };
   const statsByCurrency = new Map<string, CurrencyStat>();
   for (const payment of statPayments) {
-    const currency = payment.invoices?.currency ?? "USD";
+    const currency = payment.invoices?.currency ?? "EUR";
     const stat = statsByCurrency.get(currency) ?? {
       total: 0,
       month: 0,
@@ -118,7 +118,7 @@ export default async function PaymentsPage({
     }
     statsByCurrency.set(currency, stat);
   }
-  let headline = "USD";
+  let headline = "EUR";
   let headlineStat: CurrencyStat = { total: 0, month: 0, count: 0 };
   for (const [currency, stat] of statsByCurrency) {
     if (

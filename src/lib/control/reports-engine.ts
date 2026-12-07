@@ -970,7 +970,7 @@ function formatMajor(value: number, currency: string | null): string {
   try {
     return new Intl.NumberFormat("en-US", {
       style: "currency",
-      currency: currency || "USD",
+      currency: currency || "EUR",
     }).format(value);
   } catch {
     return `${value.toFixed(2)} ${currency ?? ""}`.trim();
@@ -985,7 +985,7 @@ export function formatCellDisplay(
   if (raw === null || raw === "") return "—";
   switch (fieldDef.kind) {
     case "money_cents":
-      return formatMoney(typeof raw === "number" ? raw : Number(raw) || 0, currency ?? "USD");
+      return formatMoney(typeof raw === "number" ? raw : Number(raw) || 0, currency ?? "EUR");
     case "money_major":
       return formatMajor(typeof raw === "number" ? raw : Number(raw) || 0, currency);
     case "date":

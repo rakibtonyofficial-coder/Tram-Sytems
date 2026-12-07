@@ -278,6 +278,7 @@ export async function convertLead(formData: FormData) {
       company_id: lead.company_id,
       title,
       value,
+      currency: "EUR",
       status: statusForStageName(stage.name),
       assigned_to: lead.assigned_to,
       description: "Converted from lead",
