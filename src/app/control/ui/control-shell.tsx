@@ -697,13 +697,13 @@ export default function ControlShell({
         <Link href="/control/dashboard" className={isChildActive(pathname, "/control/dashboard") ? "active" : ""} onClick={() => setMobileOpen(false)}>
           <LayoutDashboard size={19} /><span>Home</span>
         </Link>
-        <Link href="/control/crm/contacts" className={isChildActive(pathname, "/control/crm/contacts") ? "active" : ""} onClick={() => setMobileOpen(false)}>
+        <Link href="/control/crm/contacts" className={pathname.startsWith("/control/crm/") ? "active" : ""} onClick={() => setMobileOpen(false)}>
           <Users size={19} /><span>CRM</span>
         </Link>
-        <Link href="/control/sales/opportunities" className={isChildActive(pathname, "/control/sales/opportunities") ? "active" : ""} onClick={() => setMobileOpen(false)}>
+        <Link href="/control/sales/opportunities" className={pathname.startsWith("/control/sales/") || isChildActive(pathname, "/control/pipeline") || isChildActive(pathname, "/control/follow-ups") ? "active" : ""} onClick={() => setMobileOpen(false)}>
           <TrendingUp size={19} /><span>Sales</span>
         </Link>
-        <Link href="/control/projects" className={isChildActive(pathname, "/control/projects") ? "active" : ""} onClick={() => setMobileOpen(false)}>
+        <Link href="/control/projects" className={pathname.startsWith("/control/projects") || pathname.startsWith("/control/tasks") ? "active" : ""} onClick={() => setMobileOpen(false)}>
           <FolderKanban size={19} /><span>Work</span>
         </Link>
         <button type="button" onClick={() => setMobileOpen(true)} aria-label="Open all modules">
