@@ -96,7 +96,7 @@ AS $$
         ORDER BY days.day
       )
       FROM clock
-      CROSS JOIN LATERAL generate_series(clock.today - 29, clock.today, interval '1 day') AS days(day)
+      CROSS JOIN LATERAL generate_series((clock.today - 29)::timestamp, clock.today::timestamp, interval '1 day') AS days(day)
       LEFT JOIN daily_totals ON daily_totals.day = days.day::date
     ), '[]'::jsonb),
     'monthly', COALESCE((
@@ -119,4 +119,5 @@ AS $$
   FROM totals;
 $$;
 
+REVOKE ALL ON FUNCTION public.get_dashboard_revenue(UUID) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.get_dashboard_revenue(UUID) TO authenticated;
