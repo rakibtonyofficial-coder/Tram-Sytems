@@ -373,3 +373,54 @@
   opacity: 0.45;
   cursor: not-allowed;
 }
+
+/* ── Columns container block ─────────────────────────────────── */
+
+.columnsGrid {
+  display: grid;
+  align-items: start;
+}
+
+.columnsCell {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* Blocks inside a column render compactly — no page-level
+   padding or max-width, so a hero or CTA sits naturally in a cell. */
+.columnsCell .sectionInner {
+  max-width: none;
+  margin: 0;
+  padding: 10px 0;
+}
+
+.columnsCell .hero {
+  padding-top: 18px;
+  padding-bottom: 18px;
+  text-align: left;
+}
+
+.columnsCell .heroHeadline {
+  margin-left: 0;
+  margin-right: 0;
+}
+
+.columnsCell .heroSub {
+  margin-left: 0;
+  margin-right: 0;
+}
+
+.columnsCell .ctaBand {
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+/* Columns stack on small screens (template comes from an inline
+   style, hence the !important). */
+@media (max-width: 760px) {
+  .columnsGrid {
+    grid-template-columns: 1fr !important;
+  }
+}

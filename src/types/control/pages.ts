@@ -7,7 +7,8 @@ export type SectionType =
   | "faq"
   | "cta"
   | "form"
-  | "lead_form";
+  | "lead_form"
+  | "columns";
 
 /** Props are stored as free-form JSON; the shapes below are the contract
  *  the editor writes and the public renderers read.
@@ -25,6 +26,12 @@ export type SectionType =
  *                   Native capture block (no Forms module needed): a public
  *                   submission creates a CRM lead directly via the
  *                   submit_page_lead / submit_funnel_lead RPCs.
+ *  - columns:      {layout: ColumnsLayout, gap: number (px),
+ *                   columns: PageSection[][]} — a layout container whose
+ *                   cells hold child blocks. ONE nesting level only:
+ *                   children may be any type EXCEPT "columns" (the
+ *                   builder enforces this; the public renderer guards
+ *                   on depth and never renders a nested columns block).
  */
 export type SectionProps = Record<string, unknown>;
 
@@ -123,7 +130,106 @@ export const SECTION_TYPES: { value: SectionType; label: string }[] = [
   { value: "cta", label: "Call to action" },
   { value: "form", label: "Form" },
   { value: "lead_form", label: "Lead form" },
+  { value: "columns", label: "Columns" },
 ];
+
+/** Column layouts for the "columns" container block. The value is
+ *  the column count as equal shares ("2" | "3" | "4") or a ratio
+ *  pair ("2:1" wide-left, "1:2" wide-right). */
+export type ColumnsLayout = "2" | "3" | "4" | "2:1" | "1:2";
+
+export const COLUMNS_LAYOUTS: { value: ColumnsLayout; label: string }[] = [
+  { value: "2", label: "2 columns (equal)" },
+  { value: "3", label: "3 columns (equal)" },
+  { value: "4", label: "4 columns (equal)" },
+  { value: "2:1", label: "2 columns (wide left)" },
+  { value: "1:2", label: "2 columns (wide right)" },
+];
+
+/** Flex shares per column for a layout, e.g. "2:1" → [2, 1]. */
+export function columnsLayoutRatios(layout: unknown): number[] {
+  switch (layout) {
+    case "3":
+      return [1, 1, 1];
+    case "4":
+      return [1, 1, 1, 1];
+    case "2:1":
+      return [2, 1];
+    case "1:2":
+      return [1, 2];
+    default:
+      return [1, 1];
+  }
+}
+
+/** Read the layout of a columns block defensively. */
+export function propLayout(props: SectionProps): ColumnsLayout {
+  const value = props.layout;
+  return value === "3" ||
+    value === "4" ||
+    value === "2:1" ||
+    value === "1:2" ||
+    value === "2"
+    ? value
+    : "2";
+}
+
+/** Read the gap (px) of a columns block defensively. */
+export function propGap(props: SectionProps): number {
+  const value = props.gap;
+  return typeof value === "number" && Number.isFinite(value) && value >= 0
+    ? value
+    : 24;
+}
+
+function isStoredSection(value: unknown): value is PageSection {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    typeof (value as PageSection).id === "string" &&
+    typeof (value as PageSection).type === "string" &&
+    typeof (value as PageSection).props === "object" &&
+    (value as PageSection).props !== null
+  );
+}
+
+/**
+ * Read a columns block's child columns defensively from stored JSON.
+ * Always returns exactly `count` arrays (padding with empty arrays,
+ * dropping extras) and strips any nested "columns" children, so the
+ * one-nesting-level rule holds even for hand-crafted payloads.
+ */
+export function propColumns(
+  props: SectionProps,
+  count?: number
+): PageSection[][] {
+  const size = count ?? columnsLayoutRatios(props.layout).length;
+  const raw = props.columns;
+  const stored: unknown[] = Array.isArray(raw) ? raw : [];
+  const columns: PageSection[][] = [];
+  for (let i = 0; i < size; i += 1) {
+    const cell = stored[i];
+    columns.push(
+      Array.isArray(cell)
+        ? cell.filter(
+            (child): child is PageSection =>
+              isStoredSection(child) && child.type !== "columns"
+          )
+        : []
+    );
+  }
+  return columns;
+}
+
+/** Resize a columns array to `count` cells (pad empty / truncate). */
+export function resizeColumns(
+  columns: PageSection[][],
+  count: number
+): PageSection[][] {
+  const next = columns.slice(0, count);
+  while (next.length < count) next.push([]);
+  return next;
+}
 
 let sectionCounter = 0;
 
@@ -163,7 +269,13 @@ export function defaultSection(type: SectionType): PageSection {
                         collect_service: false,
                         service_options: "",
                       }
-                    : { heading: "", form_id: "" };
+                    : type === "columns"
+                      ? {
+                          layout: "2",
+                          gap: 24,
+                          columns: [[], []] as PageSection[][],
+                        }
+                      : { heading: "", form_id: "" };
 
   return { id: createSectionId(), type, props };
 }

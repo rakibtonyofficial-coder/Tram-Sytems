@@ -248,6 +248,292 @@
   color: var(--tc-muted, #6E6459);
 }
 
+/* ── Drag & drop canvas ─────────────────────────────────────── */
+
+.canvasShell {
+  border-radius: 12px;
+  overflow: hidden;
+  outline: 2px solid transparent;
+  outline-offset: -2px;
+  transition: outline-color 0.15s ease;
+}
+
+.canvasShellOver {
+  outline-color: rgba(201, 52, 53, 0.45);
+}
+
+.canvasFrame {
+  position: relative;
+  border-radius: 6px;
+  outline: 1.5px solid transparent;
+  outline-offset: -1.5px;
+  cursor: pointer;
+}
+
+.canvasFrame:hover {
+  outline-color: rgba(201, 52, 53, 0.35);
+}
+
+.canvasFrameSelected {
+  outline-color: #C93435;
+}
+
+.canvasFrameSelected:hover {
+  outline-color: #C93435;
+}
+
+.canvasFrameDragging {
+  opacity: 0.35;
+}
+
+/* The rendered block itself never takes pointer events — every
+   click lands on the frame (selects the block) and links/buttons
+   inside the preview stay inert. */
+.canvasLeaf {
+  pointer-events: none;
+  user-select: none;
+}
+
+.canvasToolbar {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  z-index: 5;
+  display: none;
+  align-items: center;
+  gap: 2px;
+  padding: 3px 5px;
+  border-radius: 9px;
+  background: #211D19;
+  box-shadow: 0 6px 18px rgba(33, 29, 25, 0.28);
+}
+
+.canvasFrame:hover > .canvasToolbar,
+.canvasFrameSelected > .canvasToolbar {
+  display: inline-flex;
+}
+
+.canvasToolBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #F3EDE4;
+  cursor: pointer;
+}
+
+.canvasToolBtn:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.canvasDragHandle {
+  cursor: grab;
+  touch-action: none;
+}
+
+.canvasDragHandle:active {
+  cursor: grabbing;
+}
+
+.canvasToolLabel {
+  padding: 0 5px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #F3EDE4;
+  white-space: nowrap;
+}
+
+.canvasCell {
+  min-height: 74px;
+  padding: 6px;
+  border: 1.5px dashed rgba(110, 100, 89, 0.35);
+  border-radius: 10px;
+  outline: 2px solid transparent;
+  outline-offset: -2px;
+  transition: outline-color 0.15s ease, background 0.15s ease;
+}
+
+.canvasCellOver {
+  outline-color: rgba(201, 52, 53, 0.55);
+  background: rgba(201, 52, 53, 0.05);
+}
+
+.canvasCellEmpty {
+  margin: 4px 2px 8px;
+  font-size: 12px;
+  color: var(--tc-muted, #6E6459);
+  text-align: center;
+}
+
+.canvasAddBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  align-self: center;
+  padding: 5px 10px;
+  border: 1px solid rgba(201, 52, 53, 0.4);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.85);
+  color: #A82024;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.canvasAddBtn:hover {
+  background: rgba(201, 52, 53, 0.08);
+}
+
+.canvasEmpty {
+  padding: 64px 24px;
+  text-align: center;
+}
+
+.canvasEmptyTitle {
+  margin: 0 0 6px;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.canvasEmptyText {
+  margin: 0 auto;
+  max-width: 340px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--tc-muted, #6E6459);
+}
+
+.dragPreview {
+  width: min(560px, 70vw);
+  border-radius: 10px;
+  overflow: hidden;
+  background: #FAF6EF;
+  box-shadow: 0 18px 44px rgba(33, 29, 25, 0.3);
+  opacity: 0.92;
+  pointer-events: none;
+}
+
+.dragChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border-radius: 10px;
+  background: #211D19;
+  color: #F3EDE4;
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 14px 34px rgba(33, 29, 25, 0.32);
+  pointer-events: none;
+}
+
+/* ── Left zone: Elements / Outline tabs ─────────────────────── */
+
+.leftTabs {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.tabBtn {
+  padding: 5px 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--tc-muted, #6E6459);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.tabBtnActive {
+  color: #A82024;
+  border-color: rgba(201, 52, 53, 0.36);
+  background: rgba(201, 52, 53, 0.08);
+}
+
+.paletteList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.paletteCard {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 10px 11px;
+  border: 1px solid var(--tc-border, #E6DCCB);
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.75);
+  color: inherit;
+  text-align: left;
+  cursor: grab;
+  font: inherit;
+  touch-action: none;
+}
+
+.paletteCard:hover {
+  border-color: rgba(201, 52, 53, 0.35);
+  background: rgba(201, 52, 53, 0.05);
+}
+
+.paletteCard:active {
+  cursor: grabbing;
+}
+
+.paletteCardDisabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.paletteCardText {
+  flex: 1;
+  min-width: 0;
+}
+
+.paletteCardLabel {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.paletteCardBlurb {
+  display: block;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--tc-muted, #6E6459);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.insertHint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding: 9px 11px;
+  border: 1px solid rgba(201, 52, 53, 0.4);
+  border-radius: 10px;
+  background: rgba(201, 52, 53, 0.07);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.outlineChildRow {
+  margin-left: 22px;
+}
+
 @media (max-width: 1180px) {
   .grid {
     grid-template-columns: 228px minmax(0, 1fr);

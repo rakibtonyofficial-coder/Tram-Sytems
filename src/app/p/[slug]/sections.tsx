@@ -1,4 +1,7 @@
 import {
+  columnsLayoutRatios,
+  propColumns,
+  propGap,
   propItems,
   propText,
   type FaqItem,
@@ -102,12 +105,10 @@ export default function SectionRenderer({
    */
   preview?: boolean;
 }) {
-  return (
-    <>
-      {sections.map((section) => {
-        const props = section.props;
+  function renderSection(section: PageSection, depth: number) {
+    const props = section.props;
 
-        switch (section.type) {
+    switch (section.type) {
           case "hero": {
             const headline = propText(props, "headline");
             const subheadline = propText(props, "subheadline");
@@ -313,10 +314,38 @@ export default function SectionRenderer({
             );
           }
 
+          case "columns": {
+            // One nesting level only: a columns block inside a
+            // column renders nothing (the builder also prevents
+            // creating one, and propColumns strips them on read).
+            if (depth > 0) return null;
+            const ratios = columnsLayoutRatios(props.layout);
+            const columns = propColumns(props, ratios.length);
+            return (
+              <section key={section.id} className={styles.sectionInner}>
+                <div
+                  className={styles.columnsGrid}
+                  style={{
+                    gridTemplateColumns: ratios
+                      .map((ratio) => `${ratio}fr`)
+                      .join(" "),
+                    gap: propGap(props),
+                  }}
+                >
+                  {columns.map((children, columnIndex) => (
+                    <div key={columnIndex} className={styles.columnsCell}>
+                      {children.map((child) => renderSection(child, depth + 1))}
+                    </div>
+                  ))}
+                </div>
+              </section>
+            );
+          }
+
           default:
             return null;
-        }
-      })}
-    </>
-  );
+    }
+  }
+
+  return <>{sections.map((section) => renderSection(section, 0))}</>;
 }

@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 import {
+  COLUMNS_LAYOUTS,
   SECTION_TYPES,
   defaultSection,
+  propLayout,
   type PageSection,
   type SectionType,
 } from "@/types/control/pages";
@@ -73,6 +75,11 @@ function textValue(section: PageSection, key: string): string {
 
 function boolValue(section: PageSection, key: string): boolean {
   return section.props[key] === true;
+}
+
+function numberValue(section: PageSection, key: string, fallback: number): number {
+  const value = section.props[key];
+  return typeof value === "number" && Number.isFinite(value) ? value : fallback;
 }
 
 function itemsValue(section: PageSection): ItemRecord[] {
@@ -151,6 +158,47 @@ export function SectionFields({
             )}
           </label>
         ))}
+
+        {section.type === "columns" && (
+          <>
+            <label className={ui.field}>
+              <span className={ui.label}>Layout</span>
+              <select
+                className={ui.select}
+                value={propLayout(section.props)}
+                onChange={(event) => onProps({ layout: event.target.value })}
+              >
+                {COLUMNS_LAYOUTS.map((layout) => (
+                  <option key={layout.value} value={layout.value}>
+                    {layout.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className={ui.field}>
+              <span className={ui.label}>Gap between columns</span>
+              <select
+                className={ui.select}
+                value={String(numberValue(section, "gap", 24))}
+                onChange={(event) =>
+                  onProps({ gap: Number(event.target.value) })
+                }
+              >
+                <option value="0">None</option>
+                <option value="12">Small (12px)</option>
+                <option value="24">Medium (24px)</option>
+                <option value="40">Large (40px)</option>
+              </select>
+            </label>
+            <div className={ui.field}>
+              <span className={ui.cellMuted}>
+                Add elements into the columns from the canvas or the
+                outline — click a block inside a column to edit it.
+                Columns cannot be nested inside other columns.
+              </span>
+            </div>
+          </>
+        )}
 
         {section.type === "form" && (
           <label className={ui.field}>
@@ -411,11 +459,13 @@ export default function SectionEditor({
           onChange={(event) => setNewType(event.target.value as SectionType)}
           aria-label="New section type"
         >
-          {SECTION_TYPES.map((type) => (
-            <option key={type.value} value={type.value}>
-              {type.label}
-            </option>
-          ))}
+          {SECTION_TYPES.filter((type) => type.value !== "columns").map(
+            (type) => (
+              <option key={type.value} value={type.value}>
+                {type.label}
+              </option>
+            )
+          )}
         </select>
         <button type="button" className={ui.btnPrimary} onClick={addSection}>
           Add section
