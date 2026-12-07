@@ -2,9 +2,21 @@
 
 import { useEffect, useState } from "react";
 import type { TaskCustomFieldValue, TaskCustomFieldValues } from "@/types/control/task-view";
-import { getTaskFieldConfigInline } from "../tasks/inline-actions";
+import { createTaskCustomFieldInline, getTaskFieldConfigInline } from "../tasks/inline-actions";
 import type { TaskPatch } from "@/types/control/task-view";
+import type { TaskCustomFieldType } from "@/types/control/task-view";
 import styles from "./task-list.module.css";
+
+const PROPERTY_TYPES: { type: TaskCustomFieldType; name: string; hint: string }[] = [
+  { type: "text", name: "Text", hint: "Short notes and labels" },
+  { type: "number", name: "Number", hint: "Counts, scores, or amounts" },
+  { type: "dropdown", name: "Select", hint: "Choose one option" },
+  { type: "date", name: "Date", hint: "A custom date" },
+  { type: "checkbox", name: "Checkbox", hint: "A simple yes or no" },
+  { type: "url", name: "URL", hint: "A link to a page or file" },
+  { type: "email", name: "Email", hint: "An email address" },
+  { type: "phone", name: "Phone", hint: "A contact number" },
+];
 
 export default function TaskCustomFields({
   taskId,
@@ -19,6 +31,12 @@ export default function TaskCustomFields({
 }) {
   const [config, setConfig] = useState<Awaited<ReturnType<typeof getTaskFieldConfigInline>> | null>(null);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [propertyType, setPropertyType] = useState<TaskCustomFieldType | null>(null);
+  const [propertyMenuOpen, setPropertyMenuOpen] = useState(false);
+  const [propertyName, setPropertyName] = useState("");
+  const [propertyOptions, setPropertyOptions] = useState("");
+  const [propertyError, setPropertyError] = useState<string | null>(null);
+  const [creatingProperty, setCreatingProperty] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -36,6 +54,35 @@ export default function TaskCustomFields({
     });
   }
 
+  async function addProperty() {
+    if (!propertyType || !propertyName.trim()) return;
+    setCreatingProperty(true);
+    setPropertyError(null);
+    let result: Awaited<ReturnType<typeof createTaskCustomFieldInline>>;
+    try {
+      result = await createTaskCustomFieldInline({
+        name: propertyName,
+        fieldType: propertyType,
+        options: propertyType === "dropdown" ? propertyOptions.split(/\r?\n/) : [],
+        taskTypeId,
+      });
+    } catch {
+      setCreatingProperty(false);
+      setPropertyError("Could not add this property. Please try again.");
+      return;
+    }
+    setCreatingProperty(false);
+    if (!result.ok) {
+      setPropertyError(result.error);
+      return;
+    }
+    const refreshed = await getTaskFieldConfigInline();
+    setConfig(refreshed);
+    setPropertyType(null);
+    setPropertyName("");
+    setPropertyOptions("");
+  }
+
   if (!config) {
     return <p className={styles.muted}>Loading task fields…</p>;
   }
@@ -47,8 +94,32 @@ export default function TaskCustomFields({
   );
 
   return (
-    <section aria-label="Task type and custom fields" style={{ margin: "16px 0" }}>
-      <p className={styles.modalSectionLabel}>Task type &amp; custom fields</p>
+    <section className={styles.taskProperties} aria-label="Task type and custom fields">
+      <div className={styles.taskPropertiesHeading}>
+        <p className={styles.modalSectionLabel}>Task properties</p>
+        <button type="button" className={styles.addPropertyButton} onClick={() => { setPropertyMenuOpen((open) => !open); setPropertyType(null); setPropertyError(null); }} aria-expanded={propertyMenuOpen || propertyType !== null}>
+          <span aria-hidden="true">＋</span> Add a property
+        </button>
+      </div>
+      {propertyMenuOpen && propertyType === null && (
+        <div className={styles.propertyTypePicker} aria-label="Choose a property type">
+          {PROPERTY_TYPES.map((item) => (
+            <button type="button" key={item.type} onClick={() => { setPropertyType(item.type); setPropertyMenuOpen(false); setPropertyError(null); }}>
+              <span className={styles.propertyTypeIcon}>{item.type === "number" ? "#" : item.type === "date" ? "▦" : item.type === "checkbox" ? "☑" : item.type === "dropdown" ? "◉" : "≡"}</span>
+              <span><strong>{item.name}</strong><small>{item.hint}</small></span>
+            </button>
+          ))}
+        </div>
+      )}
+      {propertyType && (
+        <div className={styles.propertyCreateForm}>
+          <div className={styles.propertyCreateTop}><strong>New {PROPERTY_TYPES.find((item) => item.type === propertyType)?.name} property</strong><button type="button" aria-label="Close property form" onClick={() => setPropertyType(null)}>×</button></div>
+          <label>Property name<input autoFocus maxLength={80} value={propertyName} onChange={(event) => setPropertyName(event.target.value)} placeholder="e.g. Thumbnail URL" /></label>
+          {propertyType === "dropdown" && <label>Options <small>One option per line</small><textarea value={propertyOptions} onChange={(event) => setPropertyOptions(event.target.value)} placeholder={"Not started\nIn progress\nDone"} /></label>}
+          {propertyError && <p className={styles.propertyError} role="alert">{propertyError}</p>}
+          <div className={styles.propertyCreateActions}><button type="button" onClick={() => setPropertyType(null)}>Cancel</button><button type="button" disabled={creatingProperty || !propertyName.trim() || (propertyType === "dropdown" && !propertyOptions.trim())} onClick={() => void addProperty()}>{creatingProperty ? "Adding…" : "Add property"}</button></div>
+        </div>
+      )}
       <label style={{ display: "grid", gap: 6, maxWidth: 360 }}>
         <span className={styles.railLabel}>Task type</span>
         <select
@@ -90,7 +161,7 @@ export default function TaskCustomFields({
                 ) : (
                   <input
                     className={styles.modalAddInput}
-                    type={field.fieldType === "number" ? "number" : field.fieldType === "date" ? "date" : "text"}
+                    type={field.fieldType === "number" ? "number" : field.fieldType === "date" ? "date" : field.fieldType === "url" ? "url" : field.fieldType === "email" ? "email" : field.fieldType === "phone" ? "tel" : "text"}
                     value={drafts[field.id] ?? (value == null ? "" : String(value))}
                     onChange={(event) => setDrafts((current) => ({ ...current, [field.id]: event.target.value }))}
                     onBlur={() => {

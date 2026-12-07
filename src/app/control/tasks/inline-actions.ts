@@ -99,6 +99,42 @@ export async function getTaskFieldConfigInline(): Promise<{
   };
 }
 
+export async function createTaskCustomFieldInline(input: {
+  name: string;
+  fieldType: TaskCustomFieldDefinition["fieldType"];
+  options?: string[];
+  taskTypeId?: string | null;
+}): Promise<{ ok: true; fieldId: string } | { ok: false; error: string }> {
+  const context = await getWorkspaceContext();
+  if (!("owner admin manager".split(" ").includes(context.role))) {
+    return { ok: false, error: "Only workspace managers can add task properties." };
+  }
+  const name = input.name.trim().slice(0, 80);
+  const supportedTypes: TaskCustomFieldDefinition["fieldType"][] = ["text", "number", "date", "checkbox", "dropdown", "url", "email", "phone"];
+  if (!name || !supportedTypes.includes(input.fieldType)) {
+    return { ok: false, error: "Enter a property name and choose a supported type." };
+  }
+  const options = input.fieldType === "dropdown"
+    ? (input.options ?? []).map((option) => option.trim().slice(0, 80)).filter(Boolean).slice(0, 50)
+    : [];
+  if (input.fieldType === "dropdown" && options.length === 0) {
+    return { ok: false, error: "Add at least one option for a dropdown property." };
+  }
+  const { data, error } = await (await createClient())
+    .from("task_custom_field_definitions")
+    .insert({
+      workspace_id: context.workspace.id,
+      name,
+      field_type: input.fieldType,
+      task_type_id: input.taskTypeId ?? null,
+      options,
+    })
+    .select("id")
+    .single();
+  if (error || !data) return { ok: false, error: "Could not add this property. Please try again." };
+  return { ok: true, fieldId: data.id as string };
+}
+
 function isDateOrNull(value: string | null | undefined): boolean {
   return (
     value === null ||

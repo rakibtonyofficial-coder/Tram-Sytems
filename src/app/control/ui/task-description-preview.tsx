@@ -33,6 +33,26 @@ export default function TaskDescriptionPreview({ value, onChange }: { value: str
     }
     if (!line.trim()) { blocks.push(<div key={key} className={styles.previewSpacer} />); continue; }
     if (/^---+$/.test(line.trim())) { blocks.push(<hr key={key} />); continue; }
+    const image = line.match(/^!\[([^\]]*)\]\((https:\/\/[^)]+)\)$/);
+    if (image) { blocks.push(<figure key={key} className={styles.previewImage}><img src={image[2]} alt={image[1] || "Task attachment"} /><figcaption>{image[1]}</figcaption></figure>); continue; }
+    const toggle = line.match(/^> \[!toggle\] (.*)$/);
+    if (toggle) {
+      const details: string[] = [];
+      while (index + 1 < lines.length && lines[index + 1].startsWith("> ")) {
+        index += 1;
+        details.push(lines[index].slice(2));
+      }
+      blocks.push(<details key={key} className={styles.previewToggle}><summary>{inlineContent(toggle[1], key)}</summary>{details.map((detail, detailIndex) => <p key={`${key}-detail-${detailIndex}`}>{inlineContent(detail, key)}</p>)}</details>);
+      continue;
+    }
+    if (line.trim().startsWith("|") && index + 1 < lines.length && /^\|?\s*:?-{3,}/.test(lines[index + 1].trim())) {
+      const rows = [line];
+      while (index + 1 < lines.length && lines[index + 1].trim().startsWith("|")) { index += 1; rows.push(lines[index]); }
+      const cells = (row: string) => row.replace(/^\||\|$/g, "").split("|").map((cell) => cell.trim());
+      const headers = cells(rows[0]);
+      blocks.push(<div key={key} className={styles.previewTableWrap}><table className={styles.previewTable}><thead><tr>{headers.map((header, cellIndex) => <th key={`${key}-h-${cellIndex}`}>{inlineContent(header, key)}</th>)}</tr></thead><tbody>{rows.slice(2).map((row, rowIndex) => <tr key={`${key}-r-${rowIndex}`}>{cells(row).map((cell, cellIndex) => <td key={`${key}-${rowIndex}-${cellIndex}`}>{inlineContent(cell, key)}</td>)}</tr>)}</tbody></table></div>);
+      continue;
+    }
     if (line.startsWith("# ")) { blocks.push(<h1 key={key}>{inlineContent(line.slice(2), key)}</h1>); continue; }
     if (line.startsWith("## ")) { blocks.push(<h2 key={key}>{inlineContent(line.slice(3), key)}</h2>); continue; }
     if (line.startsWith("### ")) { blocks.push(<h3 key={key}>{inlineContent(line.slice(4), key)}</h3>); continue; }

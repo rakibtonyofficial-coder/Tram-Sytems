@@ -13,6 +13,9 @@ const FIELD_TYPES: TaskCustomFieldType[] = [
   "date",
   "checkbox",
   "dropdown",
+  "url",
+  "email",
+  "phone",
 ];
 
 function value(formData: FormData, key: string): string {

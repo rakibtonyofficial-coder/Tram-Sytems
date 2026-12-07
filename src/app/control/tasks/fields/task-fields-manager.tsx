@@ -83,6 +83,9 @@ export default function TaskFieldsManager({
                 <option value="date">Date</option>
                 <option value="checkbox">Checkbox</option>
                 <option value="dropdown">Dropdown</option>
+                <option value="url">URL</option>
+                <option value="email">Email</option>
+                <option value="phone">Phone</option>
               </select>
               <select className={ui.select} name="task_type_id" value={taskTypeId} onChange={(event) => setTaskTypeId(event.target.value)} aria-label="Apply field to task type">
                 <option value="">All task types</option>

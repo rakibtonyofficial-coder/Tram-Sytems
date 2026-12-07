@@ -674,7 +674,7 @@ function CustomFieldCell({ field, task, applyPatch }: {
   };
   if (field.fieldType === "checkbox") return <span className={styles.customFieldCell}><input aria-label={field.name} type="checkbox" checked={value === true} onChange={(event) => save(event.target.checked)} /></span>;
   if (field.fieldType === "dropdown") return <span className={styles.customFieldCell}><select aria-label={field.name} value={typeof value === "string" ? value : ""} onChange={(event) => save(event.target.value || null)}><option value="">—</option>{field.options.map((option) => <option key={option} value={option}>{option}</option>)}</select></span>;
-  return <span className={styles.customFieldCell}><input aria-label={field.name} type={field.fieldType === "number" ? "number" : field.fieldType === "date" ? "date" : "text"} value={draft} placeholder="—" onChange={(event) => setDraft(event.target.value)} onBlur={() => save(draft === "" ? null : field.fieldType === "number" ? Number(draft) : draft)} onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} /></span>;
+  return <span className={styles.customFieldCell}><input aria-label={field.name} type={field.fieldType === "number" ? "number" : field.fieldType === "date" ? "date" : field.fieldType === "url" ? "url" : field.fieldType === "email" ? "email" : field.fieldType === "phone" ? "tel" : "text"} value={draft} placeholder="—" onChange={(event) => setDraft(event.target.value)} onBlur={() => save(draft === "" ? null : field.fieldType === "number" ? Number(draft) : draft)} onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} /></span>;
 }
 
 /**

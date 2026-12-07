@@ -1,11 +1,11 @@
 "use client";
 
 import { useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import { Bold, ChevronDown, Heading1, Heading2, Heading3, Italic, Link2, List, ListOrdered, Paperclip, Plus, Quote, SquareCheck, Minus } from "lucide-react";
+import { Bold, ChevronDown, Heading1, Heading2, Heading3, Image as ImageIcon, Italic, Link2, List, ListOrdered, Paperclip, Plus, Quote, SquareCheck, Minus, Table2, ChevronRight } from "lucide-react";
 import TaskDescriptionPreview from "./task-description-preview";
 import styles from "./task-list.module.css";
 
-type BlockType = "text" | "heading1" | "heading2" | "heading3" | "bulleted" | "numbered" | "todo" | "quote" | "callout" | "code" | "divider";
+type BlockType = "text" | "heading1" | "heading2" | "heading3" | "bulleted" | "numbered" | "todo" | "quote" | "callout" | "code" | "divider" | "image" | "table" | "toggle";
 const BLOCKS: { type: BlockType; label: string; description: string; icon: typeof Heading1; markdown: string }[] = [
   { type: "text", label: "Text", description: "Plain paragraph", icon: Heading3, markdown: "Write something…" },
   { type: "heading1", label: "Heading 1", description: "Large section title", icon: Heading1, markdown: "# Heading" },
@@ -18,6 +18,9 @@ const BLOCKS: { type: BlockType; label: string; description: string; icon: typeo
   { type: "callout", label: "Callout", description: "Emphasize useful context", icon: Plus, markdown: "> 💡 Callout" },
   { type: "code", label: "Code block", description: "Monospace code sample", icon: ChevronDown, markdown: "```\nCode snippet\n```" },
   { type: "divider", label: "Divider", description: "Separate sections", icon: Minus, markdown: "---" },
+  { type: "image", label: "Image", description: "Add an image from a link", icon: ImageIcon, markdown: "![Image description](https://example.com/image.png)" },
+  { type: "table", label: "Table", description: "Start a simple table", icon: Table2, markdown: "| Column 1 | Column 2 |\n| --- | --- |\n| Value | Value |" },
+  { type: "toggle", label: "Toggle list", description: "Expandable notes", icon: ChevronRight, markdown: "> [!toggle] Toggle title\n> Add details here" },
 ];
 
 export default function TaskDescriptionEditor({

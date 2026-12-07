@@ -25,7 +25,10 @@ export type TaskCustomFieldType =
   | "number"
   | "date"
   | "checkbox"
-  | "dropdown";
+  | "dropdown"
+  | "url"
+  | "email"
+  | "phone";
 
 export type TaskCustomFieldValue = string | number | boolean | null;
 export type TaskCustomFieldValues = Record<string, TaskCustomFieldValue>;

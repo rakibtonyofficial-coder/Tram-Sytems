@@ -2023,3 +2023,47 @@
   overflow: hidden;
   backdrop-filter: blur(8px);
 }
+
+.previewImage { margin: 12px 0; }
+.previewImage img { display: block; max-width: 100%; max-height: 560px; border-radius: 9px; object-fit: contain; }
+.previewImage figcaption { margin-top: 5px; color: var(--tc-subtle); font-size: 11px; }
+.previewToggle { margin: 8px 0; border: 1px solid var(--tc-border); border-radius: 9px; padding: 9px 12px; }
+.previewToggle summary { cursor: pointer; font-weight: 650; }
+.previewToggle p { margin: 8px 0 0; }
+.previewTableWrap { overflow-x: auto; margin: 10px 0; }
+.previewTable { width: 100%; border-collapse: collapse; font-size: 12px; }
+.previewTable th, .previewTable td { min-width: 100px; padding: 8px 10px; border: 1px solid var(--tc-border); text-align: left; }
+.previewTable th { background: rgba(87,70,44,.04); font-weight: 700; }
+
+.taskProperties { margin: 20px 0 28px; padding: 15px 0; border-top: 1px solid #eceef1; border-bottom: 1px solid #eceef1; }
+.taskPropertiesHeading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.taskPropertiesHeading .modalSectionLabel { margin: 0; }
+.addPropertyButton { display: inline-flex; align-items: center; gap: 5px; padding: 6px 9px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: #777e89; font: inherit; font-size: 12px; cursor: pointer; }
+.addPropertyButton:hover { border-color: #e7e8ec; background: #fff; color: #a92b24; }
+.addPropertyButton span { font-size: 17px; line-height: 1; }
+.propertyTypePicker { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 6px; margin: 10px 0 14px; padding: 9px; border: 1px solid #e9eaee; border-radius: 12px; background: #fff; }
+.propertyTypePicker > button { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 9px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: #414651; text-align: left; cursor: pointer; }
+.propertyTypePicker > button:hover { border-color: #f0d4d1; background: #fff7f6; }
+.propertyTypePicker strong, .propertyTypePicker small { display: block; }
+.propertyTypePicker strong { font-size: 12px; font-weight: 650; }
+.propertyTypePicker small { margin-top: 2px; color: #9096a1; font-size: 10px; }
+.propertyTypeIcon { display: grid; place-items: center; width: 30px; height: 30px; flex: none; border: 1px solid #e9eaee; border-radius: 8px; color: #727986; font-size: 16px; }
+.propertyCreateForm { display: grid; gap: 10px; margin: 10px 0 14px; padding: 14px; border: 1px solid #e9eaee; border-radius: 12px; background: #fff; }
+.propertyCreateTop, .propertyCreateActions { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.propertyCreateTop strong { color: #343944; font-size: 13px; }
+.propertyCreateTop button { width: 28px; height: 28px; border: 0; border-radius: 7px; background: transparent; color: #858b96; font-size: 20px; cursor: pointer; }
+.propertyCreateForm label { display: grid; gap: 5px; color: #6f7580; font-size: 11px; font-weight: 600; }
+.propertyCreateForm label small { display: inline; color: #969ba5; font-weight: 400; }
+.propertyCreateForm input, .propertyCreateForm textarea { width: 100%; min-height: 38px; padding: 8px 10px; border: 1px solid #e3e5e9; border-radius: 8px; outline: none; color: #30343d; font: inherit; font-size: 12px; }
+.propertyCreateForm textarea { min-height: 76px; resize: vertical; }
+.propertyCreateForm input:focus, .propertyCreateForm textarea:focus { border-color: #d98881; box-shadow: 0 0 0 3px rgba(180,35,24,.07); }
+.propertyCreateActions { justify-content: flex-end; }
+.propertyCreateActions button { min-height: 34px; padding: 0 11px; border: 1px solid #e4e6ea; border-radius: 8px; background: #fff; color: #5f6570; font: inherit; font-size: 11px; font-weight: 600; cursor: pointer; }
+.propertyCreateActions button:last-child { border-color: #b42318; background: #b42318; color: #fff; }
+.propertyCreateActions button:disabled { opacity: .48; cursor: not-allowed; }
+.propertyError { margin: 0; color: #b42318; font-size: 11px; }
+
+@media (max-width: 560px) {
+  .propertyTypePicker { grid-template-columns: 1fr; max-height: 42vh; overflow-y: auto; }
+  .propertyCreateForm { padding: 12px; }
+}
