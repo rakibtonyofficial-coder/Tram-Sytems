@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { updateMilestoneInline } from "./inline-actions";
-import styles from "./ui/ui.module.css";
+import styles from "../ui/ui.module.css";
 
 /**
  * Inline milestone editors shared by the project page panel and the
