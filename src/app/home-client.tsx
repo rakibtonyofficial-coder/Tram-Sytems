@@ -90,7 +90,7 @@ export default function HomeClient({ year }: { year: number }) {
         </nav>
 
         <a href="#contact" className="header-cta">
-          LET'S TALK <ArrowUpRight size={15} />
+          LET’S TALK <ArrowUpRight size={15} />
         </a>
 
         <button
@@ -130,7 +130,7 @@ export default function HomeClient({ year }: { year: number }) {
 
         <div className="hero-topline">
           <span><i /> INDEPENDENT DIGITAL ENGINEERING STUDIO</span>
-          <span>EST. FOR WHAT'S NEXT</span>
+          <span>EST. FOR WHAT’S NEXT</span>
         </div>
 
         <div className="hero-content">
@@ -206,8 +206,8 @@ export default function HomeClient({ year }: { year: number }) {
             </div>
             <div className="art-cross cross-one" />
             <div className="art-cross cross-two" />
-            <span className="art-coordinate coordinate-one">23° 42' N</span>
-            <span className="art-coordinate coordinate-two">90° 21' E</span>
+            <span className="art-coordinate coordinate-one">23° 42′ N</span>
+            <span className="art-coordinate coordinate-two">90° 21′ E</span>
             <span className="art-caption">IDEAS INTO SYSTEMS.</span>
           </motion.div>
         </div>
@@ -227,7 +227,7 @@ export default function HomeClient({ year }: { year: number }) {
 
         <div className="intro-content">
           <h2>
-            THE WORLD DOESN'T
+            THE WORLD DOESN’T
             <br />
             NEED MORE <span>NOISE.</span>
             <br />
@@ -346,7 +346,7 @@ export default function HomeClient({ year }: { year: number }) {
         <div className="statement-glow" />
         <span className="section-kicker"><span>04</span> / THE MINDSET</span>
         <h2>
-          DON'T FOLLOW
+          DON’T FOLLOW
           <br />
           <span>THE FUTURE.</span>
           <br />
@@ -369,8 +369,8 @@ export default function HomeClient({ year }: { year: number }) {
           </h2>
           <div className="contact-aside">
             <p>
-              Let's turn your next challenge into something
-              extraordinary. Tell us what you're thinking.
+              Let’s turn your next challenge into something
+              extraordinary. Tell us what you’re thinking.
             </p>
             <a href="mailto:hello@tramsystems.com">
               START A CONVERSATION <ArrowUpRight size={18} />
