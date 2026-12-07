@@ -762,23 +762,15 @@
   flex: 1;
 }
 
-@media (max-width: 760px) {
-  .modalBody {
-    grid-template-columns: 1fr;
-    overflow-y: auto;
-  }
-}
-
 .modalMain {
   padding: 20px 24px 26px;
   overflow-y: auto;
   min-height: 0;
-}
-
-@media (max-width: 760px) {
-  .modalMain {
-    overflow: visible;
-  }
+  /* Grid items default to min-width:auto (their content's min-content
+     size), which lets unwrappable content — the 21px title, comment
+     timestamps — force this column wider than its 1fr track and paint
+     over the rail. min-width:0 lets the track actually shrink it. */
+  min-width: 0;
 }
 
 .modalTitle {
@@ -1021,17 +1013,10 @@
   padding: 18px;
   overflow-y: auto;
   min-height: 0;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 15px;
-}
-
-@media (max-width: 760px) {
-  .modalRail {
-    border-left: none;
-    border-top: 1px solid var(--tc-border);
-    overflow: visible;
-  }
 }
 
 .railLabel {
@@ -1126,6 +1111,91 @@
   color: var(--tc-subtle);
   font-size: 12.5px;
   padding: 8px 0;
+}
+
+/* ============ Modal responsive (tablet + phone) ============
+   At 900px and below (the app's wide breakpoint) the two-column
+   layout collapses: the body becomes ONE scrolling column — main
+   content first, the property rail stacked below it full-width —
+   so nothing overlaps and the comment composer + Post button are
+   always reachable by scrolling the dialog. Above 900px the
+   two-column desktop layout above is untouched. */
+
+@media (max-width: 900px) {
+  .modalPanel {
+    width: calc(100vw - 16px);
+    max-height: calc(100vh - 16px);
+    max-height: calc(100dvh - 16px);
+  }
+
+  .modalHead {
+    flex-wrap: wrap;
+    row-gap: 6px;
+    padding: 12px 16px;
+  }
+
+  .modalBody {
+    grid-template-columns: minmax(0, 1fr);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .modalMain {
+    overflow: visible;
+    padding: 16px 18px 22px;
+  }
+
+  .modalRail {
+    border-left: none;
+    border-top: 1px solid var(--tc-border);
+    overflow: visible;
+    /* Rail fields flow into two columns while there is room. */
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    column-gap: 22px;
+  }
+
+  /* The delete block (last rail child) spans the full width. */
+  .modalRail > div:last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 560px) {
+  .modalPanel {
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    max-height: 100vh;
+    max-height: 100dvh;
+    border-radius: 0;
+    border-left: none;
+    border-right: none;
+  }
+
+  .modalHead {
+    padding: 11px 14px;
+  }
+
+  .modalMain {
+    padding: 14px 14px 20px;
+  }
+
+  .modalRail {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 16px 14px;
+  }
+
+  /* Keep the composer usable one-handed: Post stays beside the
+     textarea (it wraps below only if the textarea needs the room). */
+  .commentComposer {
+    flex-wrap: wrap;
+  }
+
+  .commentInput {
+    flex: 1 1 200px;
+  }
 }
 
 /* ================= Board cards ================= */
