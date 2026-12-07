@@ -7,7 +7,6 @@ import {
   Activity,
   Bell,
   BellRing,
-  Blocks,
   BriefcaseBusiness,
   Check,
   CheckCircle2,
@@ -19,15 +18,15 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
-  MessageSquare,
+  Megaphone,
   MoreHorizontal,
   Plus,
   Receipt,
   Search,
   Settings2,
-  Sparkles,
   TrendingUp,
   Users,
+  UserPlus,
   UsersRound,
   X,
   Zap,
@@ -42,6 +41,7 @@ type IconType = typeof LayoutDashboard;
 type NavChild = {
   name: string;
   href?: string;
+  soon?: boolean;
 };
 
 type NavEntry = {
@@ -52,125 +52,87 @@ type NavEntry = {
   children?: NavChild[];
 };
 
-// Module navigation per the advanced spec (Part 1). Entries without an
-// href and without children are modules that do not exist yet — they
-// render as disabled "Soon" placeholders, never as fake links.
+// Unified workspace navigation. Implemented modules link to their existing
+// routes; planned modules remain visibly disabled until their functionality ships.
 const navigation: NavEntry[] = [
-  { name: "Overview", icon: LayoutDashboard, href: "/control/dashboard" },
-  {
-    name: "CRM",
-    icon: Users,
-    children: [
-      { name: "Contacts", href: "/control/crm/contacts" },
-      { name: "Companies", href: "/control/crm/companies" },
-      { name: "Leads", href: "/control/crm/leads" },
-      { name: "Segments", href: "/control/crm/segments" },
-    ],
-  },
-  {
-    name: "Sales",
-    icon: TrendingUp,
-    children: [
-      { name: "Opportunities", href: "/control/sales/opportunities" },
-      { name: "Pipelines", href: "/control/sales/pipelines" },
-      { name: "Activities", href: "/control/follow-ups" },
-      { name: "Proposals", href: "/control/sales/proposals" },
-      { name: "Products & Services", href: "/control/products" },
-      { name: "Forecasting", href: "/control/sales/forecasting" },
-      { name: "Board", href: "/control/pipeline" },
-    ],
-  },
-  {
-    name: "Projects",
-    icon: FolderKanban,
-    children: [
-      { name: "All Projects", href: "/control/projects" },
-      { name: "Templates", href: "/control/projects/templates" },
-      { name: "Milestones", href: "/control/projects/milestones" },
-      { name: "Time Tracking", href: "/control/projects/time" },
-    ],
-  },
-  {
-    name: "Tasks",
-    icon: CheckCircle2,
-    children: [
-      { name: "My Tasks", href: "/control/tasks" },
-      { name: "Team Tasks", href: "/control/tasks/team" },
-      { name: "Board", href: "/control/tasks/board" },
-      { name: "Calendar", href: "/control/tasks/calendar" },
-    ],
-  },
-  { name: "Conversations", icon: MessageSquare, soon: true },
-  {
-    name: "Websites",
-    icon: Globe,
-    children: [
-      { name: "Hub", href: "/control/websites" },
-      { name: "Pages", href: "/control/pages" },
-      { name: "Funnels", href: "/control/funnels" },
-      { name: "Templates", href: "/control/pages/templates" },
-    ],
-  },
-  {
-    name: "Marketing",
-    icon: Sparkles,
-    children: [
-      { name: "Forms", href: "/control/forms" },
-      { name: "Pages", href: "/control/pages" },
-      { name: "Funnels", href: "/control/funnels" },
-      { name: "Campaigns" },
-      { name: "Content Calendar" },
-      { name: "Social Accounts" },
-    ],
-  },
-  {
-    name: "Automation",
-    icon: Zap,
-    children: [
-      { name: "Overview", href: "/control/automation" },
-      { name: "Workflows", href: "/control/automation/workflows" },
-      { name: "Templates", href: "/control/automation/templates" },
-      { name: "Execution Logs", href: "/control/automation/logs" },
-    ],
-  },
-  {
-    name: "Finance",
-    icon: Receipt,
-    children: [
-      { name: "Overview", href: "/control/finance" },
-      { name: "Invoices", href: "/control/invoices" },
-      { name: "Payments", href: "/control/finance/payments" },
-      { name: "Expenses", href: "/control/finance/expenses" },
-      { name: "Recurring Billing", href: "/control/finance/recurring" },
-      { name: "Reports", href: "/control/finance/reports" },
-    ],
-  },
-  {
-    name: "Analytics",
-    icon: Activity,
-    children: [
-      { name: "Overview", href: "/control/analytics" },
-      { name: "Custom Reports", href: "/control/analytics/reports" },
-      { name: "Scheduled Reports", href: "/control/analytics/scheduled" },
-    ],
-  },
-  {
-    name: "Team",
-    icon: UsersRound,
-    children: [
-      { name: "Members", href: "/control/team" },
-      { name: "People", href: "/control/team/people" },
-      { name: "Roles & Permissions" },
-      { name: "Departments", href: "/control/team/departments" },
-    ],
-  },
-  { name: "Client Portal", icon: Globe, soon: true },
-  { name: "Integrations", icon: Blocks, soon: true },
-  { name: "Settings", icon: Settings2, href: "/control/settings" },
+  { name: "Home", icon: LayoutDashboard, href: "/control/dashboard" },
+  { name: "Customers", icon: Users, children: [
+    { name: "Contacts", href: "/control/crm/contacts" },
+    { name: "Companies", href: "/control/crm/companies" },
+    { name: "Leads", href: "/control/crm/leads" },
+    { name: "Segments", href: "/control/crm/segments" },
+    { name: "Conversations inbox", soon: true },
+    { name: "Customer support", soon: true },
+  ]},
+  { name: "Sales", icon: TrendingUp, children: [
+    { name: "Opportunities", href: "/control/sales/opportunities" },
+    { name: "Pipeline board", href: "/control/pipeline" },
+    { name: "Pipelines", href: "/control/sales/pipelines" },
+    { name: "Proposals", href: "/control/sales/proposals" },
+    { name: "Forecasting", href: "/control/sales/forecasting" },
+    { name: "Activities & follow-ups", href: "/control/follow-ups" },
+    { name: "Quotes & e-signatures", soon: true },
+  ]},
+  { name: "Work management", icon: FolderKanban, children: [
+    { name: "Projects", href: "/control/projects" },
+    { name: "My tasks", href: "/control/tasks" },
+    { name: "Team tasks", href: "/control/tasks/team" },
+    { name: "Task board", href: "/control/tasks/board" },
+    { name: "Calendar", href: "/control/tasks/calendar" },
+    { name: "Milestones", href: "/control/projects/milestones" },
+    { name: "Project templates", href: "/control/projects/templates" },
+    { name: "Time tracking", href: "/control/projects/time" },
+    { name: "Knowledge base", soon: true },
+  ]},
+  { name: "Marketing & web", icon: Megaphone, children: [
+    { name: "Websites hub", href: "/control/websites" },
+    { name: "Pages", href: "/control/pages" },
+    { name: "Funnels", href: "/control/funnels" },
+    { name: "Forms", href: "/control/forms" },
+    { name: "Campaigns", soon: true },
+    { name: "Email & SMS marketing", soon: true },
+    { name: "Social planner", soon: true },
+    { name: "Booking calendars", soon: true },
+    { name: "Memberships & courses", soon: true },
+  ]},
+  { name: "Automation", icon: Zap, children: [
+    { name: "Automation overview", href: "/control/automation" },
+    { name: "Workflows", href: "/control/automation/workflows" },
+    { name: "Workflow templates", href: "/control/automation/templates" },
+    { name: "Execution logs", href: "/control/automation/logs" },
+    { name: "AI agents", soon: true },
+    { name: "App integrations", soon: true },
+  ]},
+  { name: "Finance", icon: Receipt, children: [
+    { name: "Finance overview", href: "/control/finance" },
+    { name: "Invoices", href: "/control/invoices" },
+    { name: "Payments", href: "/control/finance/payments" },
+    { name: "Expenses", href: "/control/finance/expenses" },
+    { name: "Recurring billing", href: "/control/finance/recurring" },
+    { name: "Financial reports", href: "/control/finance/reports" },
+    { name: "Subscriptions", soon: true },
+    { name: "Payroll", soon: true },
+  ]},
+  { name: "Analytics", icon: Activity, children: [
+    { name: "Analytics overview", href: "/control/analytics" },
+    { name: "Custom reports", href: "/control/analytics/reports" },
+    { name: "Scheduled reports", href: "/control/analytics/scheduled" },
+    { name: "Attribution & ROI", soon: true },
+  ]},
+  { name: "Team & workspace", icon: UsersRound, children: [
+    { name: "Team members", href: "/control/team" },
+    { name: "People directory", href: "/control/team/people" },
+    { name: "Departments", href: "/control/team/departments" },
+    { name: "Roles & permissions", soon: true },
+    { name: "Client portal", soon: true },
+    { name: "White-label workspace", soon: true },
+    { name: "Settings", href: "/control/settings" },
+  ]},
 ];
 
 const createItems: { name: string; href: string; icon: IconType }[] = [
   { name: "Contact", href: "/control/crm/contacts", icon: Users },
+  { name: "Lead", href: "/control/crm/leads", icon: UserPlus },
   { name: "Company", href: "/control/crm/companies", icon: BriefcaseBusiness },
   { name: "Deal", href: "/control/pipeline", icon: TrendingUp },
   { name: "Project", href: "/control/projects", icon: FolderKanban },
@@ -179,6 +141,7 @@ const createItems: { name: string; href: string; icon: IconType }[] = [
   { name: "Invoice", href: "/control/invoices", icon: Receipt },
   { name: "Form", href: "/control/forms", icon: ClipboardList },
   { name: "Page", href: "/control/pages", icon: Globe },
+  { name: "Funnel", href: "/control/funnels", icon: TrendingUp },
 ];
 
 export type ShellWorkspace = {
@@ -425,7 +388,7 @@ export default function ControlShell({
                             }}
                           >
                             <span>{child.name}</span>
-                            <small>Soon</small>
+                            <small>Coming soon</small>
                           </span>
                         ),
                       )}
@@ -729,6 +692,24 @@ export default function ControlShell({
 
         <div className="tc-content">{children}</div>
       </main>
+
+      <nav className="tc-mobile-dock" aria-label="Quick navigation">
+        <Link href="/control/dashboard" className={isChildActive(pathname, "/control/dashboard") ? "active" : ""} onClick={() => setMobileOpen(false)}>
+          <LayoutDashboard size={19} /><span>Home</span>
+        </Link>
+        <Link href="/control/crm/contacts" className={pathname.startsWith("/control/crm/") ? "active" : ""} onClick={() => setMobileOpen(false)}>
+          <Users size={19} /><span>CRM</span>
+        </Link>
+        <Link href="/control/sales/opportunities" className={pathname.startsWith("/control/sales/") || isChildActive(pathname, "/control/pipeline") || isChildActive(pathname, "/control/follow-ups") ? "active" : ""} onClick={() => setMobileOpen(false)}>
+          <TrendingUp size={19} /><span>Sales</span>
+        </Link>
+        <Link href="/control/projects" className={pathname.startsWith("/control/projects") || pathname.startsWith("/control/tasks") ? "active" : ""} onClick={() => setMobileOpen(false)}>
+          <FolderKanban size={19} /><span>Work</span>
+        </Link>
+        <button type="button" onClick={() => setMobileOpen(true)} aria-label="Open all modules">
+          <Menu size={19} /><span>More</span>
+        </button>
+      </nav>
     </div>
   );
 }
