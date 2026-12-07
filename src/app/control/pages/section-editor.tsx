@@ -37,6 +37,10 @@ const TEXT_FIELDS: Partial<Record<SectionType, TextFieldSpec[]>> = {
     { key: "button_url", label: "Button URL" },
   ],
   form: [{ key: "heading", label: "Heading" }],
+  lead_form: [
+    { key: "heading", label: "Heading" },
+    { key: "button_label", label: "Button label" },
+  ],
 };
 
 const ITEM_FIELDS: Partial<Record<SectionType, TextFieldSpec[]>> = {
@@ -65,6 +69,10 @@ type ItemRecord = Record<string, string>;
 function textValue(section: PageSection, key: string): string {
   const value = section.props[key];
   return typeof value === "string" ? value : "";
+}
+
+function boolValue(section: PageSection, key: string): boolean {
+  return section.props[key] === true;
 }
 
 function itemsValue(section: PageSection): ItemRecord[] {
@@ -272,6 +280,74 @@ export default function SectionEditor({
                         ))}
                       </select>
                     </label>
+                  )}
+
+                  {section.type === "lead_form" && (
+                    <>
+                      <label className={ui.field}>
+                        <span className={ui.label}>Mode</span>
+                        <select
+                          className={ui.select}
+                          value={
+                            textValue(section, "mode") === "booking"
+                              ? "booking"
+                              : "lead"
+                          }
+                          onChange={(event) =>
+                            updateProps(index, { mode: event.target.value })
+                          }
+                        >
+                          <option value="lead">Lead (enquiry)</option>
+                          <option value="booking">
+                            Booking (adds date + time and a follow-up)
+                          </option>
+                        </select>
+                      </label>
+                      <label className={ui.field}>
+                        <span className={ui.label}>Service options (one per line)</span>
+                        <textarea
+                          className={ui.textarea}
+                          rows={3}
+                          value={textValue(section, "service_options")}
+                          onChange={(event) =>
+                            updateProps(index, {
+                              service_options: event.target.value,
+                            })
+                          }
+                        />
+                      </label>
+                      <div className={ui.field}>
+                        <span className={ui.label}>Collect</span>
+                        <label className={ui.checkbox}>
+                          <input
+                            type="checkbox"
+                            checked={boolValue(section, "collect_phone")}
+                            onChange={(event) =>
+                              updateProps(index, {
+                                collect_phone: event.target.checked,
+                              })
+                            }
+                          />
+                          Phone number
+                        </label>
+                        <label className={ui.checkbox}>
+                          <input
+                            type="checkbox"
+                            checked={boolValue(section, "collect_service")}
+                            onChange={(event) =>
+                              updateProps(index, {
+                                collect_service: event.target.checked,
+                              })
+                            }
+                          />
+                          Service interest (uses the options above)
+                        </label>
+                        <span className={ui.cellMuted}>
+                          Submissions land in CRM → Leads automatically, with
+                          the source set to this page. No form to build or link.
+                        </span>
+                      </div>
+                    </>
                   )}
                 </div>
 

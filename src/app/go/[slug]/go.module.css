@@ -217,6 +217,16 @@
   gap: 14px;
 }
 
+/* Honeypot: off-screen, never seen or tabbed to by people. */
+.honeypot {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+}
+
 .field {
   display: flex;
   flex-direction: column;

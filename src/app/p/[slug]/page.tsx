@@ -65,7 +65,7 @@ export default async function PublicPageRoute({
     >
       <ViewTracker pageId={page.id} />
       <header className={styles.siteHeader}>{page.site_name}</header>
-      <SectionRenderer sections={sections} formsById={formsById} />
+      <SectionRenderer sections={sections} formsById={formsById} pageId={page.id} />
     </main>
   );
 }

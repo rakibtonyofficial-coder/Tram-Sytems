@@ -2,8 +2,18 @@ import Link from "next/link";
 import { getWorkspaceContext } from "@/lib/control/workspace";
 import { createClient } from "@/lib/supabase/server";
 import { PAGE_TEMPLATES } from "@/lib/control/page-templates";
-import type { Site, SitePage } from "@/types/control/pages";
-import { createPage, createSite, deleteSite, updateSite } from "./actions";
+import {
+  SECTION_TYPES,
+  type Site,
+  type SitePage,
+} from "@/types/control/pages";
+import {
+  createPage,
+  createPageFromTemplate,
+  createSite,
+  deleteSite,
+  updateSite,
+} from "./actions";
 import ui from "../ui/ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
@@ -249,6 +259,94 @@ export default async function PagesPage({
             </button>
           </div>
         </form>
+      </section>
+
+      <section className={ui.panel}>
+        <h2 className={ui.panelTitle}>Start from a template</h2>
+        <p className={ui.panelHint}>
+          One click creates a draft page filled with the template&apos;s
+          sections and opens it in the editor. Templates with a lead form
+          capture straight into CRM → Leads once the page and its site are
+          published — the public link is /p/&lt;slug&gt; on this app, no custom
+          domain needed.
+        </p>
+
+        {sites.length === 0 ? (
+          <p className={ui.cellMuted}>
+            Create a site above first — template pages need a site to live on.
+          </p>
+        ) : (
+          <div className={ui.grid3}>
+            {PAGE_TEMPLATES.map((template) => {
+              const blockLabels = Array.from(
+                new Set(
+                  template
+                    .build()
+                    .map(
+                      (section) =>
+                        SECTION_TYPES.find(
+                          (entry) => entry.value === section.type
+                        )?.label ?? section.type
+                    )
+                )
+              );
+              return (
+                <div
+                  key={template.id}
+                  className={ui.card}
+                  style={{ display: "flex", flexDirection: "column", gap: 8 }}
+                >
+                  <p className={ui.cardTitle} style={{ margin: 0 }}>
+                    {template.name}
+                  </p>
+                  <p className={ui.cardMeta} style={{ margin: 0 }}>
+                    For: {template.audience}
+                  </p>
+                  <p className={ui.cardMeta} style={{ margin: 0 }}>
+                    {template.description}
+                  </p>
+                  <div
+                    className={ui.linkRow}
+                    style={{ flexWrap: "wrap", gap: 6 }}
+                  >
+                    {blockLabels.map((label) => (
+                      <span key={label} className={ui.badge}>
+                        {label}
+                      </span>
+                    ))}
+                  </div>
+                  <form
+                    action={createPageFromTemplate}
+                    className={ui.form}
+                    style={{ marginTop: "auto" }}
+                  >
+                    <input type="hidden" name="template" value={template.id} />
+                    <label className={ui.field}>
+                      <span className={ui.label}>Site</span>
+                      <select
+                        className={ui.select}
+                        name="site_id"
+                        required
+                        defaultValue={sites[0].id}
+                      >
+                        {sites.map((site) => (
+                          <option key={site.id} value={site.id}>
+                            {site.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <div>
+                      <button type="submit" className={ui.btnPrimary}>
+                        Use this template
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </section>
 
       <section className={ui.panel}>

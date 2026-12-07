@@ -53,6 +53,7 @@ export default function FunnelViewer({
       <SectionRenderer
         sections={Array.isArray(step.sections) ? step.sections : []}
         formsById={formsById}
+        stepId={step.id}
       />
 
       <div className={styles.stepNav}>

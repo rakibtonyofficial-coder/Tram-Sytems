@@ -9,14 +9,17 @@ import {
 } from "@/types/control/pages";
 import type { PublicForm } from "@/types/control/forms";
 import PublicFormFields from "./public-form";
+import LeadFormFields from "./lead-form";
 import styles from "./page.module.css";
 
 export default function SectionRenderer({
   sections,
   formsById,
+  pageId,
 }: {
   sections: PageSection[];
   formsById: Record<string, PublicForm | null>;
+  pageId?: string;
 }) {
   return (
     <>
@@ -165,6 +168,19 @@ export default function SectionRenderer({
                 {heading && <h2 className={styles.sectionHeading}>{heading}</h2>}
                 <div className={styles.formWrap}>
                   <PublicFormFields form={form} />
+                </div>
+              </section>
+            );
+          }
+
+          case "lead_form": {
+            const heading = propText(props, "heading");
+            if (!pageId) return null;
+            return (
+              <section key={section.id} id="form" className={styles.sectionInner}>
+                {heading && <h2 className={styles.sectionHeading}>{heading}</h2>}
+                <div className={styles.formWrap}>
+                  <LeadFormFields pageId={pageId} section={section} />
                 </div>
               </section>
             );

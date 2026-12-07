@@ -6,7 +6,8 @@ export type SectionType =
   | "pricing"
   | "faq"
   | "cta"
-  | "form";
+  | "form"
+  | "lead_form";
 
 /** Props are stored as free-form JSON; the shapes below are the contract
  *  the editor writes and the public renderers read.
@@ -18,6 +19,12 @@ export type SectionType =
  *  - faq:          {heading, items: [{q, a}]}
  *  - cta:          {headline, button_text, button_url}
  *  - form:         {heading, form_id}
+ *  - lead_form:    {heading, button_label, mode: "lead" | "booking",
+ *                   collect_phone: boolean, collect_service: boolean,
+ *                   service_options: newline-separated string}
+ *                   Native capture block (no Forms module needed): a public
+ *                   submission creates a CRM lead directly via the
+ *                   submit_page_lead / submit_funnel_lead RPCs.
  */
 export type SectionProps = Record<string, unknown>;
 
@@ -115,6 +122,7 @@ export const SECTION_TYPES: { value: SectionType; label: string }[] = [
   { value: "faq", label: "FAQ" },
   { value: "cta", label: "Call to action" },
   { value: "form", label: "Form" },
+  { value: "lead_form", label: "Lead form" },
 ];
 
 let sectionCounter = 0;
@@ -146,7 +154,16 @@ export function defaultSection(type: SectionType): PageSection {
                 ? { heading: "", items: [{ q: "", a: "" }] as FaqItem[] }
                 : type === "cta"
                   ? { headline: "", button_text: "", button_url: "" }
-                  : { heading: "", form_id: "" };
+                  : type === "lead_form"
+                    ? {
+                        heading: "Get in touch",
+                        button_label: "Send request",
+                        mode: "lead",
+                        collect_phone: true,
+                        collect_service: false,
+                        service_options: "",
+                      }
+                    : { heading: "", form_id: "" };
 
   return { id: createSectionId(), type, props };
 }

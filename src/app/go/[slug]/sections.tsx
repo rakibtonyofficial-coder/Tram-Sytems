@@ -9,14 +9,17 @@ import {
 } from "@/types/control/pages";
 import type { PublicForm } from "@/types/control/forms";
 import PublicFormFields from "./public-form";
+import LeadFormFields from "./lead-form";
 import styles from "./go.module.css";
 
 export default function SectionRenderer({
   sections,
   formsById,
+  stepId,
 }: {
   sections: PageSection[];
   formsById: Record<string, PublicForm | null>;
+  stepId?: string;
 }) {
   return (
     <>
@@ -165,6 +168,19 @@ export default function SectionRenderer({
                 {heading && <h2 className={styles.sectionHeading}>{heading}</h2>}
                 <div className={styles.formWrap}>
                   <PublicFormFields form={form} />
+                </div>
+              </section>
+            );
+          }
+
+          case "lead_form": {
+            const heading = propText(props, "heading");
+            if (!stepId) return null;
+            return (
+              <section key={section.id} id="form" className={styles.sectionInner}>
+                {heading && <h2 className={styles.sectionHeading}>{heading}</h2>}
+                <div className={styles.formWrap}>
+                  <LeadFormFields stepId={stepId} section={section} />
                 </div>
               </section>
             );
