@@ -135,7 +135,15 @@ const navigation: NavEntry[] = [
       { name: "Reports", href: "/control/finance/reports" },
     ],
   },
-  { name: "Analytics", icon: Activity, soon: true },
+  {
+    name: "Analytics",
+    icon: Activity,
+    children: [
+      { name: "Overview", href: "/control/analytics" },
+      { name: "Custom Reports", href: "/control/analytics/reports" },
+      { name: "Scheduled Reports", href: "/control/analytics/scheduled" },
+    ],
+  },
   {
     name: "Team",
     icon: UsersRound,
