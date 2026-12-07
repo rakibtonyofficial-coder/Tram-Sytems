@@ -31,7 +31,7 @@ export default async function ControlDashboardPage() {
   const [
     profileResult,
     contactsResult,
-    dealsResult,
+    pipelineResult,
     companiesResult,
     activitiesResult,
     notificationCount,
@@ -52,11 +52,9 @@ export default async function ControlDashboardPage() {
       .select("id", { count: "exact", head: true })
       .eq("workspace_id", workspaceId)
       .in("lifecycle_stage", ["lead", "prospect"]),
-    supabase
-      .from("deals")
-      .select("value, currency")
-      .eq("workspace_id", workspaceId)
-      .eq("status", "open"),
+    supabase.rpc("get_dashboard_pipeline", {
+      p_workspace_id: workspaceId,
+    }),
     supabase
       .from("companies")
       .select("id", { count: "exact", head: true })
@@ -126,15 +124,17 @@ export default async function ControlDashboardPage() {
     context.email?.split("@")[0] ||
     "Workspace member";
 
-  const openDeals = dealsResult.data ?? [];
+  const pipeline = (pipelineResult.data as unknown as {
+    openDeals?: number;
+    pipelineValue?: number;
+    pipelineCurrency?: string;
+  } | null) ?? {};
+
   const stats = {
     activeLeads: contactsResult.count ?? 0,
-    openDeals: openDeals.length,
-    pipelineValue: openDeals.reduce(
-      (sum, deal) => sum + Number(deal.value ?? 0),
-      0
-    ),
-    pipelineCurrency: openDeals[0]?.currency ?? "EUR",
+    openDeals: pipeline.openDeals ?? 0,
+    pipelineValue: Number(pipeline.pipelineValue ?? 0),
+    pipelineCurrency: pipeline.pipelineCurrency ?? "BDT",
     companies: companiesResult.count ?? 0,
     activities: activitiesResult.count ?? 0,
   };
@@ -189,7 +189,7 @@ export default async function ControlDashboardPage() {
     activityContactsResult,
     activityDealsResult,
     projectCompaniesResult,
-    projectTasksResult,
+    projectProgressResult,
   ] = await Promise.all([
     activityAuthorIds.length > 0
       ? supabase
@@ -215,11 +215,11 @@ export default async function ControlDashboardPage() {
           .in("id", projectCompanyIds)
       : Promise.resolve({ data: [] as { id: string; name: string }[] }),
     activeProjectIds.length > 0
-      ? supabase
-          .from("tasks")
-          .select("project_id, status")
-          .in("project_id", activeProjectIds)
-      : Promise.resolve({ data: [] as { project_id: string; status: string }[] }),
+      ? supabase.rpc("get_dashboard_project_progress", {
+          p_workspace_id: workspaceId,
+          p_project_ids: activeProjectIds,
+        })
+      : Promise.resolve({ data: [] }),
   ]);
 
   const authorNameById = new Map<string, string>();
@@ -264,17 +264,18 @@ export default async function ControlDashboardPage() {
   // Progress counts EVERY task on the project (subtasks included —
   // they are delivery work too); cancelled tasks are excluded from
   // both the done count and the total.
-  const taskCountsByProject = new Map<string, { done: number; total: number }>();
-  for (const task of projectTasksResult.data ?? []) {
-    if (task.status === "cancelled") continue;
-    const counts = taskCountsByProject.get(task.project_id) ?? {
-      done: 0,
-      total: 0,
-    };
-    counts.total += 1;
-    if (task.status === "done") counts.done += 1;
-    taskCountsByProject.set(task.project_id, counts);
-  }
+  const progressRows = (projectProgressResult.data as unknown as Array<{
+    projectId: string;
+    done: number;
+    total: number;
+  }> | null) ?? [];
+
+  const taskCountsByProject = new Map(
+    progressRows.map((row) => [
+      row.projectId,
+      { done: Number(row.done), total: Number(row.total) },
+    ]),
+  );
 
   const activeProjects = activeProjectRows.map((project) => {
     const counts = taskCountsByProject.get(project.id as string) ?? {
