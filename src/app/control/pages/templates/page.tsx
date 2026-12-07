@@ -2,17 +2,20 @@ import Link from "next/link";
 import { getWorkspaceContext } from "@/lib/control/workspace";
 import { createClient } from "@/lib/supabase/server";
 import { PAGE_TEMPLATES } from "@/lib/control/page-templates";
-import type { Site } from "@/types/control/pages";
-import TemplateCard from "../template-card";
+import type { SiteOption } from "../template-card";
+import GalleryClient from "./gallery-client";
 import ui from "../../ui/ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
 export const instant = false;
 
 /**
- * Template gallery: every template with a live mini preview of its
- * real sections. Preview opens the full-page demo; Use creates a
- * draft page in the chosen site and lands in the builder.
+ * Template gallery: GHL-style picker with category chips and
+ * search (client-side, zero extra requests) and lazy-mounted live
+ * previews. Preview opens the full-page demo; Use creates a draft
+ * page in the chosen site and lands in the builder. The only
+ * server fetch is the site list, narrowed to the two columns the
+ * picker renders.
  */
 export default async function TemplateGalleryPage() {
   const context = await getWorkspaceContext();
@@ -20,11 +23,11 @@ export default async function TemplateGalleryPage() {
 
   const { data: sitesData } = await supabase
     .from("sites")
-    .select("*")
+    .select("id, name")
     .eq("workspace_id", context.workspace.id)
     .order("created_at", { ascending: true })
     .limit(100);
-  const sites = (sitesData ?? []) as Site[];
+  const sites = (sitesData ?? []) as SiteOption[];
 
   return (
     <main className={ui.page}>
@@ -56,11 +59,11 @@ export default async function TemplateGalleryPage() {
         </div>
       )}
 
-      <div className={ui.grid3}>
-        {PAGE_TEMPLATES.map((template) => (
-          <TemplateCard key={template.id} template={template} sites={sites} />
-        ))}
-      </div>
+      <GalleryClient sites={sites} />
+      <p className={ui.cellMuted} style={{ marginTop: 14 }}>
+        {PAGE_TEMPLATES.length} templates — every preview is the real template
+        rendered live, not a screenshot.
+      </p>
     </main>
   );
 }

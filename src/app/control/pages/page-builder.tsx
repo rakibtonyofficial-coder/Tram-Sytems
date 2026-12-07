@@ -1,6 +1,8 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { memo, useRef, useState } from "react";
+import { useFormStatus } from "react-dom";
+import { useRouter } from "next/navigation";
 import {
   AlignLeft,
   ArrowDown,
@@ -76,6 +78,48 @@ const BLOCK_META: Record<SectionType, BlockMeta> = {
   },
 };
 
+export type SitePageOption = {
+  id: string;
+  title: string;
+  slug: string;
+  is_published: boolean;
+};
+
+/** Save button with an instant pending state (the save itself is a
+ *  form post that lands back here with ?saved=1). */
+function SaveButton() {
+  const { pending } = useFormStatus();
+  return (
+    <button type="submit" className={ui.btnPrimary} disabled={pending}>
+      {pending ? "Saving…" : "Save page"}
+    </button>
+  );
+}
+
+/**
+ * The live preview, memoized on the sections array identity:
+ * selection changes, the block picker and the publish toggle no
+ * longer re-render the whole section tree — only real section
+ * edits (which produce a new array) do.
+ */
+const BuilderPreview = memo(function BuilderPreview({
+  sections,
+  siteName,
+  accent,
+  device,
+}: {
+  sections: PageSection[];
+  siteName: string;
+  accent?: string;
+  device: "desktop" | "mobile";
+}) {
+  return (
+    <div className={device === "mobile" ? styles.previewDeviceMobile : undefined}>
+      <SectionPreview sections={sections} siteName={siteName} accent={accent} />
+    </div>
+  );
+});
+
 /**
  * Builder-style page editor: section list (drag or arrows to
  * reorder) / live preview with the real public renderer / settings
@@ -86,22 +130,27 @@ const BLOCK_META: Record<SectionType, BlockMeta> = {
 export default function PageBuilder({
   initialSections,
   forms,
+  pageId,
   pageTitle,
   pageSlug,
   pagePublished,
   siteName,
   sitePublished,
   siteAccent,
+  sitePages,
 }: {
   initialSections: PageSection[];
   forms: FormOption[];
+  pageId: string;
   pageTitle: string;
   pageSlug: string;
   pagePublished: boolean;
   siteName: string;
   sitePublished: boolean;
   siteAccent?: string;
+  sitePages: SitePageOption[];
 }) {
+  const router = useRouter();
   const [sections, setSections] = useState<PageSection[]>(initialSections);
   const [selected, setSelected] = useState<number>(0);
   const [published, setPublished] = useState<boolean>(pagePublished);
@@ -185,6 +234,28 @@ export default function PageBuilder({
 
       {/* ── Top bar: identity, status, publish, save ─────────────── */}
       <div className={styles.topbar}>
+        {sitePages.length > 1 && (
+          <label className={styles.topbarField}>
+            <span className={styles.topbarLabel}>Page on this site</span>
+            <select
+              className={ui.select}
+              value={pageId}
+              onChange={(event) => {
+                if (event.target.value !== pageId) {
+                  router.push(`/control/pages/${event.target.value}`);
+                }
+              }}
+              aria-label="Switch to another page on this site"
+            >
+              {sitePages.map((entry) => (
+                <option key={entry.id} value={entry.id}>
+                  {entry.title}
+                  {entry.is_published ? "" : " (draft)"}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <label className={styles.topbarField}>
           <span className={styles.topbarLabel}>Page title *</span>
           <input
@@ -233,9 +304,7 @@ export default function PageBuilder({
             />
             Published
           </label>
-          <button type="submit" className={ui.btnPrimary}>
-            Save page
-          </button>
+          <SaveButton />
         </div>
       </div>
 
@@ -251,6 +320,9 @@ export default function PageBuilder({
         </span>
         <span className={styles.noteItem}>
           Custom domain <SoonBadge />
+        </span>
+        <span className={styles.noteItem}>
+          SEO &amp; page settings <SoonBadge />
         </span>
       </div>
 
@@ -405,13 +477,12 @@ export default function PageBuilder({
             </span>
           </div>
           <div className={styles.previewScroll}>
-            <div className={device === "mobile" ? styles.previewDeviceMobile : undefined}>
-              <SectionPreview
-                sections={sections}
-                siteName={siteName}
-                accent={siteAccent}
-              />
-            </div>
+            <BuilderPreview
+              sections={sections}
+              siteName={siteName}
+              accent={siteAccent}
+              device={device}
+            />
           </div>
         </section>
 

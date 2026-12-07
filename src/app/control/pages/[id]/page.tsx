@@ -2,10 +2,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getWorkspaceContext } from "@/lib/control/workspace";
 import { createClient } from "@/lib/supabase/server";
-import type { Site, SitePage } from "@/types/control/pages";
+import type { PageSection, SiteTheme } from "@/types/control/pages";
 import { deletePage, updatePage } from "../actions";
 import type { FormOption } from "../section-editor";
-import PageBuilder from "../page-builder";
+import PageBuilder, { type SitePageOption } from "../page-builder";
+import SubmitButton from "../../ui/submit-button";
 import ui from "../../ui/ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
@@ -17,6 +18,28 @@ const ERROR_MESSAGES: Record<string, string> = {
   "missing-title": "Please give the page a title.",
 };
 
+type PageRow = {
+  id: string;
+  site_id: string;
+  title: string;
+  slug: string;
+  sections: PageSection[];
+  is_published: boolean;
+};
+
+type SiteRow = {
+  id: string;
+  name: string;
+  theme: SiteTheme;
+  is_published: boolean;
+};
+
+/**
+ * Page builder host. Loading is two waves: the page and the form
+ * options in parallel, then the page's site and the site's other
+ * pages (for the builder's page switcher) in parallel — previously
+ * three sequential round trips with select("*") payloads.
+ */
 export default async function PageEditorPage({
   params,
   searchParams,
@@ -28,33 +51,46 @@ export default async function PageEditorPage({
   const query = await searchParams;
   const context = await getWorkspaceContext();
   const supabase = await createClient();
+  const workspaceId = context.workspace.id;
 
-  const { data: pageData } = await supabase
-    .from("site_pages")
-    .select("*")
-    .eq("id", id)
-    .eq("workspace_id", context.workspace.id)
-    .maybeSingle();
+  const [pageResult, formsResult] = await Promise.all([
+    supabase
+      .from("site_pages")
+      .select("id, site_id, title, slug, sections, is_published")
+      .eq("id", id)
+      .eq("workspace_id", workspaceId)
+      .maybeSingle(),
+    supabase
+      .from("forms")
+      .select("id, name")
+      .eq("workspace_id", workspaceId)
+      .order("created_at", { ascending: false })
+      .limit(200),
+  ]);
 
-  if (!pageData) notFound();
-  const page = pageData as SitePage;
+  if (!pageResult.data) notFound();
+  const page = pageResult.data as unknown as PageRow;
   const sections = Array.isArray(page.sections) ? page.sections : [];
+  const forms = (formsResult.data ?? []) as FormOption[];
 
-  const { data: siteData } = await supabase
-    .from("sites")
-    .select("*")
-    .eq("id", page.site_id)
-    .eq("workspace_id", context.workspace.id)
-    .maybeSingle();
-  const site = (siteData ?? null) as Site | null;
+  const [siteResult, siblingsResult] = await Promise.all([
+    supabase
+      .from("sites")
+      .select("id, name, theme, is_published")
+      .eq("id", page.site_id)
+      .eq("workspace_id", workspaceId)
+      .maybeSingle(),
+    supabase
+      .from("site_pages")
+      .select("id, title, slug, is_published")
+      .eq("site_id", page.site_id)
+      .eq("workspace_id", workspaceId)
+      .order("created_at", { ascending: true })
+      .limit(100),
+  ]);
 
-  const { data: formsData } = await supabase
-    .from("forms")
-    .select("id, name")
-    .eq("workspace_id", context.workspace.id)
-    .order("created_at", { ascending: false })
-    .limit(200);
-  const forms = (formsData ?? []) as FormOption[];
+  const site = (siteResult.data ?? null) as unknown as SiteRow | null;
+  const sitePages = (siblingsResult.data ?? []) as SitePageOption[];
 
   return (
     <main className={ui.page}>
@@ -100,12 +136,14 @@ export default async function PageEditorPage({
         <PageBuilder
           initialSections={sections}
           forms={forms}
+          pageId={page.id}
           pageTitle={page.title}
           pageSlug={page.slug}
           pagePublished={page.is_published}
           siteName={site?.name ?? ""}
           sitePublished={site?.is_published ?? false}
           siteAccent={site?.theme?.primary_color}
+          sitePages={sitePages}
         />
       </form>
 
@@ -117,9 +155,11 @@ export default async function PageEditorPage({
         </p>
         <form action={deletePage}>
           <input type="hidden" name="id" value={page.id} />
-          <button type="submit" className={ui.btnDanger}>
-            Delete page
-          </button>
+          <SubmitButton
+            label="Delete page"
+            pendingLabel="Deleting…"
+            className={ui.btnDanger}
+          />
         </form>
       </section>
     </main>

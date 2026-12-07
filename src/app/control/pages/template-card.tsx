@@ -1,23 +1,34 @@
+"use client";
+
 import Link from "next/link";
-import { SECTION_TYPES, type Site } from "@/types/control/pages";
-import type { PageTemplate } from "@/lib/control/page-templates";
+import { SECTION_TYPES } from "@/types/control/pages";
+import { PAGE_TEMPLATES } from "@/lib/control/page-templates";
 import { createPageFromTemplate } from "./actions";
+import LazyMount from "./lazy-mount";
 import SectionPreview from "./section-preview";
+import SubmitButton from "../ui/submit-button";
 import ui from "../ui/ui.module.css";
 
+export type SiteOption = { id: string; name: string };
+
 /**
- * One template in the gallery: a live mini render of the template's
- * real sections (non-interactive), who it is for, its blocks, and
- * the Preview / Use actions. Used by the gallery page and the pages
- * index so both stay identical.
+ * One template in the gallery: who it is for, its category and
+ * blocks, a lazy-mounted live mini render of its real sections
+ * (mounts only when scrolled into view, so the gallery paints
+ * instantly), and the Preview / Use actions. Keyed by templateId —
+ * the template definitions live in a plain module both server and
+ * client import directly.
  */
 export default function TemplateCard({
-  template,
+  templateId,
   sites,
 }: {
-  template: PageTemplate;
-  sites: Site[];
+  templateId: string;
+  sites: SiteOption[];
 }) {
+  const template = PAGE_TEMPLATES.find((entry) => entry.id === templateId);
+  if (!template) return null;
+
   const sections = template.build();
   const blockLabels = Array.from(
     new Set(
@@ -39,11 +50,25 @@ export default function TemplateCard({
         aria-label={`Preview the ${template.name} template`}
         style={{ display: "block" }}
       >
-        <SectionPreview sections={sections} variant="mini" />
+        <LazyMount height={190} label={`Loading ${template.name} preview`}>
+          <SectionPreview sections={sections} variant="mini" />
+        </LazyMount>
       </Link>
       <div>
-        <p className={ui.cardTitle} style={{ margin: 0 }}>
+        <p
+          className={ui.cardTitle}
+          style={{
+            margin: 0,
+            display: "flex",
+            alignItems: "center",
+            gap: 8,
+            flexWrap: "wrap",
+          }}
+        >
           {template.name}
+          <span className={`${ui.badge} ${ui.badgeRed}`}>
+            {template.category}
+          </span>
         </p>
         <p className={ui.cardMeta} style={{ margin: "3px 0 0" }}>
           For: {template.audience}
@@ -91,9 +116,11 @@ export default function TemplateCard({
                 ))}
               </select>
             </label>
-            <button type="submit" className={`${ui.btnPrimary} ${ui.btnSmall}`}>
-              Use this template
-            </button>
+            <SubmitButton
+              label="Use this template"
+              pendingLabel="Creating…"
+              className={`${ui.btnPrimary} ${ui.btnSmall}`}
+            />
           </form>
         ) : (
           <span className={ui.cellMuted}>

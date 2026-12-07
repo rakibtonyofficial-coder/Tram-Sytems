@@ -1,12 +1,20 @@
 import Link from "next/link";
 import { getWorkspaceContext } from "@/lib/control/workspace";
 import { createClient } from "@/lib/supabase/server";
-import type { Funnel } from "@/types/control/pages";
 import { createFunnel } from "./actions";
+import SubmitButton from "../ui/submit-button";
 import ui from "../ui/ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
 export const instant = false;
+
+type FunnelRow = {
+  id: string;
+  name: string;
+  slug: string;
+  is_published: boolean;
+  created_at: string;
+};
 
 const ERROR_MESSAGES: Record<string, string> = {
   "slug-taken":
@@ -23,20 +31,23 @@ export default async function FunnelsPage({
   const supabase = await createClient();
   const params = await searchParams;
 
-  const { data, error } = await supabase
-    .from("funnels")
-    .select("*")
-    .eq("workspace_id", context.workspace.id)
-    .order("created_at", { ascending: false })
-    .limit(100);
+  // Funnels + step counts in ONE parallel wave (previously two
+  // sequential round trips), with the funnels select narrowed to
+  // the columns this table renders.
+  const [{ data, error }, { data: stepRows }] = await Promise.all([
+    supabase
+      .from("funnels")
+      .select("id, name, slug, is_published, created_at")
+      .eq("workspace_id", context.workspace.id)
+      .order("created_at", { ascending: false })
+      .limit(100),
+    supabase
+      .from("funnel_steps")
+      .select("funnel_id")
+      .eq("workspace_id", context.workspace.id),
+  ]);
 
-  const funnels = (data ?? []) as Funnel[];
-
-  // Step counts per funnel: one query, grouped in memory.
-  const { data: stepRows } = await supabase
-    .from("funnel_steps")
-    .select("funnel_id")
-    .eq("workspace_id", context.workspace.id);
+  const funnels = (data ?? []) as FunnelRow[];
 
   const counts = new Map<string, number>();
   for (const row of stepRows ?? []) {
@@ -133,7 +144,7 @@ export default async function FunnelsPage({
         )}
       </section>
 
-      <section className={ui.panel}>
+      <section className={ui.panel} id="create-funnel">
         <h2 className={ui.panelTitle}>Create a funnel</h2>
         <p className={ui.panelHint}>
           You will land on the funnel editor to build out the steps.
@@ -162,9 +173,7 @@ export default async function FunnelsPage({
             </label>
           </div>
           <div>
-            <button type="submit" className={ui.btnPrimary}>
-              Create funnel
-            </button>
+            <SubmitButton label="Create funnel" pendingLabel="Creating…" />
           </div>
         </form>
       </section>

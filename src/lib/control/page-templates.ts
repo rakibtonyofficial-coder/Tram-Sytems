@@ -6,8 +6,28 @@ export type PageTemplate = {
   /** Who the template is for — shown on the gallery card. */
   audience: string;
   description: string;
+  /** Gallery filter category (GHL-style picker chips). */
+  category: TemplateCategory;
   build: () => PageSection[];
 };
+
+export type TemplateCategory =
+  | "Agency"
+  | "Coaching"
+  | "Local Business"
+  | "SaaS"
+  | "Lead Generation"
+  | "General";
+
+/** Filter chips for the gallery, in display order. */
+export const TEMPLATE_CATEGORIES: TemplateCategory[] = [
+  "Agency",
+  "Coaching",
+  "Local Business",
+  "SaaS",
+  "Lead Generation",
+  "General",
+];
 
 let counter = 0;
 
@@ -439,6 +459,7 @@ export const PAGE_TEMPLATES: PageTemplate[] = [
     audience: "Agencies and service businesses that sell expertise",
     description:
       "Hero, services, proof, how we work, and a lead form that lands straight in your CRM.",
+    category: "Agency",
     build: agencyServices,
   },
   {
@@ -447,6 +468,7 @@ export const PAGE_TEMPLATES: PageTemplate[] = [
     audience: "Coaches, consultants and advisors who sell calls",
     description:
       "Hero, about, outcomes, a booking form with preferred date and time, FAQ and a closing call to action.",
+    category: "Coaching",
     build: coachConsultant,
   },
   {
@@ -455,6 +477,7 @@ export const PAGE_TEMPLATES: PageTemplate[] = [
     audience: "Local businesses that win work from their area",
     description:
       "Hero, services, reviews, a quote request form, and your contact details where customers look for them.",
+    category: "Local Business",
     build: localBusiness,
   },
   {
@@ -463,6 +486,7 @@ export const PAGE_TEMPLATES: PageTemplate[] = [
     audience: "Software and product launches collecting early access signups",
     description:
       "Hero, features, pricing, an early access lead form and FAQ.",
+    category: "SaaS",
     build: saasProduct,
   },
   {
@@ -470,6 +494,7 @@ export const PAGE_TEMPLATES: PageTemplate[] = [
     name: "Lead capture",
     audience: "Any business that needs enquiries fast",
     description: "Hero, quote form, benefits and FAQ — the classic lead page.",
+    category: "Lead Generation",
     build: leadCapture,
   },
   {
@@ -477,6 +502,7 @@ export const PAGE_TEMPLATES: PageTemplate[] = [
     name: "Sales page",
     audience: "Businesses selling one clear offer",
     description: "Hero, features, testimonials, pricing, FAQ and a closing call to action.",
+    category: "General",
     build: salesPage,
   },
   {
@@ -484,6 +510,7 @@ export const PAGE_TEMPLATES: PageTemplate[] = [
     name: "Coming soon",
     audience: "Launches building a waitlist before day one",
     description: "Announcement hero, the story, and a waitlist form.",
+    category: "Lead Generation",
     build: comingSoon,
   },
 ];

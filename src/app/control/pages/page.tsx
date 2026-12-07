@@ -2,18 +2,18 @@ import Link from "next/link";
 import { getWorkspaceContext } from "@/lib/control/workspace";
 import { createClient } from "@/lib/supabase/server";
 import { PAGE_TEMPLATES } from "@/lib/control/page-templates";
-import { type Site, type SitePage } from "@/types/control/pages";
-import { createPage, createSite, deleteSite, updateSite } from "./actions";
-import TemplateCard from "./template-card";
-import SoonBadge from "../ui/soon-badge";
+import { createPage, createSite } from "./actions";
+import PagesClient, { type PageListRow, type SiteLiteMap } from "./pages-client";
+import SitesClient, {
+  type PageLite,
+  type SiteListRow,
+} from "./sites-client";
+import TemplateCard, { type SiteOption } from "./template-card";
+import SubmitButton from "../ui/submit-button";
 import ui from "../ui/ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
 export const instant = false;
-
-type PageRow = SitePage & {
-  sites: { name: string } | null;
-};
 
 const ERROR_MESSAGES: Record<string, string> = {
   "slug-taken":
@@ -22,6 +22,17 @@ const ERROR_MESSAGES: Record<string, string> = {
   "missing-fields": "Please choose a site and give the page a title.",
 };
 
+const SITE_COLUMNS = "id, name, slug, theme, is_published, updated_at";
+const PAGE_COLUMNS = "id, site_id, title, slug, is_published, updated_at";
+
+/**
+ * Websites list (GHL-style): sites with inline page expansion and
+ * optimistic publish toggles, a pages table with row quick
+ * actions, the template strip and the create forms. Data loads as
+ * ONE parallel wave (sites + pages, narrowed columns — the heavy
+ * sections JSON is never fetched for a list), then a single
+ * dependent wave counts views for just the listed pages.
+ */
 export default async function PagesPage({
   searchParams,
 }: {
@@ -30,40 +41,70 @@ export default async function PagesPage({
   const context = await getWorkspaceContext();
   const supabase = await createClient();
   const params = await searchParams;
+  const workspaceId = context.workspace.id;
 
-  const { data: sitesData, error } = await supabase
-    .from("sites")
-    .select("*")
-    .eq("workspace_id", context.workspace.id)
-    .order("created_at", { ascending: true })
-    .limit(100);
+  const [sitesResult, pagesResult] = await Promise.all([
+    supabase
+      .from("sites")
+      .select(SITE_COLUMNS)
+      .eq("workspace_id", workspaceId)
+      .order("created_at", { ascending: true })
+      .limit(100),
+    supabase
+      .from("site_pages")
+      .select(PAGE_COLUMNS)
+      .eq("workspace_id", workspaceId)
+      .order("created_at", { ascending: false })
+      .limit(200),
+  ]);
 
-  const sites = (sitesData ?? []) as Site[];
+  const error = sitesResult.error;
+  const sites = (sitesResult.data ?? []) as unknown as SiteListRow[];
+  const pages = (pagesResult.data ?? []) as unknown as PageListRow[];
 
-  const { data: pagesData } = await supabase
-    .from("site_pages")
-    .select("*, sites(name)")
-    .eq("workspace_id", context.workspace.id)
-    .order("created_at", { ascending: false })
-    .limit(200);
-
-  const pages = (pagesData ?? []) as PageRow[];
-
-  // View counts per page: one query, grouped in memory.
-  const { data: viewRows } = await supabase
-    .from("page_views")
-    .select("site_page_id")
-    .eq("workspace_id", context.workspace.id)
-    .not("site_page_id", "is", null);
-
-  const viewCounts = new Map<string, number>();
-  for (const row of viewRows ?? []) {
-    if (row.site_page_id) {
-      viewCounts.set(row.site_page_id, (viewCounts.get(row.site_page_id) ?? 0) + 1);
+  // View counts for the listed pages only: one scoped query,
+  // grouped in memory (previously every view row in the workspace).
+  const viewCounts: Record<string, number> = {};
+  if (pages.length > 0) {
+    const { data: viewRows } = await supabase
+      .from("page_views")
+      .select("site_page_id")
+      .eq("workspace_id", workspaceId)
+      .in(
+        "site_page_id",
+        pages.map((page) => page.id)
+      );
+    for (const row of viewRows ?? []) {
+      if (row.site_page_id) {
+        viewCounts[row.site_page_id] = (viewCounts[row.site_page_id] ?? 0) + 1;
+      }
     }
   }
 
-  const siteById = new Map(sites.map((site) => [site.id, site]));
+  const sitesById: SiteLiteMap = {};
+  for (const site of sites) {
+    sitesById[site.id] = { name: site.name, is_published: site.is_published };
+  }
+
+  const pagesBySite: Record<string, PageLite[]> = {};
+  const siteViews: Record<string, number> = {};
+  for (const page of pages) {
+    const views = viewCounts[page.id] ?? 0;
+    (pagesBySite[page.site_id] ??= []).push({
+      id: page.id,
+      title: page.title,
+      slug: page.slug,
+      is_published: page.is_published,
+      updated_at: page.updated_at,
+      views,
+    });
+    siteViews[page.site_id] = (siteViews[page.site_id] ?? 0) + views;
+  }
+
+  const siteOptions: SiteOption[] = sites.map((site) => ({
+    id: site.id,
+    name: site.name,
+  }));
 
   return (
     <main className={ui.page}>
@@ -113,12 +154,13 @@ export default async function PagesPage({
         </div>
       )}
 
-      <section className={ui.panel}>
+      <section className={ui.panel} id="create-site">
         <h2 className={ui.panelTitle}>Sites</h2>
         <p className={ui.panelHint}>
           Pages live under a site, and a site must be published (along with the
-          page) before its pages are public. Deleting a site also deletes its
-          pages.
+          page) before its pages are public. Click a site to see its pages and
+          settings; the Published pill flips instantly. Deleting a site also
+          deletes its pages.
         </p>
 
         {sites.length === 0 && !error ? (
@@ -130,113 +172,11 @@ export default async function PagesPage({
             </p>
           </div>
         ) : (
-          <div>
-            {sites.map((site) => (
-              <div key={site.id}>
-                <div className={ui.listRow}>
-                  <div className={ui.linkRow}>
-                    <span
-                      aria-hidden
-                      style={{
-                        width: 12,
-                        height: 12,
-                        borderRadius: 999,
-                        flexShrink: 0,
-                        background: site.theme?.primary_color || "#D92D20",
-                        boxShadow: "0 0 0 3px rgba(87, 70, 44, 0.10)",
-                      }}
-                    />
-                    <div>
-                      <p className={ui.cardTitle}>{site.name}</p>
-                      <p className={ui.cardMeta}>/{site.slug}</p>
-                    </div>
-                  </div>
-                  <div className={ui.linkRow}>
-                    {site.is_published ? (
-                      <span className={`${ui.badge} ${ui.badgeGreen}`}>Published</span>
-                    ) : (
-                      <span className={ui.badge}>Draft</span>
-                    )}
-                    <form action={deleteSite}>
-                      <input type="hidden" name="id" value={site.id} />
-                      <button
-                        type="submit"
-                        className={`${ui.btnDanger} ${ui.btnSmall}`}
-                      >
-                        Delete site
-                      </button>
-                    </form>
-                  </div>
-                </div>
-
-                <form
-                  action={updateSite}
-                  className={ui.form}
-                  style={{ padding: "16px 4px 20px" }}
-                >
-                  <input type="hidden" name="id" value={site.id} />
-                  <div className={ui.formRow}>
-                    <label className={ui.field}>
-                      <span className={ui.label}>Site name *</span>
-                      <input
-                        className={ui.input}
-                        name="name"
-                        defaultValue={site.name}
-                        required
-                      />
-                    </label>
-                    <label className={ui.field}>
-                      <span className={ui.label}>Slug *</span>
-                      <input
-                        className={ui.input}
-                        name="slug"
-                        defaultValue={site.slug}
-                        required
-                      />
-                    </label>
-                    <label className={ui.field}>
-                      <span className={ui.label}>Primary colour</span>
-                      <input
-                        className={ui.input}
-                        name="primary_color"
-                        defaultValue={site.theme?.primary_color ?? ""}
-                        placeholder="#D92D20"
-                      />
-                    </label>
-                  </div>
-                  <div className={ui.toolbar}>
-                    <label className={ui.checkbox}>
-                      <input
-                        type="checkbox"
-                        name="is_published"
-                        defaultChecked={site.is_published}
-                      />
-                      Site is published
-                    </label>
-                    <span className={ui.grow} />
-                    <button
-                      type="submit"
-                      className={`${ui.btnPrimary} ${ui.btnSmall}`}
-                    >
-                      Save site
-                    </button>
-                  </div>
-                  <p
-                    className={ui.cellMuted}
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 8,
-                      margin: "10px 0 0",
-                    }}
-                  >
-                    Custom domain <SoonBadge /> — for now this site&apos;s
-                    pages are served from /p/&lt;slug&gt; on this app.
-                  </p>
-                </form>
-              </div>
-            ))}
-          </div>
+          <SitesClient
+            sites={sites}
+            pagesBySite={pagesBySite}
+            siteViews={siteViews}
+          />
         )}
 
         <hr className={ui.divider} />
@@ -261,14 +201,12 @@ export default async function PagesPage({
               <input
                 className={ui.input}
                 name="primary_color"
-                placeholder="#D92D20"
+                placeholder="#C93435"
               />
             </label>
           </div>
           <div>
-            <button type="submit" className={ui.btnPrimary}>
-              Create site
-            </button>
+            <SubmitButton label="Create site" pendingLabel="Creating…" />
           </div>
         </form>
       </section>
@@ -296,8 +234,8 @@ export default async function PagesPage({
               {PAGE_TEMPLATES.slice(0, 3).map((template) => (
                 <TemplateCard
                   key={template.id}
-                  template={template}
-                  sites={sites}
+                  templateId={template.id}
+                  sites={siteOptions}
                 />
               ))}
             </div>
@@ -315,65 +253,14 @@ export default async function PagesPage({
         <h2 className={ui.panelTitle}>Pages</h2>
         <p className={ui.panelHint}>
           Every page is built from sections and gets a public link once it and
-          its site are published.
+          its site are published. Publish and delete act instantly.
         </p>
 
-        {pages.length === 0 ? (
-          <div className={ui.empty}>
-            <p className={ui.emptyTitle}>No pages yet</p>
-            <p className={ui.emptyText}>
-              Create the first one below from a template.
-            </p>
-          </div>
-        ) : (
-          <div className={ui.tableWrap}>
-            <table className={ui.table}>
-              <thead>
-                <tr>
-                  <th>Title</th>
-                  <th>Site</th>
-                  <th>Status</th>
-                  <th>Views</th>
-                  <th>Public link</th>
-                </tr>
-              </thead>
-              <tbody>
-                {pages.map((page) => {
-                  const site = siteById.get(page.site_id);
-                  const isLive = page.is_published && site?.is_published;
-                  return (
-                    <tr key={page.id}>
-                      <td>
-                        <Link href={`/control/pages/${page.id}`}>{page.title}</Link>
-                        <div className={ui.cellMuted}>/{page.slug}</div>
-                      </td>
-                      <td>{page.sites?.name ?? site?.name ?? "—"}</td>
-                      <td>
-                        {isLive ? (
-                          <span className={`${ui.badge} ${ui.badgeGreen}`}>Live</span>
-                        ) : page.is_published ? (
-                          <span className={`${ui.badge} ${ui.badgeAmber}`}>
-                            Site is draft
-                          </span>
-                        ) : (
-                          <span className={ui.badge}>Draft</span>
-                        )}
-                      </td>
-                      <td>{viewCounts.get(page.id) ?? 0}</td>
-                      <td>
-                        {isLive ? (
-                          <span className={ui.mono}>/p/{page.slug}</span>
-                        ) : (
-                          <span className={ui.cellMuted}>—</span>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
+        <PagesClient
+          initialPages={pages}
+          sitesById={sitesById}
+          viewCounts={viewCounts}
+        />
 
         <hr className={ui.divider} />
         <h3 className={ui.panelTitle}>Create a page</h3>
@@ -400,7 +287,7 @@ export default async function PagesPage({
                       name="template"
                       value={template.id}
                       defaultChecked={index === 0}
-                      style={{ accentColor: "#D92D20", width: 16, height: 16 }}
+                      style={{ accentColor: "var(--tc-red)", width: 16, height: 16 }}
                     />
                     <span className={ui.cardTitle} style={{ margin: 0 }}>
                       {template.name}
@@ -442,9 +329,7 @@ export default async function PagesPage({
               </label>
             </div>
             <div className={ui.toolbar}>
-              <button type="submit" className={ui.btnPrimary}>
-                Create page
-              </button>
+              <SubmitButton label="Create page" pendingLabel="Creating…" />
               <span className={ui.cellMuted}>
                 You will land on the page editor to customise the sections.
               </span>

@@ -36,33 +36,35 @@ export default async function FunnelEditorPage({
   const context = await getWorkspaceContext();
   const supabase = await createClient();
 
-  const { data: funnelData } = await supabase
-    .from("funnels")
-    .select("*")
-    .eq("id", id)
-    .eq("workspace_id", context.workspace.id)
-    .maybeSingle();
+  // Funnel, steps and form options are all keyed by ids known up
+  // front, so they load in ONE parallel wave with narrowed selects
+  // (previously three sequential select("*") round trips).
+  const [funnelResult, stepsResult, formsResult] = await Promise.all([
+    supabase
+      .from("funnels")
+      .select("id, workspace_id, name, slug, theme, is_published, created_by, created_at, updated_at")
+      .eq("id", id)
+      .eq("workspace_id", context.workspace.id)
+      .maybeSingle(),
+    supabase
+      .from("funnel_steps")
+      .select("id, workspace_id, funnel_id, name, sections, sort_order, created_by, created_at, updated_at")
+      .eq("funnel_id", id)
+      .eq("workspace_id", context.workspace.id)
+      .order("sort_order", { ascending: true })
+      .order("created_at", { ascending: true }),
+    supabase
+      .from("forms")
+      .select("id, name")
+      .eq("workspace_id", context.workspace.id)
+      .order("created_at", { ascending: false })
+      .limit(200),
+  ]);
 
-  if (!funnelData) notFound();
-  const funnel = funnelData as Funnel;
-
-  const { data: stepsData } = await supabase
-    .from("funnel_steps")
-    .select("*")
-    .eq("funnel_id", id)
-    .eq("workspace_id", context.workspace.id)
-    .order("sort_order", { ascending: true })
-    .order("created_at", { ascending: true });
-
-  const steps = (stepsData ?? []) as FunnelStep[];
-
-  const { data: formsData } = await supabase
-    .from("forms")
-    .select("id, name")
-    .eq("workspace_id", context.workspace.id)
-    .order("created_at", { ascending: false })
-    .limit(200);
-  const forms = (formsData ?? []) as FormOption[];
+  if (!funnelResult.data) notFound();
+  const funnel = funnelResult.data as Funnel;
+  const steps = (stepsResult.data ?? []) as FunnelStep[];
+  const forms = (formsResult.data ?? []) as FormOption[];
 
   return (
     <main className={ui.page}>

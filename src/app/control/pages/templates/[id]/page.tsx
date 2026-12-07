@@ -3,7 +3,9 @@ import { notFound } from "next/navigation";
 import { getWorkspaceContext } from "@/lib/control/workspace";
 import { createClient } from "@/lib/supabase/server";
 import { PAGE_TEMPLATES } from "@/lib/control/page-templates";
-import { SECTION_TYPES, type Site } from "@/types/control/pages";
+import { SECTION_TYPES } from "@/types/control/pages";
+import type { SiteOption } from "../../template-card";
+import SubmitButton from "../../../ui/submit-button";
 import { createPageFromTemplate } from "../../actions";
 import SectionPreview from "../../section-preview";
 import ui from "../../../ui/ui.module.css";
@@ -31,11 +33,11 @@ export default async function TemplateDemoPage({
 
   const { data: sitesData } = await supabase
     .from("sites")
-    .select("*")
+    .select("id, name")
     .eq("workspace_id", context.workspace.id)
     .order("created_at", { ascending: true })
     .limit(100);
-  const sites = (sitesData ?? []) as Site[];
+  const sites = (sitesData ?? []) as SiteOption[];
 
   const sections = template.build();
   const blockLabels = Array.from(
@@ -112,9 +114,7 @@ export default async function TemplateDemoPage({
                   ))}
                 </select>
               </label>
-              <button type="submit" className={ui.btnPrimary}>
-                Use this template
-              </button>
+              <SubmitButton label="Use this template" pendingLabel="Creating…" />
             </form>
           ) : (
             <Link href="/control/pages" className={ui.btnPrimary}>
