@@ -1,146 +1,69 @@
-import Link from "next/link";
+import {
+  assembleTaskViewTasks,
+  loadWorkspaceMembers,
+  type TaskDataRow,
+  type TimeDataRow,
+} from "@/lib/control/task-data";
 import { getWorkspaceContext } from "@/lib/control/workspace";
 import { createClient } from "@/lib/supabase/server";
-import {
-  TASK_STATUSES,
-  type Task,
-  type TaskPriority,
-} from "@/types/control/projects";
-import { setTaskStatus } from "./actions";
-import QuickAddTask, { type QuickAddProjectOption } from "./quick-add-task";
+import TaskList from "../ui/task-list";
 import styles from "../ui/ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
 export const instant = false;
 
-type TaskRow = Task & { projects: { name: string } | null };
-
-const PRIORITY_CLASS: Record<TaskPriority, string> = {
-  low: styles.badge,
-  medium: `${styles.badge} ${styles.badgePurple}`,
-  high: `${styles.badge} ${styles.badgeAmber}`,
-  urgent: `${styles.badge} ${styles.badgeRed}`,
-};
-
-function TaskList({
-  tasks,
-  emptyText,
-}: {
-  tasks: TaskRow[];
-  emptyText: string;
-}) {
-  if (tasks.length === 0) {
-    return <p className={styles.cardMeta}>{emptyText}</p>;
-  }
-  return (
-    <div>
-      {tasks.map((task) => (
-        <div key={task.id} className={styles.listRow}>
-          <div>
-            <Link
-              href={`/control/projects/${task.project_id}/tasks/${task.id}`}
-              style={{
-                color: "var(--tc-text)",
-                fontWeight: 600,
-                fontSize: 13,
-                textDecoration: "none",
-              }}
-            >
-              {task.title}
-            </Link>
-            <p className={styles.cardMeta} style={{ marginTop: 3 }}>
-              {task.projects?.name ?? "—"}
-              {task.parent_id ? " · subtask" : ""}
-              {task.due_date ? ` · due ${task.due_date}` : ""}
-            </p>
-          </div>
-          <form action={setTaskStatus} className={styles.linkRow}>
-            <input type="hidden" name="id" value={task.id} />
-            <span className={PRIORITY_CLASS[task.priority]}>
-              {task.priority}
-            </span>
-            <select
-              className={styles.select}
-              name="status"
-              defaultValue={task.status}
-              style={{ width: "auto" }}
-            >
-              {TASK_STATUSES.map((status) => (
-                <option key={status.value} value={status.value}>
-                  {status.label}
-                </option>
-              ))}
-            </select>
-            <button
-              type="submit"
-              className={`${styles.btnGhost} ${styles.btnSmall}`}
-            >
-              Save
-            </button>
-          </form>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function Section({
-  title,
-  count,
-  countBadge,
-  children,
-}: {
-  title: string;
-  count: number;
-  countBadge?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <section className={styles.panel}>
-      <div className={styles.linkRow} style={{ marginBottom: 10 }}>
-        <h2 className={styles.panelTitle} style={{ margin: 0 }}>
-          {title}
-        </h2>
-        {count > 0 && (
-          <span className={countBadge ?? styles.badge}>{count}</span>
-        )}
-      </div>
-      {children}
-    </section>
-  );
-}
-
+/**
+ * My Work — the ClickUp-style list over every task in the workspace:
+ * grouped by status with collapsible sections, inline-editable
+ * cells, subtasks inline, and the task modal on open. The dataset
+ * loads in one parallel wave (tasks + projects + members) plus one
+ * batched follow-up for time sums — no per-task queries.
+ */
 export default async function MyWorkPage() {
   const context = await getWorkspaceContext();
   const supabase = await createClient();
+  const workspaceId = context.workspace.id;
 
-  // Tasks and the quick-add bar's project options are independent.
-  const [{ data, error }, { data: projectData }] = await Promise.all([
-    supabase
-      .from("tasks")
-      .select("*, projects(name)")
-      .eq("workspace_id", context.workspace.id)
-      .order("due_date", { ascending: true, nullsFirst: false })
-      .limit(300),
-    supabase
-      .from("projects")
-      .select("id, name")
-      .eq("workspace_id", context.workspace.id)
-      .order("name", { ascending: true })
-      .limit(200),
-  ]);
+  // Wave 1: tasks (with project names), quick-add project options and
+  // the workspace members, all in parallel.
+  const [{ data, error }, { data: projectData }, membersResult] =
+    await Promise.all([
+      supabase
+        .from("tasks")
+        .select("*, projects(name)")
+        .eq("workspace_id", workspaceId)
+        .order("due_date", { ascending: true, nullsFirst: false })
+        .order("created_at", { ascending: true })
+        .limit(600),
+      supabase
+        .from("projects")
+        .select("id, name")
+        .eq("workspace_id", workspaceId)
+        .order("name", { ascending: true })
+        .limit(200),
+      loadWorkspaceMembers(supabase, workspaceId),
+    ]);
 
-  const tasks = (data ?? []) as TaskRow[];
-  const projectOptions = (projectData ?? []) as QuickAddProjectOption[];
-  const today = new Date().toISOString().slice(0, 10);
+  const rows = (data ?? []) as unknown as TaskDataRow[];
+  const projects = (projectData ?? []) as { id: string; name: string }[];
 
+  // Wave 2: time entries for exactly those tasks, aggregated in JS.
+  const taskIds = rows.map((row) => row.id);
+  let timeRows: TimeDataRow[] = [];
+  if (taskIds.length > 0) {
+    const { data: entryData } = await supabase
+      .from("time_entries")
+      .select("task_id, user_id, minutes, started_at")
+      .eq("workspace_id", workspaceId)
+      .in("task_id", taskIds)
+      .limit(5000);
+    timeRows = (entryData ?? []) as TimeDataRow[];
+  }
+
+  const tasks = assembleTaskViewTasks(rows, timeRows);
   const open = tasks.filter((task) => task.status !== "done");
-  const mine = open.filter((task) => task.assigned_to === context.userId);
-  const overdue = open.filter((task) => task.due_date && task.due_date < today);
-  const dueToday = open.filter((task) => task.due_date === today);
-  const upcoming = open.filter((task) => task.due_date && task.due_date > today);
-  const noDate = open.filter((task) => !task.due_date);
-  const done = tasks.filter((task) => task.status === "done").slice(0, 20);
+  const mine = tasks.filter((task) => task.assignedTo === context.userId);
+  const mineOpen = mine.filter((task) => task.status !== "done");
 
   return (
     <div className={styles.page}>
@@ -152,7 +75,9 @@ export default async function MyWorkPage() {
           </h1>
           <p className={styles.subtitle}>
             {open.length} open task{open.length === 1 ? "" : "s"} across{" "}
-            {context.workspace.name} · {mine.length} assigned to you
+            {context.workspace.name} · {mineOpen.length} assigned to you ·{" "}
+            click any cell to edit in place, or open a task for the full
+            view
           </p>
         </div>
       </header>
@@ -165,43 +90,14 @@ export default async function MyWorkPage() {
         </div>
       )}
 
-      <QuickAddTask projects={projectOptions} />
-
-      <Section title="Assigned to me" count={mine.length}>
-        <TaskList tasks={mine} emptyText="Nothing assigned to you right now." />
-      </Section>
-
-      <Section
-        title="Overdue"
-        count={overdue.length}
-        countBadge={`${styles.badge} ${styles.badgeRed}`}
-      >
-        <TaskList tasks={overdue} emptyText="Nothing overdue. Clean slate." />
-      </Section>
-
-      <Section
-        title="Due today"
-        count={dueToday.length}
-        countBadge={`${styles.badge} ${styles.badgeAmber}`}
-      >
-        <TaskList tasks={dueToday} emptyText="Nothing due today." />
-      </Section>
-
-      <Section title="Upcoming" count={upcoming.length}>
-        <TaskList tasks={upcoming} emptyText="No upcoming dated tasks." />
-      </Section>
-
-      <Section title="No due date" count={noDate.length}>
-        <TaskList tasks={noDate} emptyText="Every open task has a date." />
-      </Section>
-
-      <Section
-        title="Recently done"
-        count={done.length}
-        countBadge={`${styles.badge} ${styles.badgeGreen}`}
-      >
-        <TaskList tasks={done} emptyText="No completed tasks yet." />
-      </Section>
+      {!error && (
+        <TaskList
+          initialTasks={tasks}
+          members={membersResult.members}
+          currentUserId={context.userId}
+          projects={projects}
+        />
+      )}
     </div>
   );
 }

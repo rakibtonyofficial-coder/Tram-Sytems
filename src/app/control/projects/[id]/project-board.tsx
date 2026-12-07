@@ -1,106 +1,104 @@
 "use client";
 
-import { useState, type DragEvent } from "react";
-import Link from "next/link";
-import { TASK_STATUSES, type TaskPriority, type TaskStatus } from "@/types/control/projects";
-import { moveTask } from "./actions";
-import styles from "../../ui/ui.module.css";
+import { useRef, useState, type DragEvent } from "react";
+import { formatMinutes } from "@/lib/control/people";
+import {
+  BOARD_STATUS_VALUES,
+  statusMeta,
+  type TaskStatusValue,
+  type TaskViewMember,
+  type TaskViewTask,
+} from "@/types/control/task-view";
+import { Avatar, PriorityFlag, dueLabel, isOverdue, todayStr } from "../../ui/task-bits";
+import kit from "../../ui/ui.module.css";
+import styles from "../../ui/task-list.module.css";
 
-export type BoardTask = {
-  id: string;
-  title: string;
-  status: TaskStatus;
-  priority: TaskPriority;
-  dueDate: string | null;
-  assigneeName: string | null;
-  subtaskCount: number;
-  estimateMinutes: number | null;
-};
-
-function formatEstimate(total: number): string {
-  if (total < 60) return `${total}m`;
-  const hours = Math.floor(total / 60);
-  const minutes = total % 60;
-  return minutes > 0 ? `${hours}h ${minutes}m` : `${hours}h`;
-}
-
+/**
+ * Project board, ClickUp-style: compact cards (priority flag,
+ * assignee avatar, due chip, subtask progress, estimate) over the
+ * shared task state. Dragging a card changes its status through the
+ * owner's optimistic patch; a plain click opens the task modal.
+ * The dragInProgress ref keeps a drag from also firing the click,
+ * mirroring the pipeline board.
+ */
 export type ProjectBoardProps = {
-  projectId: string;
-  tasks: BoardTask[];
+  tasks: TaskViewTask[];
+  members: TaskViewMember[];
+  onMove: (taskId: string, status: TaskStatusValue) => void;
+  onOpen: (taskId: string) => void;
 };
 
-const PRIORITY_CLASS: Record<TaskPriority, string> = {
-  low: styles.badge,
-  medium: `${styles.badge} ${styles.badgePurple}`,
-  high: `${styles.badge} ${styles.badgeAmber}`,
-  urgent: `${styles.badge} ${styles.badgeRed}`,
-};
+export default function ProjectBoard({
+  tasks,
+  members,
+  onMove,
+  onOpen,
+}: ProjectBoardProps) {
+  const [dragOverStatus, setDragOverStatus] = useState<TaskStatusValue | null>(
+    null
+  );
+  const dragInProgress = useRef(false);
+  const today = todayStr();
 
-function formatDate(date: string): string {
-  const parsed = new Date(`${date}T00:00:00`);
-  if (Number.isNaN(parsed.getTime())) {
-    return date;
-  }
-  return new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  }).format(parsed);
-}
+  const memberName = (userId: string | null) =>
+    userId
+      ? (members.find((member) => member.id === userId)?.name ?? "Team member")
+      : null;
 
-export default function ProjectBoard({ projectId, tasks }: ProjectBoardProps) {
-  const [dragOverStatus, setDragOverStatus] = useState<TaskStatus | null>(null);
-
-  const tasksByStatus = new Map<TaskStatus, BoardTask[]>();
-  for (const status of TASK_STATUSES) {
-    tasksByStatus.set(status.value, []);
-  }
+  const tasksByStatus = new Map<TaskStatusValue, TaskViewTask[]>();
+  for (const status of BOARD_STATUS_VALUES) tasksByStatus.set(status, []);
   for (const task of tasks) {
-    tasksByStatus.get(task.status)?.push(task);
+    tasksByStatus.get(task.status as TaskStatusValue)?.push(task);
   }
 
   function handleDragStart(event: DragEvent<HTMLElement>, taskId: string) {
+    dragInProgress.current = true;
     event.dataTransfer.setData("text/plain", taskId);
     event.dataTransfer.effectAllowed = "move";
   }
 
-  function handleDragOver(event: DragEvent<HTMLElement>, status: TaskStatus) {
+  function handleDragEnd() {
+    // Click fires after dragend on some browsers; keep the guard up
+    // for a beat so a drop never also opens the modal.
+    setTimeout(() => {
+      dragInProgress.current = false;
+    }, 60);
+  }
+
+  function handleDragOver(
+    event: DragEvent<HTMLElement>,
+    status: TaskStatusValue
+  ) {
     event.preventDefault();
     event.dataTransfer.dropEffect = "move";
     setDragOverStatus(status);
   }
 
-  function handleDrop(event: DragEvent<HTMLElement>, status: TaskStatus) {
+  function handleDrop(event: DragEvent<HTMLElement>, status: TaskStatusValue) {
     event.preventDefault();
     setDragOverStatus(null);
-
     const taskId = event.dataTransfer.getData("text/plain");
-    if (!taskId) {
-      return;
-    }
-
+    if (!taskId) return;
     const task = tasks.find((item) => item.id === taskId);
-    if (!task || task.status === status) {
-      return;
-    }
+    if (!task || task.status === status) return;
+    onMove(taskId, status);
+  }
 
-    const formData = new FormData();
-    formData.set("task_id", taskId);
-    formData.set("project_id", projectId);
-    formData.set("status", status);
-    void moveTask(formData);
+  function handleCardClick(taskId: string) {
+    if (dragInProgress.current) return;
+    onOpen(taskId);
   }
 
   return (
-    <div className={styles.board}>
-      {TASK_STATUSES.map((status) => {
-        const columnTasks = tasksByStatus.get(status.value) ?? [];
-        const isDragOver = dragOverStatus === status.value;
-
+    <div className={kit.board}>
+      {BOARD_STATUS_VALUES.map((status) => {
+        const columnTasks = tasksByStatus.get(status) ?? [];
+        const meta = statusMeta(status);
+        const isDragOver = dragOverStatus === status;
         return (
           <section
-            key={status.value}
-            className={styles.column}
+            key={status}
+            className={kit.column}
             style={
               isDragOver
                 ? {
@@ -109,61 +107,94 @@ export default function ProjectBoard({ projectId, tasks }: ProjectBoardProps) {
                   }
                 : undefined
             }
-            onDragOver={(event) => handleDragOver(event, status.value)}
+            onDragOver={(event) => handleDragOver(event, status)}
             onDragLeave={() => setDragOverStatus(null)}
-            onDrop={(event) => handleDrop(event, status.value)}
+            onDrop={(event) => handleDrop(event, status)}
           >
-            <header className={styles.columnHead}>
-              <h3 className={styles.columnTitle}>{status.label}</h3>
-              <span className={`${styles.badge} ${styles.badgePurple}`}>
-                {columnTasks.length}
-              </span>
+            <header className={kit.columnHead}>
+              <h3 className={kit.columnTitle}>
+                <span
+                  className={styles.pillDot}
+                  style={{ background: meta.color, marginRight: 7 }}
+                />
+                {meta.label}
+              </h3>
+              <span className={kit.columnMeta}>{columnTasks.length}</span>
             </header>
 
-            {columnTasks.map((task) => (
-              <Link
-                key={task.id}
-                href={`/control/projects/${projectId}/tasks/${task.id}`}
-                className={styles.card}
-                style={{ textDecoration: "none", cursor: "grab" }}
-                draggable
-                onDragStart={(event) => handleDragStart(event, task.id)}
-              >
-                <p className={styles.cardTitle}>{task.title}</p>
-                <div
-                  className={styles.linkRow}
-                  style={{ flexWrap: "wrap", marginTop: 8 }}
+            {columnTasks.map((task) => {
+              const overdue = isOverdue(task.dueDate, task.status, today);
+              const subtaskDone = task.subtasks.filter(
+                (sub) => sub.status === "done"
+              ).length;
+              const name = memberName(task.assignedTo);
+              return (
+                <article
+                  key={task.id}
+                  className={styles.boardCard}
+                  draggable
+                  onDragStart={(event) => handleDragStart(event, task.id)}
+                  onDragEnd={handleDragEnd}
+                  onClick={() => handleCardClick(task.id)}
+                  title="Open task"
                 >
-                  <span className={PRIORITY_CLASS[task.priority]}>
-                    {task.priority}
-                  </span>
-                  {task.subtaskCount > 0 && (
-                    <span className={styles.badge}>
-                      {task.subtaskCount} subtask{task.subtaskCount === 1 ? "" : "s"}
-                    </span>
-                  )}
-                  {task.estimateMinutes != null && task.estimateMinutes > 0 && (
-                    <span className={styles.badge}>
-                      Est {formatEstimate(task.estimateMinutes)}
-                    </span>
-                  )}
-                </div>
-                {task.assigneeName && (
-                  <p className={styles.cardMeta} style={{ marginTop: 8 }}>
-                    {task.assigneeName}
-                  </p>
-                )}
-                {task.dueDate && (
-                  <p className={styles.cardMeta} style={{ marginTop: 4 }}>
-                    Due {formatDate(task.dueDate)}
-                  </p>
-                )}
-              </Link>
-            ))}
+                  <p className={styles.boardCardTitle}>{task.title}</p>
+                  <div className={styles.boardCardRow}>
+                    <PriorityFlag priority={task.priority} size={14} />
+                    {task.dueDate && (
+                      <span
+                        className={`${styles.dueChip} ${overdue ? styles.dueChipOverdue : task.dueDate === today ? styles.dueChipToday : ""}`}
+                      >
+                        {dueLabel(task.dueDate, today)}
+                        {overdue ? " · overdue" : ""}
+                      </span>
+                    )}
+                    {task.estimateMinutes != null &&
+                      task.estimateMinutes > 0 && (
+                        <span className={styles.miniChip}>
+                          ⏱ {formatMinutes(task.estimateMinutes)}
+                        </span>
+                      )}
+                    {task.runningEntry && (
+                      <span
+                        className={styles.miniChip}
+                        style={{ color: "#86efac" }}
+                      >
+                        ● timer
+                      </span>
+                    )}
+                  </div>
+                  <div className={styles.boardCardFoot}>
+                    {task.subtasks.length > 0 ? (
+                      <span className={styles.subProgress}>
+                        ☰ {subtaskDone}/{task.subtasks.length}
+                        <span className={styles.subProgressTrack}>
+                          <span
+                            className={styles.subProgressFill}
+                            style={{
+                              width: `${Math.round((subtaskDone / task.subtasks.length) * 100)}%`,
+                            }}
+                          />
+                        </span>
+                      </span>
+                    ) : (
+                      <span />
+                    )}
+                    {task.assignedTo && name ? (
+                      <Avatar
+                        userId={task.assignedTo}
+                        name={name}
+                        size={22}
+                      />
+                    ) : null}
+                  </div>
+                </article>
+              );
+            })}
 
             {columnTasks.length === 0 && (
               <p
-                className={styles.cardMeta}
+                className={kit.cardMeta}
                 style={{
                   textAlign: "center",
                   padding: "18px 8px",

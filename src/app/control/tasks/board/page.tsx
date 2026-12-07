@@ -1,10 +1,12 @@
+import {
+  assembleTaskViewTasks,
+  loadWorkspaceMembers,
+  type TaskDataRow,
+  type TimeDataRow,
+} from "@/lib/control/task-data";
 import { getWorkspaceContext } from "@/lib/control/workspace";
 import { createClient } from "@/lib/supabase/server";
-import TaskBoard, {
-  type BoardColumn,
-  type BoardStatus,
-  type BoardTask,
-} from "./board-client";
+import TaskBoard from "./board-client";
 import styles from "../../ui/ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
@@ -12,27 +14,7 @@ export const instant = false;
 
 // Cancelled tasks are intentionally not a board column (see subtitle);
 // they stay reachable from My Work, the team view and the calendar.
-const COLUMNS: BoardColumn[] = [
-  { status: "todo", label: "To do" },
-  { status: "in_progress", label: "In progress" },
-  { status: "review", label: "Review" },
-  { status: "blocked", label: "Blocked" },
-  { status: "done", label: "Done" },
-];
-
-const BOARD_STATUSES = new Set<string>(COLUMNS.map((c) => c.status));
-
-type TaskRow = {
-  id: string;
-  project_id: string;
-  title: string;
-  status: string;
-  priority: BoardTask["priority"];
-  assigned_to: string | null;
-  due_date: string | null;
-  estimate_minutes: number | null;
-  projects: { name: string } | null;
-};
+// The board client renders the five BOARD_STATUS_VALUES columns.
 
 export default async function TaskBoardPage({
   searchParams,
@@ -43,72 +25,54 @@ export default async function TaskBoardPage({
   const supabase = await createClient();
   const params = await searchParams;
   const projectFilter = params.project ?? "";
+  const workspaceId = context.workspace.id;
 
-  // Projects for the filter (and card labels come from the join below).
-  const { data: projectRows } = await supabase
-    .from("projects")
-    .select("id, name")
-    .eq("workspace_id", context.workspace.id)
-    .order("name", { ascending: true })
-    .limit(200);
-
-  const projects = (projectRows ?? []) as { id: string; name: string }[];
-
-  let query = supabase
+  // Wave 1 (one parallel round trip): filter projects, every task in
+  // scope (top-level + subtasks, for card progress and the modal),
+  // and the workspace members.
+  let taskQuery = supabase
     .from("tasks")
-    .select(
-      "id, project_id, title, status, priority, assigned_to, due_date, estimate_minutes, projects(name)"
-    )
-    .eq("workspace_id", context.workspace.id)
-    .is("parent_id", null)
-    .neq("status", "cancelled")
+    .select("*, projects(name)")
+    .eq("workspace_id", workspaceId)
     .order("position", { ascending: true })
     .order("created_at", { ascending: true })
-    .limit(500);
-
+    .limit(1000);
   if (projectFilter) {
-    query = query.eq("project_id", projectFilter);
+    taskQuery = taskQuery.eq("project_id", projectFilter);
   }
 
-  const { data, error } = await query;
-  const rows = (data ?? []) as unknown as TaskRow[];
+  const [{ data: projectRows }, { data, error }, membersResult] =
+    await Promise.all([
+      supabase
+        .from("projects")
+        .select("id, name")
+        .eq("workspace_id", workspaceId)
+        .order("name", { ascending: true })
+        .limit(200),
+      taskQuery,
+      loadWorkspaceMembers(supabase, workspaceId),
+    ]);
 
-  // Assignee display names.
-  const assigneeIds = [
-    ...new Set(
-      rows.map((row) => row.assigned_to).filter((id): id is string => !!id)
-    ),
-  ];
-  const nameById = new Map<string, string>();
-  if (assigneeIds.length > 0) {
-    const { data: profileRows } = await supabase
-      .from("profiles")
-      .select("id, full_name")
-      .in("id", assigneeIds);
-    for (const profile of profileRows ?? []) {
-      if (profile.full_name) nameById.set(profile.id, profile.full_name);
-    }
+  const projects = (projectRows ?? []) as { id: string; name: string }[];
+  const rows = (data ?? []) as unknown as TaskDataRow[];
+
+  // Wave 2: time sums for exactly the tasks in scope (one batched
+  // query, aggregated in JS — no per-task queries).
+  const taskIds = rows.map((row) => row.id);
+  let timeRows: TimeDataRow[] = [];
+  if (taskIds.length > 0) {
+    const { data: entryData } = await supabase
+      .from("time_entries")
+      .select("task_id, user_id, minutes, started_at")
+      .eq("workspace_id", workspaceId)
+      .in("task_id", taskIds)
+      .limit(5000);
+    timeRows = (entryData ?? []) as TimeDataRow[];
   }
 
-  const today = new Date().toISOString().slice(0, 10);
-
-  const tasks: BoardTask[] = rows
-    .filter((row) => BOARD_STATUSES.has(row.status))
-    .map((row) => ({
-      id: row.id,
-      projectId: row.project_id,
-      projectName: row.projects?.name ?? "—",
-      title: row.title,
-      status: row.status as BoardStatus,
-      priority: row.priority,
-      assigneeName: row.assigned_to
-        ? (nameById.get(row.assigned_to) ?? "Team member")
-        : null,
-      dueDate: row.due_date,
-      estimateMinutes: row.estimate_minutes ?? null,
-      overdue:
-        !!row.due_date && row.due_date < today && row.status !== "done",
-    }));
+  const tasks = assembleTaskViewTasks(rows, timeRows).filter(
+    (task) => task.status !== "cancelled"
+  );
 
   return (
     <div className={styles.page}>
@@ -120,8 +84,9 @@ export default async function TaskBoardPage({
           </h1>
           <p className={styles.subtitle}>
             Top-level tasks across {context.workspace.name} — drag cards
-            between columns to update status. Cancelled tasks are not shown
-            on the board; find them in the team view.
+            between columns to update status, or click a card to open the
+            full task. Cancelled tasks are not shown on the board; find
+            them in the team view.
           </p>
         </div>
       </header>
@@ -174,7 +139,13 @@ export default async function TaskBoardPage({
         </section>
       ) : null}
 
-      {!error ? <TaskBoard columns={COLUMNS} tasks={tasks} /> : null}
+      {!error ? (
+        <TaskBoard
+          initialTasks={tasks}
+          members={membersResult.members}
+          currentUserId={context.userId}
+        />
+      ) : null}
     </div>
   );
 }

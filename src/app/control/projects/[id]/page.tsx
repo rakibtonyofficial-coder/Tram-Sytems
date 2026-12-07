@@ -1,21 +1,23 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import {
+  assembleTaskViewTasks,
+  type TaskDataRow,
+  type TimeDataRow,
+} from "@/lib/control/task-data";
 import { getWorkspaceContext } from "@/lib/control/workspace";
 import { createClient } from "@/lib/supabase/server";
 import {
-  TASK_PRIORITIES,
-  TASK_STATUSES,
   type Project,
   type ProjectDoc,
   type Task,
 } from "@/types/control/projects";
-import ProjectBoard, { type BoardTask } from "./project-board";
+import ProjectTasks from "./project-tasks";
 import { createDoc, deleteDoc, updateDoc } from "./docs-actions";
 import detail from "./detail.module.css";
 import {
   addMilestone,
   addProjectMember,
-  createTask,
   deleteMilestone,
   deleteProjectFile,
   removeProjectMember,
@@ -154,64 +156,36 @@ export default async function ProjectDetailPage({
   const supabase = await createClient();
   const workspaceId = context.workspace.id;
 
-  const { data: projectData } = await supabase
-    .from("projects")
-    .select("*, companies(id, name)")
-    .eq("id", id)
-    .eq("workspace_id", workspaceId)
-    .maybeSingle();
-
-  if (!projectData) notFound();
-  const project = projectData as ProjectDepthRow;
-
-  const [{ data: taskData }, { data: subtaskRows }, { data: companies }, members] =
-    await Promise.all([
-      supabase
-        .from("tasks")
-        .select(
-          "id, title, status, priority, due_date, assigned_to, created_at, estimate_minutes"
-        )
-        .eq("project_id", id)
-        .eq("workspace_id", workspaceId)
-        .is("parent_id", null)
-        .order("position", { ascending: true })
-        .order("created_at", { ascending: true }),
-      supabase
-        .from("tasks")
-        .select("id, parent_id")
-        .eq("project_id", id)
-        .eq("workspace_id", workspaceId)
-        .not("parent_id", "is", null),
-      supabase
-        .from("companies")
-        .select("id, name")
-        .eq("workspace_id", workspaceId)
-        .order("name"),
-      loadMembers(supabase, workspaceId),
-    ]);
-
-  const tasks = (taskData ?? []) as Task[];
-
-  const subtaskCounts = new Map<string, number>();
-  for (const row of subtaskRows ?? []) {
-    const parentId = row.parent_id as string;
-    subtaskCounts.set(parentId, (subtaskCounts.get(parentId) ?? 0) + 1);
-  }
-
-  const memberName = new Map(members.map((member) => [member.id, member.name]));
-
-  // ---- Projects-depth data (migration 20261207003000) ----
-  // Each query degrades independently: a null result means the table
-  // or columns are not live yet, and the panel renders a muted note
-  // instead of breaking the page.
-
-  // Milestones, member links and files are independent of each other —
-  // fetch them in one round trip.
+  // ---- Data loading: two parallel waves total ----
+  // Wave A fetches everything that only needs the project id and the
+  // workspace (project, ALL tasks incl. subtasks, milestones, member
+  // links, files, companies, members) in a single round trip. Wave B
+  // below fetches what depends on wave A rows: time entries (need
+  // task ids) and signed file URLs (need storage paths). Before this
+  // restructure the same data took four-plus sequential waves, with
+  // the task list, subtask counts and time sums in separate rounds.
   const [
+    { data: projectData },
+    { data: taskData },
     { data: milestoneData, error: milestonesError },
     { data: memberLinkData, error: memberLinksError },
     { data: fileData, error: filesError },
+    { data: companies },
+    members,
   ] = await Promise.all([
+    supabase
+      .from("projects")
+      .select("*, companies(id, name)")
+      .eq("id", id)
+      .eq("workspace_id", workspaceId)
+      .maybeSingle(),
+    supabase
+      .from("tasks")
+      .select("*")
+      .eq("project_id", id)
+      .eq("workspace_id", workspaceId)
+      .order("position", { ascending: true })
+      .order("created_at", { ascending: true }),
     supabase
       .from("project_milestones")
       .select("id, name, due_date, completed_at")
@@ -230,7 +204,26 @@ export default async function ProjectDetailPage({
       .eq("project_id", id)
       .eq("workspace_id", workspaceId)
       .order("created_at", { ascending: false }),
+    supabase
+      .from("companies")
+      .select("id, name")
+      .eq("workspace_id", workspaceId)
+      .order("name"),
+    loadMembers(supabase, workspaceId),
   ]);
+
+  if (!projectData) notFound();
+  const project = projectData as ProjectDepthRow;
+
+  const allTaskRows = (taskData ?? []) as unknown as TaskDataRow[];
+  const tasks = allTaskRows.filter((row) => !row.parent_id) as unknown as Task[];
+
+  const memberName = new Map(members.map((member) => [member.id, member.name]));
+
+  // ---- Projects-depth data (migration 20261207003000) ----
+  // Each query degrades independently: a null result means the table
+  // or columns are not live yet, and the panel renders a muted note
+  // instead of breaking the page.
   const milestones: MilestoneRow[] | null = milestonesError
     ? null
     : ((milestoneData ?? []) as MilestoneRow[]);
@@ -238,9 +231,58 @@ export default async function ProjectDetailPage({
   const addedMemberIds: string[] | null = memberLinksError
     ? null
     : (memberLinkData ?? []).map((row) => row.user_id as string);
-  let projectFiles: ProjectFileRow[] | null = null;
-  if (!filesError) {
-    projectFiles = await Promise.all(
+
+  // Wave B (one parallel round trip): time entries for the project's
+  // tasks + signed download URLs for its files. The time query keeps
+  // the billable fallback: `billable` only exists after the depth
+  // migration, so on error it retries without the column and the
+  // billable figure stays unknown (null).
+  const allTaskIds = allTaskRows.map((row) => row.id);
+  const loadTime = async (): Promise<{
+    summary: { total: number; billable: number | null } | null;
+    rows: TimeDataRow[];
+  }> => {
+    if (allTaskIds.length === 0) return { summary: null, rows: [] };
+    const sumMinutes = (
+      rows: { minutes: number | null; billable?: boolean | null }[],
+      billableOnly: boolean
+    ) =>
+      rows.reduce((sum, row) => {
+        if (row.minutes == null) return sum;
+        if (billableOnly && row.billable !== true) return sum;
+        return sum + row.minutes;
+      }, 0);
+
+    const withBillable = await supabase
+      .from("time_entries")
+      .select("task_id, user_id, minutes, started_at, billable")
+      .eq("workspace_id", workspaceId)
+      .in("task_id", allTaskIds);
+    if (!withBillable.error) {
+      const rows = (withBillable.data ?? []) as (TimeDataRow & {
+        billable: boolean | null;
+      })[];
+      return {
+        summary: {
+          total: sumMinutes(rows, false),
+          billable: sumMinutes(rows, true),
+        },
+        rows,
+      };
+    }
+    const plain = await supabase
+      .from("time_entries")
+      .select("task_id, user_id, minutes, started_at")
+      .eq("workspace_id", workspaceId)
+      .in("task_id", allTaskIds);
+    if (plain.error) return { summary: null, rows: [] };
+    const rows = (plain.data ?? []) as TimeDataRow[];
+    return { summary: { total: sumMinutes(rows, false), billable: null }, rows };
+  };
+
+  const loadFiles = async (): Promise<ProjectFileRow[] | null> => {
+    if (filesError) return null;
+    return Promise.all(
       (fileData ?? []).map(async (row) => {
         const { data: signed } = await supabase.storage
           .from("project-files")
@@ -255,67 +297,14 @@ export default async function ProjectDetailPage({
         };
       })
     );
-  }
+  };
 
-  // Time logged on this project's tasks (top-level tasks + subtasks).
-  // `billable` only exists after the migration, so the query retries
-  // without it and the billable figure stays unknown (null).
-  const allTaskIds = [
-    ...tasks.map((task) => task.id),
-    ...(subtaskRows ?? []).map((row) => row.id as string),
-  ];
-  let timeSummary: { total: number; billable: number | null } | null = null;
-  if (allTaskIds.length > 0) {
-    const sumMinutes = (
-      rows: { minutes: number | null; billable?: boolean | null }[],
-      billableOnly: boolean
-    ) =>
-      rows.reduce((sum, row) => {
-        if (row.minutes == null) return sum;
-        if (billableOnly && row.billable !== true) return sum;
-        return sum + row.minutes;
-      }, 0);
+  const [timeResult, projectFiles] = await Promise.all([loadTime(), loadFiles()]);
+  const timeSummary = timeResult.summary;
 
-    const withBillable = await supabase
-      .from("time_entries")
-      .select("minutes, billable")
-      .eq("workspace_id", workspaceId)
-      .in("task_id", allTaskIds);
-
-    if (!withBillable.error) {
-      const rows = (withBillable.data ?? []) as {
-        minutes: number | null;
-        billable: boolean | null;
-      }[];
-      timeSummary = {
-        total: sumMinutes(rows, false),
-        billable: sumMinutes(rows, true),
-      };
-    } else {
-      const plain = await supabase
-        .from("time_entries")
-        .select("minutes")
-        .eq("workspace_id", workspaceId)
-        .in("task_id", allTaskIds);
-      if (!plain.error) {
-        const rows = (plain.data ?? []) as { minutes: number | null }[];
-        timeSummary = { total: sumMinutes(rows, false), billable: null };
-      }
-    }
-  }
-
-  const boardTasks: BoardTask[] = tasks.map((task) => ({
-    id: task.id,
-    title: task.title,
-    status: task.status,
-    priority: task.priority,
-    dueDate: task.due_date,
-    assigneeName: task.assigned_to
-      ? (memberName.get(task.assigned_to) ?? null)
-      : null,
-    subtaskCount: subtaskCounts.get(task.id) ?? 0,
-    estimateMinutes: task.estimate_minutes ?? null,
-  }));
+  // The ClickUp dataset for the Tasks section (List + Board + modal):
+  // subtasks nested, time folded in, all assembled in JS.
+  const viewTasks = assembleTaskViewTasks(allTaskRows, timeResult.rows);
 
   const doneCount = tasks.filter((task) => task.status === "done").length;
   const progressPct =
@@ -673,9 +662,12 @@ export default async function ProjectDetailPage({
         </form>
       </details>
 
-      <section>
-        <ProjectBoard projectId={project.id} tasks={boardTasks} />
-      </section>
+      <ProjectTasks
+        projectId={project.id}
+        initialTasks={viewTasks}
+        members={members}
+        currentUserId={context.userId}
+      />
 
       <section className={styles.panel}>
         <h2 className={styles.panelTitle}>Milestones</h2>
@@ -930,83 +922,6 @@ export default async function ProjectDetailPage({
         )}
       </section>
 
-      <section className={styles.panel}>
-        <h2 className={styles.panelTitle}>Add a task</h2>
-        <p className={styles.panelHint}>
-          New tasks land on the board in the status you pick.
-        </p>
-        <form action={createTask} className={styles.form}>
-          <input type="hidden" name="project_id" value={project.id} />
-          <div className={styles.formRow}>
-            <label className={styles.field}>
-              <span className={styles.label}>Task title *</span>
-              <input className={styles.input} name="title" required />
-            </label>
-            <label className={styles.field}>
-              <span className={styles.label}>Status</span>
-              <select className={styles.select} name="status" defaultValue="todo">
-                {TASK_STATUSES.map((status) => (
-                  <option key={status.value} value={status.value}>
-                    {status.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <div className={styles.formRow}>
-            <label className={styles.field}>
-              <span className={styles.label}>Priority</span>
-              <select
-                className={styles.select}
-                name="priority"
-                defaultValue="medium"
-              >
-                {TASK_PRIORITIES.map((priority) => (
-                  <option key={priority} value={priority}>
-                    {priority}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className={styles.field}>
-              <span className={styles.label}>Assignee</span>
-              <select
-                className={styles.select}
-                name="assigned_to"
-                defaultValue=""
-              >
-                <option value="">Unassigned</option>
-                {members.map((member) => (
-                  <option key={member.id} value={member.id}>
-                    {member.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <div className={styles.formRow}>
-            <label className={styles.field}>
-              <span className={styles.label}>Due date</span>
-              <input className={styles.input} name="due_date" type="date" />
-            </label>
-            <label className={styles.field}>
-              <span className={styles.label}>Estimate (minutes)</span>
-              <input
-                className={styles.input}
-                name="estimate_minutes"
-                type="number"
-                min="0"
-                step="15"
-              />
-            </label>
-          </div>
-          <div>
-            <button type="submit" className={styles.btnPrimary}>
-              Add task
-            </button>
-          </div>
-        </form>
-      </section>
         </>
       ) : tab === "timeline" ? (
         <section className={styles.panel}>
