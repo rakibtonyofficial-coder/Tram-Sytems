@@ -296,65 +296,119 @@ function buildMetrics(stats: DashboardStats) {
   ];
 }
 
-const activities = [
-  {
-    initials: "JD",
-    name: "James Davidson",
-    action: "submitted a new project inquiry",
-    time: "12 min ago",
-    color: "purple",
-  },
-  {
-    initials: "SM",
-    name: "Sarah Mitchell",
-    action: "approved the website redesign",
-    time: "48 min ago",
-    color: "pink",
-  },
-  {
-    initials: "AK",
-    name: "Alex Kim",
-    action: "completed 4 project tasks",
-    time: "2 hours ago",
-    color: "blue",
-  },
-  {
-    initials: "TR",
-    name: "Tram Automation",
-    action: "sent a follow-up campaign",
-    time: "3 hours ago",
-    color: "green",
-  },
-];
+export type DashboardRevenue = {
+  currency: string;
+  /** All-time collected total, in cents, headline currency only. */
+  totalAllTime: number;
+  /** Last 24 months (oldest → newest), totals in cents. */
+  monthly: { label: string; total: number }[];
+  /** Last 30 days (oldest → newest), totals in cents. */
+  daily: { date: string; total: number }[];
+  last30: number;
+  prev30: number;
+  last7: number;
+  prev7: number;
+};
 
-const projects = [
-  {
-    name: "E-commerce Platform",
-    client: "James Davidson",
-    progress: 78,
-    status: "In progress",
-    color: "purple",
-    deadline: "Dec 12",
-  },
-  {
-    name: "AI Customer Assistant",
-    client: "Sarah Mitchell",
-    progress: 54,
-    status: "In progress",
-    color: "blue",
-    deadline: "Dec 16",
-  },
-  {
-    name: "Brand Experience",
-    client: "Nova Studio",
-    progress: 92,
-    status: "Review",
-    color: "pink",
-    deadline: "Dec 09",
-  },
-];
+export type DashboardActivityItem = {
+  id: string;
+  type: string;
+  title: string;
+  description: string | null;
+  createdAt: string;
+  authorName: string | null;
+  entityName: string | null;
+};
 
-const chartValues = [32, 45, 39, 58, 48, 66, 55, 72, 63, 83, 68, 94];
+export type DashboardProjectItem = {
+  id: string;
+  name: string;
+  companyName: string | null;
+  status: string;
+  dueDate: string | null;
+  /** Done tasks ÷ total tasks (cancelled excluded), 0–100. */
+  progress: number;
+};
+
+function formatMoneyCents(cents: number, currency: string): string {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: currency || "USD",
+  }).format(cents / 100);
+}
+
+function formatCompactCents(cents: number, currency: string): string {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: currency || "USD",
+    notation: "compact",
+    maximumFractionDigits: 1,
+  }).format(cents / 100);
+}
+
+function initialsOf(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("");
+}
+
+function relativeTime(iso: string): string {
+  const then = new Date(iso).getTime();
+  if (Number.isNaN(then)) return "";
+  const minutes = Math.floor((Date.now() - then) / 60000);
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours} hour${hours === 1 ? "" : "s"} ago`;
+  const days = Math.floor(hours / 24);
+  if (days < 30) return `${days} day${days === 1 ? "" : "s"} ago`;
+  return new Date(iso).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+}
+
+const ACTIVITY_COLORS: Record<string, string> = {
+  call: "blue",
+  meeting: "purple",
+  email: "pink",
+  task: "green",
+  note: "purple",
+  follow_up: "pink",
+};
+
+const PROJECT_STATUS_LABELS: Record<string, string> = {
+  planning: "Planning",
+  not_started: "Not started",
+  active: "In progress",
+  on_hold: "On hold",
+  at_risk: "At risk",
+  archived: "Archived",
+};
+
+const PROJECT_STATUS_COLORS: Record<string, string> = {
+  planning: "blue",
+  not_started: "blue",
+  active: "purple",
+  on_hold: "pink",
+  at_risk: "pink",
+  archived: "blue",
+};
+
+function formatDeadline(dueDate: string | null): string {
+  if (!dueDate) return "No due date";
+  const parsed = new Date(`${dueDate}T00:00:00Z`);
+  if (Number.isNaN(parsed.getTime())) return "No due date";
+  return parsed.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+}
 
 function Sidebar({
   collapsed,
@@ -557,14 +611,45 @@ function Sidebar({
   );
 }
 
-function RevenueChart() {
+function RevenueChart({
+  values,
+  labels,
+  currency,
+}: {
+  values: number[];
+  labels: string[];
+  currency: string;
+}) {
+  const width = 600;
+  const height = 190;
+  const topPad = 16;
+  const bottomPad = 26;
+  const max = Math.max(...values, 0);
+  const count = values.length;
+
+  // Points are normalized to the series max; an all-zero series sits
+  // flat on the baseline instead of pretending to have a shape.
+  const points = values.map((value, index) => {
+    const x = count <= 1 ? width : (index * width) / (count - 1);
+    const y =
+      max === 0
+        ? height - bottomPad
+        : topPad + (1 - value / max) * (height - topPad - bottomPad);
+    return [x, y] as const;
+  });
+  const linePath = points
+    .map(([x, y], index) => `${index === 0 ? "M" : "L"}${x.toFixed(1)} ${y.toFixed(1)}`)
+    .join(" ");
+  const areaPath = `${linePath} L${width} ${height} L0 ${height} Z`;
+  const lastPoint = points[points.length - 1];
+  const yLabels = [max, (max * 2) / 3, max / 3, 0];
+
   return (
     <div className="tc-chart">
       <div className="tc-chart-y">
-        <span>$30k</span>
-        <span>$20k</span>
-        <span>$10k</span>
-        <span>$0</span>
+        {yLabels.map((value, index) => (
+          <span key={index}>{formatCompactCents(value, currency)}</span>
+        ))}
       </div>
 
       <div className="tc-chart-main">
@@ -585,29 +670,85 @@ function RevenueChart() {
               <stop offset="100%" stopColor="#A879FF" stopOpacity="0" />
             </linearGradient>
           </defs>
+          <path d={areaPath} fill="url(#revenueFill)" />
           <path
-            d="M0 145 L55 123 L110 132 L165 91 L220 112 L275 78 L330 99 L385 53 L440 75 L495 32 L550 55 L600 12 L600 190 L0 190 Z"
-            fill="url(#revenueFill)"
-          />
-          <path
-            d="M0 145 L55 123 L110 132 L165 91 L220 112 L275 78 L330 99 L385 53 L440 75 L495 32 L550 55 L600 12"
+            d={linePath}
             fill="none"
             stroke="#B68AFF"
             strokeWidth="3"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
-          <circle cx="600" cy="12" r="5" fill="#DCC5FF" />
+          {lastPoint && (
+            <circle cx={lastPoint[0]} cy={lastPoint[1]} r="5" fill="#DCC5FF" />
+          )}
         </svg>
 
         <div className="tc-chart-months">
-          {["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"].map(
-            (month) => <span key={month}>{month}</span>
-          )}
+          {labels.map((label, index) => (
+            <span key={index}>{label}</span>
+          ))}
         </div>
       </div>
     </div>
   );
+}
+
+function dayLabel(date: string): string {
+  const parsed = new Date(`${date}T00:00:00Z`);
+  if (Number.isNaN(parsed.getTime())) return date;
+  return parsed.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+type RevenueView = {
+  total: number;
+  previous: number;
+  values: number[];
+  labels: string[];
+};
+
+function revenueViewFor(period: string, revenue: DashboardRevenue): RevenueView {
+  if (period === "30 days") {
+    return {
+      total: revenue.last30,
+      previous: revenue.prev30,
+      values: revenue.daily.map((day) => day.total),
+      labels: revenue.daily.map((day) => dayLabel(day.date)),
+    };
+  }
+  if (period === "7 days") {
+    const lastSeven = revenue.daily.slice(-7);
+    return {
+      total: revenue.last7,
+      previous: revenue.prev7,
+      values: lastSeven.map((day) => day.total),
+      labels: lastSeven.map((day) => dayLabel(day.date)),
+    };
+  }
+  // "12 months": the last 12 monthly buckets, compared against the
+  // prior 12 the server sent along for exactly this purpose.
+  const lastTwelve = revenue.monthly.slice(-12);
+  const priorTwelve = revenue.monthly.slice(0, 12);
+  return {
+    total: lastTwelve.reduce((sum, month) => sum + month.total, 0),
+    previous: priorTwelve.reduce((sum, month) => sum + month.total, 0),
+    values: lastTwelve.map((month) => month.total),
+    labels: lastTwelve.map((month) => month.label),
+  };
+}
+
+function changeChip(
+  total: number,
+  previous: number,
+): { label: string; positive: boolean } | null {
+  if (total === 0 && previous === 0) return null;
+  if (previous === 0) return { label: "New", positive: true };
+  const pct = ((total - previous) / Math.abs(previous)) * 100;
+  return { label: `${Math.abs(pct).toFixed(1)}%`, positive: pct >= 0 };
 }
 
 type DashboardClientProps = {
@@ -615,6 +756,10 @@ type DashboardClientProps = {
   userName: string;
   userRole: string;
   stats: DashboardStats;
+  revenue: DashboardRevenue;
+  recentActivity: DashboardActivityItem[];
+  activeProjects: DashboardProjectItem[];
+  todaysFocus: { completed: number; remaining: number };
   notificationCount?: number;
   userEmail?: string | null;
   workspaces?: ShellWorkspace[];
@@ -626,6 +771,10 @@ export default function ControlDashboard({
   userName,
   userRole,
   stats,
+  revenue,
+  recentActivity,
+  activeProjects,
+  todaysFocus,
   notificationCount = 0,
   userEmail = null,
   workspaces,
@@ -641,6 +790,9 @@ export default function ControlDashboard({
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [period, setPeriod] = useState("12 months");
+  const revenueView = revenueViewFor(period, revenue);
+  const revenueChange = changeChip(revenueView.total, revenueView.previous);
+  const revenueSeriesEmpty = revenueView.values.every((value) => value === 0);
   const {
     open: createOpen,
     setOpen: setCreateOpen,
@@ -918,14 +1070,14 @@ export default function ControlDashboard({
                 <span className="tc-live-dot" />
                 YOUR BUSINESS AT A GLANCE
               </div>
-              <h1>Good evening<span>,</span> <em>{userName.split(/\s+/)[0]}.</em></h1>
+              <h1>{(() => { const h = new Date().getHours(); return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening"; })()}<span>,</span> <em>{userName.split(/\s+/)[0]}.</em></h1>
               <p>Here's what's happening across your workspace today.</p>
             </div>
 
             <div className="tc-welcome-actions">
               <button className="tc-button tc-button-secondary">
                 <CalendarDays size={16} />
-                <span>Dec 06, 2026</span>
+                <span>{new Date().toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" })}</span>
               </button>
               <button className="tc-button tc-button-primary">
                 <Plus size={17} />
@@ -975,12 +1127,40 @@ export default function ControlDashboard({
               </div>
 
               <div className="tc-revenue-total">
-                <strong>$24,580.00</strong>
-                <span><ArrowUpRight size={14} /> 18.6%</span>
+                <strong>
+                  {formatMoneyCents(revenueView.total, revenue.currency)}
+                </strong>
+                {revenueChange &&
+                  (revenueChange.positive ? (
+                    <span>
+                      <ArrowUpRight size={14} /> {revenueChange.label}
+                    </span>
+                  ) : (
+                    <span>
+                      <ArrowDownRight size={14} /> {revenueChange.label}
+                    </span>
+                  ))}
                 <small>compared to previous period</small>
               </div>
+              {revenueSeriesEmpty && (
+                <p
+                  style={{
+                    margin: "2px 0 0",
+                    fontSize: 12,
+                    color: "var(--tc-muted)",
+                  }}
+                >
+                  {revenue.totalAllTime === 0
+                    ? "No payments recorded yet"
+                    : "No payments in this period"}
+                </p>
+              )}
 
-              <RevenueChart />
+              <RevenueChart
+                values={revenueView.values}
+                labels={revenueView.labels}
+                currency={revenue.currency}
+              />
             </article>
 
             <article className="tc-glass tc-activity-card">
@@ -996,17 +1176,47 @@ export default function ControlDashboard({
               </div>
 
               <div className="tc-activity-list">
-                {activities.map((activity) => (
-                  <div className="tc-activity-item" key={activity.name}>
-                    <div className={`tc-activity-avatar ${activity.color}`}>
-                      {activity.initials}
-                    </div>
-                    <div className="tc-activity-copy">
-                      <p><strong>{activity.name}</strong> {activity.action}</p>
-                      <span><Clock3 size={12} /> {activity.time}</span>
-                    </div>
-                  </div>
-                ))}
+                {recentActivity.length === 0 ? (
+                  <p
+                    style={{
+                      margin: 0,
+                      fontSize: 12.5,
+                      color: "var(--tc-muted)",
+                      lineHeight: 1.6,
+                    }}
+                  >
+                    No activity yet — actions across your workspace will
+                    appear here.
+                  </p>
+                ) : (
+                  recentActivity.map((activity) => {
+                    const displayName =
+                      activity.authorName ?? activity.entityName ?? "Workspace";
+                    return (
+                      <div className="tc-activity-item" key={activity.id}>
+                        <div
+                          className={`tc-activity-avatar ${
+                            ACTIVITY_COLORS[activity.type] ?? "purple"
+                          }`}
+                        >
+                          {initialsOf(displayName)}
+                        </div>
+                        <div className="tc-activity-copy">
+                          <p>
+                            <strong>{displayName}</strong> {activity.title}
+                            {activity.authorName && activity.entityName
+                              ? ` — ${activity.entityName}`
+                              : ""}
+                          </p>
+                          <span>
+                            <Clock3 size={12} />{" "}
+                            {relativeTime(activity.createdAt)}
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
               </div>
               <button className="tc-view-all">View all activity <ArrowUpRight size={14} /></button>
             </article>
@@ -1031,25 +1241,49 @@ export default function ControlDashboard({
                   <span>DEADLINE</span>
                 </div>
 
-                {projects.map((project) => (
-                  <div className="tc-project-row" key={project.name}>
-                    <div className="tc-project-name">
-                      <div className={`tc-project-symbol ${project.color}`}>
-                        <FolderKanban size={17} />
+                {activeProjects.length === 0 ? (
+                  <p
+                    style={{
+                      margin: 0,
+                      padding: "14px 2px 4px",
+                      fontSize: 12.5,
+                      color: "var(--tc-muted)",
+                    }}
+                  >
+                    No active projects yet.
+                  </p>
+                ) : (
+                  activeProjects.map((project) => {
+                    const color =
+                      PROJECT_STATUS_COLORS[project.status] ?? "purple";
+                    return (
+                      <div className="tc-project-row" key={project.id}>
+                        <div className="tc-project-name">
+                          <div className={`tc-project-symbol ${color}`}>
+                            <FolderKanban size={17} />
+                          </div>
+                          <div>
+                            <strong>{project.name}</strong>
+                            <small>{project.companyName ?? "No company"}</small>
+                          </div>
+                        </div>
+                        <div className="tc-project-progress">
+                          <div><span style={{ width: `${project.progress}%` }} /></div>
+                          <small>{project.progress}%</small>
+                        </div>
+                        <div>
+                          <span className={`tc-status ${color}`}>
+                            {PROJECT_STATUS_LABELS[project.status] ??
+                              project.status}
+                          </span>
+                        </div>
+                        <div className="tc-deadline">
+                          {formatDeadline(project.dueDate)}
+                        </div>
                       </div>
-                      <div>
-                        <strong>{project.name}</strong>
-                        <small>{project.client}</small>
-                      </div>
-                    </div>
-                    <div className="tc-project-progress">
-                      <div><span style={{ width: `${project.progress}%` }} /></div>
-                      <small>{project.progress}%</small>
-                    </div>
-                    <div><span className={`tc-status ${project.color}`}>{project.status}</span></div>
-                    <div className="tc-deadline">{project.deadline}</div>
-                  </div>
-                ))}
+                    );
+                  })
+                )}
               </div>
             </article>
 
@@ -1063,24 +1297,65 @@ export default function ControlDashboard({
               </div>
 
               <div className="tc-focus-progress">
-                <div className="tc-focus-ring">
+                <div
+                  className="tc-focus-ring"
+                  style={{
+                    background: `conic-gradient(#ac82f6 0deg ${Math.round(
+                      (todaysFocus.completed + todaysFocus.remaining > 0
+                        ? (todaysFocus.completed /
+                            (todaysFocus.completed + todaysFocus.remaining)) *
+                          100
+                        : 0) * 3.6,
+                    )}deg, rgba(255,255,255,.08) 0deg 360deg)`,
+                  }}
+                >
                   <div>
-                    <strong>68%</strong>
+                    <strong>
+                      {todaysFocus.completed + todaysFocus.remaining > 0
+                        ? `${Math.round(
+                            (todaysFocus.completed /
+                              (todaysFocus.completed + todaysFocus.remaining)) *
+                              100,
+                          )}%`
+                        : "—"}
+                    </strong>
                     <span>complete</span>
                   </div>
                 </div>
                 <div>
-                  <strong>17 of 25</strong>
-                  <span>tasks completed</span>
+                  <strong>
+                    {todaysFocus.completed + todaysFocus.remaining > 0
+                      ? `${todaysFocus.completed} of ${todaysFocus.completed + todaysFocus.remaining}`
+                      : "Nothing due"}
+                  </strong>
+                  <span>
+                    {todaysFocus.completed + todaysFocus.remaining > 0
+                      ? "tasks completed today"
+                      : "no tasks due today"}
+                  </span>
                 </div>
               </div>
 
-              <div className="tc-focus-bar"><span /></div>
-              <div className="tc-focus-footer">
-                <span><CheckCircle2 size={14} /> 17 completed</span>
-                <span><Clock3 size={14} /> 8 remaining</span>
+              <div className="tc-focus-bar">
+                <span
+                  style={{
+                    width: `${
+                      todaysFocus.completed + todaysFocus.remaining > 0
+                        ? Math.round(
+                            (todaysFocus.completed /
+                              (todaysFocus.completed + todaysFocus.remaining)) *
+                              100,
+                          )
+                        : 0
+                    }%`,
+                  }}
+                />
               </div>
-              <button className="tc-focus-button">Open task manager <ArrowUpRight size={15} /></button>
+              <div className="tc-focus-footer">
+                <span><CheckCircle2 size={14} /> {todaysFocus.completed} completed</span>
+                <span><Clock3 size={14} /> {todaysFocus.remaining} remaining</span>
+              </div>
+              <Link href="/control/tasks" className="tc-focus-button" style={{ textDecoration: "none" }}>Open task manager <ArrowUpRight size={15} /></Link>
             </article>
           </section>
 
