@@ -102,6 +102,16 @@ const navigation: NavEntry[] = [
   },
   { name: "Conversations", icon: MessageSquare, soon: true },
   {
+    name: "Websites",
+    icon: Globe,
+    children: [
+      { name: "Hub", href: "/control/websites" },
+      { name: "Pages", href: "/control/pages" },
+      { name: "Funnels", href: "/control/funnels" },
+      { name: "Templates", href: "/control/pages/templates" },
+    ],
+  },
+  {
     name: "Marketing",
     icon: Sparkles,
     children: [

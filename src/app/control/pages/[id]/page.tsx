@@ -4,7 +4,8 @@ import { getWorkspaceContext } from "@/lib/control/workspace";
 import { createClient } from "@/lib/supabase/server";
 import type { Site, SitePage } from "@/types/control/pages";
 import { deletePage, updatePage } from "../actions";
-import SectionEditor, { type FormOption } from "../section-editor";
+import type { FormOption } from "../section-editor";
+import PageBuilder from "../page-builder";
 import ui from "../../ui/ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
@@ -55,8 +56,6 @@ export default async function PageEditorPage({
     .limit(200);
   const forms = (formsData ?? []) as FormOption[];
 
-  const isLive = page.is_published && site?.is_published;
-
   return (
     <main className={ui.page}>
       <header className={ui.header}>
@@ -64,12 +63,15 @@ export default async function PageEditorPage({
           <p className={ui.kicker}>Brand You Brain / Websites</p>
           <h1 className={ui.title}>{page.title}</h1>
           <p className={ui.subtitle}>
-            {`Page on ${site?.name ?? "unknown site"} · ${context.workspace.name}`}
+            {`Page on ${site?.name ?? "unknown site"} · ${context.workspace.name} — edit sections on the left, watch the live preview, then save.`}
           </p>
         </div>
         <div className={ui.headerActions}>
+          <Link href="/control/websites" className={ui.btnGhost}>
+            ← Websites
+          </Link>
           <Link href="/control/pages" className={ui.btnGhost}>
-            ← All pages
+            All pages
           </Link>
         </div>
       </header>
@@ -93,79 +95,21 @@ export default async function PageEditorPage({
         </div>
       )}
 
-      <section className={ui.panel}>
-        <div className={ui.toolbar} style={{ marginBottom: 18 }}>
-          {isLive ? (
-            <span className={`${ui.badge} ${ui.badgeGreen}`}>Live</span>
-          ) : page.is_published ? (
-            <span className={`${ui.badge} ${ui.badgeAmber}`}>
-              Published (site is draft)
-            </span>
-          ) : (
-            <span className={ui.badge}>Draft</span>
-          )}
-          {isLive ? (
-            <span className={ui.linkRow}>
-              <span className={ui.cellMuted}>Public link:</span>
-              <span className={ui.mono}>/p/{page.slug}</span>
-            </span>
-          ) : (
-            <span className={ui.cellMuted}>
-              Publish both this page and its site to make the public link work.
-            </span>
-          )}
-        </div>
+      <form action={updatePage}>
+        <input type="hidden" name="id" value={page.id} />
+        <PageBuilder
+          initialSections={sections}
+          forms={forms}
+          pageTitle={page.title}
+          pageSlug={page.slug}
+          pagePublished={page.is_published}
+          siteName={site?.name ?? ""}
+          sitePublished={site?.is_published ?? false}
+          siteAccent={site?.theme?.primary_color}
+        />
+      </form>
 
-        <form action={updatePage} className={ui.form}>
-          <input type="hidden" name="id" value={page.id} />
-          <div className={ui.formRow}>
-            <label className={ui.field}>
-              <span className={ui.label}>Page title *</span>
-              <input
-                className={ui.input}
-                name="title"
-                defaultValue={page.title}
-                required
-              />
-            </label>
-            <label className={ui.field}>
-              <span className={ui.label}>Slug *</span>
-              <input
-                className={ui.input}
-                name="slug"
-                defaultValue={page.slug}
-                required
-              />
-            </label>
-          </div>
-
-          <label className={ui.checkbox}>
-            <input
-              type="checkbox"
-              name="is_published"
-              defaultChecked={page.is_published}
-            />
-            Page is published
-          </label>
-
-          <hr className={ui.divider} />
-          <div>
-            <h3 className={ui.panelTitle}>Sections</h3>
-            <p className={ui.panelHint}>
-              Stack the blocks that make up this page, in order.
-            </p>
-          </div>
-          <SectionEditor initialSections={sections} forms={forms} />
-
-          <div>
-            <button type="submit" className={ui.btnPrimary}>
-              Save page
-            </button>
-          </div>
-        </form>
-      </section>
-
-      <section className={ui.panel}>
+      <section className={ui.panel} style={{ marginTop: 18 }}>
         <h2 className={ui.panelTitle}>Danger zone</h2>
         <p className={ui.panelHint}>
           Deleting this page removes it and its view history. The site and other

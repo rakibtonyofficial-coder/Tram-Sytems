@@ -12,14 +12,95 @@ import PublicFormFields from "./public-form";
 import LeadFormFields from "./lead-form";
 import styles from "./page.module.css";
 
+/**
+ * Static, non-interactive stand-in for the lead_form block, used by
+ * in-app previews (template demo, builder live preview). It mirrors
+ * the real form's fields from the section's own props, but nothing
+ * here can be typed into or submitted — previews never create leads.
+ */
+function LeadFormPreview({ section }: { section: PageSection }) {
+  const props = section.props;
+  const mode = propText(props, "mode") === "booking" ? "booking" : "lead";
+  const buttonLabel =
+    propText(props, "button_label") ||
+    (mode === "booking" ? "Request my call" : "Send request");
+  const serviceOptions =
+    props.collect_service === true
+      ? propText(props, "service_options")
+          .split("\n")
+          .map((line) => line.trim())
+          .filter(Boolean)
+      : [];
+
+  return (
+    <div className={styles.form} aria-hidden="true">
+      <label className={styles.field}>
+        <span>Your name *</span>
+        <input type="text" className={styles.input} disabled placeholder="Jane Smith" />
+      </label>
+      <label className={styles.field}>
+        <span>Email *</span>
+        <input type="email" className={styles.input} disabled placeholder="jane@company.com" />
+      </label>
+      {props.collect_phone === true && (
+        <label className={styles.field}>
+          <span>Phone</span>
+          <input type="tel" className={styles.input} disabled placeholder="0400 000 000" />
+        </label>
+      )}
+      {serviceOptions.length > 0 && (
+        <label className={styles.field}>
+          <span>What are you interested in?</span>
+          <select className={styles.input} disabled defaultValue="">
+            <option value="" disabled>
+              Choose…
+            </option>
+            {serviceOptions.map((option) => (
+              <option key={option} value={option}>
+                {option}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {mode === "booking" && (
+        <>
+          <label className={styles.field}>
+            <span>Preferred date *</span>
+            <input type="date" className={styles.input} disabled />
+          </label>
+          <label className={styles.field}>
+            <span>Preferred time</span>
+            <input type="time" className={styles.input} disabled />
+          </label>
+        </>
+      )}
+      <label className={styles.field}>
+        <span>Anything we should know?</span>
+        <textarea rows={4} className={styles.textarea} disabled />
+      </label>
+      <button type="button" className={styles.formButton} disabled>
+        {buttonLabel}
+      </button>
+    </div>
+  );
+}
+
 export default function SectionRenderer({
   sections,
   formsById,
   pageId,
+  preview = false,
 }: {
   sections: PageSection[];
   formsById: Record<string, PublicForm | null>;
   pageId?: string;
+  /**
+   * Preview mode (template demo + builder live preview): form blocks
+   * render as static, disabled mock-ups and nothing can submit.
+   * The public route never passes this, so live pages are unchanged.
+   */
+  preview?: boolean;
 }) {
   return (
     <>
@@ -162,12 +243,54 @@ export default function SectionRenderer({
             const heading = propText(props, "heading");
             const formId = propText(props, "form_id");
             const form = formId ? formsById[formId] : null;
-            if (!form) return null;
+            if (!form) {
+              if (!preview) return null;
+              return (
+                <section key={section.id} id="form" className={styles.sectionInner}>
+                  {heading && <h2 className={styles.sectionHeading}>{heading}</h2>}
+                  <div className={styles.formWrap}>
+                    <div className={styles.form} aria-hidden="true">
+                      <label className={styles.field}>
+                        <span>Your name *</span>
+                        <input type="text" className={styles.input} disabled placeholder="Jane Smith" />
+                      </label>
+                      <label className={styles.field}>
+                        <span>Email *</span>
+                        <input type="email" className={styles.input} disabled placeholder="jane@company.com" />
+                      </label>
+                      <label className={styles.field}>
+                        <span>Message</span>
+                        <textarea rows={4} className={styles.textarea} disabled />
+                      </label>
+                      <button type="button" className={styles.formButton} disabled>
+                        Submit
+                      </button>
+                    </div>
+                  </div>
+                </section>
+              );
+            }
             return (
               <section key={section.id} id="form" className={styles.sectionInner}>
                 {heading && <h2 className={styles.sectionHeading}>{heading}</h2>}
                 <div className={styles.formWrap}>
-                  <PublicFormFields form={form} />
+                  {preview ? (
+                    <div className={styles.form} aria-hidden="true">
+                      <label className={styles.field}>
+                        <span>Your name *</span>
+                        <input type="text" className={styles.input} disabled placeholder="Jane Smith" />
+                      </label>
+                      <label className={styles.field}>
+                        <span>Email *</span>
+                        <input type="email" className={styles.input} disabled placeholder="jane@company.com" />
+                      </label>
+                      <button type="button" className={styles.formButton} disabled>
+                        Submit
+                      </button>
+                    </div>
+                  ) : (
+                    <PublicFormFields form={form} />
+                  )}
                 </div>
               </section>
             );
@@ -175,12 +298,16 @@ export default function SectionRenderer({
 
           case "lead_form": {
             const heading = propText(props, "heading");
-            if (!pageId) return null;
+            if (!preview && !pageId) return null;
             return (
               <section key={section.id} id="form" className={styles.sectionInner}>
                 {heading && <h2 className={styles.sectionHeading}>{heading}</h2>}
                 <div className={styles.formWrap}>
-                  <LeadFormFields pageId={pageId} section={section} />
+                  {preview || !pageId ? (
+                    <LeadFormPreview section={section} />
+                  ) : (
+                    <LeadFormFields pageId={pageId} section={section} />
+                  )}
                 </div>
               </section>
             );

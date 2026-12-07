@@ -93,6 +93,195 @@ function emptyItem(type: SectionType): ItemRecord {
   return item;
 }
 
+/**
+ * The settings form for ONE section — every field the section type
+ * supports, driven entirely through callbacks. Shared by the classic
+ * stacked SectionEditor (funnels) and the builder layout (pages), so
+ * both surfaces edit identical data.
+ */
+export function SectionFields({
+  section,
+  forms,
+  onProps,
+  onItems,
+}: {
+  section: PageSection;
+  forms: FormOption[];
+  onProps: (patch: Record<string, unknown>) => void;
+  onItems: (items: ItemRecord[]) => void;
+}) {
+  const textFields = TEXT_FIELDS[section.type] ?? [];
+  const itemFields = ITEM_FIELDS[section.type];
+  const items = itemsValue(section);
+
+  function updateItem(itemIndex: number, key: string, value: string) {
+    onItems(
+      items.map((item, j) => (j === itemIndex ? { ...item, [key]: value } : item))
+    );
+  }
+
+  return (
+    <div>
+      <div className={ui.formRow}>
+        {textFields.map((field) => (
+          <label key={field.key} className={ui.field}>
+            <span className={ui.label}>{field.label}</span>
+            {field.multiline ? (
+              <textarea
+                className={ui.textarea}
+                rows={3}
+                value={textValue(section, field.key)}
+                onChange={(event) =>
+                  onProps({ [field.key]: event.target.value })
+                }
+              />
+            ) : (
+              <input
+                className={ui.input}
+                value={textValue(section, field.key)}
+                onChange={(event) =>
+                  onProps({ [field.key]: event.target.value })
+                }
+              />
+            )}
+          </label>
+        ))}
+
+        {section.type === "form" && (
+          <label className={ui.field}>
+            <span className={ui.label}>Form to embed</span>
+            <select
+              className={ui.select}
+              value={textValue(section, "form_id")}
+              onChange={(event) => onProps({ form_id: event.target.value })}
+            >
+              <option value="">Choose a form…</option>
+              {forms.map((form) => (
+                <option key={form.id} value={form.id}>
+                  {form.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+
+        {section.type === "lead_form" && (
+          <>
+            <label className={ui.field}>
+              <span className={ui.label}>Mode</span>
+              <select
+                className={ui.select}
+                value={
+                  textValue(section, "mode") === "booking" ? "booking" : "lead"
+                }
+                onChange={(event) => onProps({ mode: event.target.value })}
+              >
+                <option value="lead">Lead (enquiry)</option>
+                <option value="booking">
+                  Booking (adds date + time and a follow-up)
+                </option>
+              </select>
+            </label>
+            <label className={ui.field}>
+              <span className={ui.label}>Service options (one per line)</span>
+              <textarea
+                className={ui.textarea}
+                rows={3}
+                value={textValue(section, "service_options")}
+                onChange={(event) =>
+                  onProps({ service_options: event.target.value })
+                }
+              />
+            </label>
+            <div className={ui.field}>
+              <span className={ui.label}>Collect</span>
+              <label className={ui.checkbox}>
+                <input
+                  type="checkbox"
+                  checked={boolValue(section, "collect_phone")}
+                  onChange={(event) =>
+                    onProps({ collect_phone: event.target.checked })
+                  }
+                />
+                Phone number
+              </label>
+              <label className={ui.checkbox}>
+                <input
+                  type="checkbox"
+                  checked={boolValue(section, "collect_service")}
+                  onChange={(event) =>
+                    onProps({ collect_service: event.target.checked })
+                  }
+                />
+                Service interest (uses the options above)
+              </label>
+              <span className={ui.cellMuted}>
+                Submissions land in CRM → Leads automatically, with the source
+                set to this page. No form to build or link.
+              </span>
+            </div>
+          </>
+        )}
+      </div>
+
+      {itemFields && (
+        <div>
+          {items.map((item, itemIndex) => (
+            <div key={itemIndex}>
+              <hr className={ui.divider} />
+              <div className={ui.formRow}>
+                {itemFields.map((field) => (
+                  <label key={field.key} className={ui.field}>
+                    <span className={ui.label}>{field.label}</span>
+                    {field.multiline ? (
+                      <textarea
+                        className={ui.textarea}
+                        rows={field.key === "features" ? 4 : 2}
+                        value={item[field.key] ?? ""}
+                        onChange={(event) =>
+                          updateItem(itemIndex, field.key, event.target.value)
+                        }
+                      />
+                    ) : (
+                      <input
+                        className={ui.input}
+                        value={item[field.key] ?? ""}
+                        onChange={(event) =>
+                          updateItem(itemIndex, field.key, event.target.value)
+                        }
+                      />
+                    )}
+                  </label>
+                ))}
+              </div>
+              <div className={ui.toolbar} style={{ marginTop: 10 }}>
+                <button
+                  type="button"
+                  className={`${ui.btnGhost} ${ui.btnSmall}`}
+                  onClick={() =>
+                    onItems(items.filter((_, j) => j !== itemIndex))
+                  }
+                >
+                  Remove item
+                </button>
+              </div>
+            </div>
+          ))}
+          <div className={ui.toolbar} style={{ marginTop: 12 }}>
+            <button
+              type="button"
+              className={`${ui.btnGhost} ${ui.btnSmall}`}
+              onClick={() => onItems([...items, emptyItem(section.type)])}
+            >
+              Add item
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function SectionEditor({
   initialSections,
   forms,
@@ -119,50 +308,11 @@ export default function SectionEditor({
     );
   }
 
-  function updateItem(
-    sectionIndex: number,
-    itemIndex: number,
-    key: string,
-    value: string
-  ) {
-    setSections((current) =>
-      current.map((section, i) => {
-        if (i !== sectionIndex) return section;
-        const items = itemsValue(section).map((item, j) =>
-          j === itemIndex ? { ...item, [key]: value } : item
-        );
-        return { ...section, props: { ...section.props, items } };
-      })
-    );
-  }
-
-  function addItem(sectionIndex: number) {
+  function updateItems(index: number, items: ItemRecord[]) {
     setSections((current) =>
       current.map((section, i) =>
-        i === sectionIndex
-          ? {
-              ...section,
-              props: {
-                ...section.props,
-                items: [...itemsValue(section), emptyItem(section.type)],
-              },
-            }
-          : section
-      )
-    );
-  }
-
-  function removeItem(sectionIndex: number, itemIndex: number) {
-    setSections((current) =>
-      current.map((section, i) =>
-        i === sectionIndex
-          ? {
-              ...section,
-              props: {
-                ...section.props,
-                items: itemsValue(section).filter((_, j) => j !== itemIndex),
-              },
-            }
+        i === index
+          ? { ...section, props: { ...section.props, items } }
           : section
       )
     );
@@ -198,11 +348,8 @@ export default function SectionEditor({
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           {sections.map((section, index) => {
             const typeLabel =
-              SECTION_TYPES.find((entry) => entry.value === section.type)?.label ??
-              section.type;
-            const textFields = TEXT_FIELDS[section.type] ?? [];
-            const itemFields = ITEM_FIELDS[section.type];
-            const items = itemsValue(section);
+              SECTION_TYPES.find((entry) => entry.value === section.type)
+                ?.label ?? section.type;
 
             return (
               <div key={section.id} className={ui.card}>
@@ -237,182 +384,12 @@ export default function SectionEditor({
                   </button>
                 </div>
 
-                <div className={ui.formRow}>
-                  {textFields.map((field) => (
-                    <label key={field.key} className={ui.field}>
-                      <span className={ui.label}>{field.label}</span>
-                      {field.multiline ? (
-                        <textarea
-                          className={ui.textarea}
-                          rows={3}
-                          value={textValue(section, field.key)}
-                          onChange={(event) =>
-                            updateProps(index, { [field.key]: event.target.value })
-                          }
-                        />
-                      ) : (
-                        <input
-                          className={ui.input}
-                          value={textValue(section, field.key)}
-                          onChange={(event) =>
-                            updateProps(index, { [field.key]: event.target.value })
-                          }
-                        />
-                      )}
-                    </label>
-                  ))}
-
-                  {section.type === "form" && (
-                    <label className={ui.field}>
-                      <span className={ui.label}>Form to embed</span>
-                      <select
-                        className={ui.select}
-                        value={textValue(section, "form_id")}
-                        onChange={(event) =>
-                          updateProps(index, { form_id: event.target.value })
-                        }
-                      >
-                        <option value="">Choose a form…</option>
-                        {forms.map((form) => (
-                          <option key={form.id} value={form.id}>
-                            {form.name}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  )}
-
-                  {section.type === "lead_form" && (
-                    <>
-                      <label className={ui.field}>
-                        <span className={ui.label}>Mode</span>
-                        <select
-                          className={ui.select}
-                          value={
-                            textValue(section, "mode") === "booking"
-                              ? "booking"
-                              : "lead"
-                          }
-                          onChange={(event) =>
-                            updateProps(index, { mode: event.target.value })
-                          }
-                        >
-                          <option value="lead">Lead (enquiry)</option>
-                          <option value="booking">
-                            Booking (adds date + time and a follow-up)
-                          </option>
-                        </select>
-                      </label>
-                      <label className={ui.field}>
-                        <span className={ui.label}>Service options (one per line)</span>
-                        <textarea
-                          className={ui.textarea}
-                          rows={3}
-                          value={textValue(section, "service_options")}
-                          onChange={(event) =>
-                            updateProps(index, {
-                              service_options: event.target.value,
-                            })
-                          }
-                        />
-                      </label>
-                      <div className={ui.field}>
-                        <span className={ui.label}>Collect</span>
-                        <label className={ui.checkbox}>
-                          <input
-                            type="checkbox"
-                            checked={boolValue(section, "collect_phone")}
-                            onChange={(event) =>
-                              updateProps(index, {
-                                collect_phone: event.target.checked,
-                              })
-                            }
-                          />
-                          Phone number
-                        </label>
-                        <label className={ui.checkbox}>
-                          <input
-                            type="checkbox"
-                            checked={boolValue(section, "collect_service")}
-                            onChange={(event) =>
-                              updateProps(index, {
-                                collect_service: event.target.checked,
-                              })
-                            }
-                          />
-                          Service interest (uses the options above)
-                        </label>
-                        <span className={ui.cellMuted}>
-                          Submissions land in CRM → Leads automatically, with
-                          the source set to this page. No form to build or link.
-                        </span>
-                      </div>
-                    </>
-                  )}
-                </div>
-
-                {itemFields && (
-                  <div>
-                    {items.map((item, itemIndex) => (
-                      <div key={itemIndex}>
-                        <hr className={ui.divider} />
-                        <div className={ui.formRow}>
-                          {itemFields.map((field) => (
-                            <label key={field.key} className={ui.field}>
-                              <span className={ui.label}>{field.label}</span>
-                              {field.multiline ? (
-                                <textarea
-                                  className={ui.textarea}
-                                  rows={field.key === "features" ? 4 : 2}
-                                  value={item[field.key] ?? ""}
-                                  onChange={(event) =>
-                                    updateItem(
-                                      index,
-                                      itemIndex,
-                                      field.key,
-                                      event.target.value
-                                    )
-                                  }
-                                />
-                              ) : (
-                                <input
-                                  className={ui.input}
-                                  value={item[field.key] ?? ""}
-                                  onChange={(event) =>
-                                    updateItem(
-                                      index,
-                                      itemIndex,
-                                      field.key,
-                                      event.target.value
-                                    )
-                                  }
-                                />
-                              )}
-                            </label>
-                          ))}
-                        </div>
-                        <div className={ui.toolbar} style={{ marginTop: 10 }}>
-                          <button
-                            type="button"
-                            className={`${ui.btnGhost} ${ui.btnSmall}`}
-                            onClick={() => removeItem(index, itemIndex)}
-                          >
-                            Remove item
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                    <div className={ui.toolbar} style={{ marginTop: 12 }}>
-                      <button
-                        type="button"
-                        className={`${ui.btnGhost} ${ui.btnSmall}`}
-                        onClick={() => addItem(index)}
-                      >
-                        Add item
-                      </button>
-                    </div>
-                  </div>
-                )}
+                <SectionFields
+                  section={section}
+                  forms={forms}
+                  onProps={(patch) => updateProps(index, patch)}
+                  onItems={(items) => updateItems(index, items)}
+                />
               </div>
             );
           })}

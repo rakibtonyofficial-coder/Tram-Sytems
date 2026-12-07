@@ -1,0 +1,266 @@
+/* Builder layout for the page editor: section list / live preview /
+   section settings. Dark app chrome around the (light) public preview. */
+
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--tc-border, rgba(255, 255, 255, 0.09));
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+  margin-bottom: 12px;
+}
+
+.topbarField {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 170px;
+  flex: 1 1 190px;
+}
+
+.topbarFieldSlug {
+  flex: 0 1 220px;
+}
+
+.topbarLabel {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--tc-muted, #a7a3b8);
+}
+
+.topbarActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+
+.noteStrip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  font-size: 12.5px;
+  color: var(--tc-muted, #a7a3b8);
+  margin-bottom: 14px;
+}
+
+.noteItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr) 308px;
+  gap: 14px;
+  align-items: start;
+}
+
+.zone {
+  border: 1px solid var(--tc-border, rgba(255, 255, 255, 0.09));
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.02);
+  overflow: hidden;
+}
+
+.zoneHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 13px;
+  border-bottom: 1px solid var(--tc-border, rgba(255, 255, 255, 0.09));
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--tc-muted, #a7a3b8);
+}
+
+.zoneBody {
+  padding: 12px;
+}
+
+.listRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+}
+
+.listRow:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.listRowSelected {
+  background: rgba(239, 68, 68, 0.12);
+  border-color: rgba(239, 68, 68, 0.45);
+}
+
+.listRowDragging {
+  opacity: 0.45;
+}
+
+.listRowLabel {
+  flex: 1;
+  min-width: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.listRowBtns {
+  display: inline-flex;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.iconBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--tc-muted, #a7a3b8);
+  cursor: pointer;
+}
+
+.iconBtn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.08);
+  color: inherit;
+}
+
+.iconBtn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.dragHandle {
+  color: var(--tc-muted, #a7a3b8);
+  cursor: grab;
+  flex-shrink: 0;
+  display: inline-flex;
+}
+
+.previewScroll {
+  max-height: 78vh;
+  overflow-y: auto;
+  padding: 14px;
+  background:
+    radial-gradient(rgba(255, 255, 255, 0.055) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+.previewDeviceMobile {
+  max-width: 390px;
+  margin: 0 auto;
+}
+
+.deviceToggle {
+  display: inline-flex;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.deviceBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 9px;
+  border-radius: 8px;
+  border: 1px solid var(--tc-border, rgba(255, 255, 255, 0.12));
+  background: transparent;
+  color: var(--tc-muted, #a7a3b8);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.deviceBtnActive {
+  color: #fff;
+  border-color: rgba(239, 68, 68, 0.55);
+  background: rgba(239, 68, 68, 0.16);
+}
+
+.picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.blockCard {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 13px;
+  border: 1px solid var(--tc-border, rgba(255, 255, 255, 0.1));
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+}
+
+.blockCard:hover {
+  border-color: rgba(239, 68, 68, 0.55);
+  background: rgba(239, 68, 68, 0.08);
+}
+
+.blockCardTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.blockCardText {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--tc-muted, #a7a3b8);
+}
+
+@media (max-width: 1180px) {
+  .grid {
+    grid-template-columns: 228px minmax(0, 1fr);
+  }
+  .zoneSettings {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 760px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .previewScroll {
+    max-height: 60vh;
+  }
+  .topbarActions {
+    margin-left: 0;
+  }
+}
