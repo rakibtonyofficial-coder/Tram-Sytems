@@ -56,17 +56,15 @@ export default async function ProjectsPage({
   // not three sequential round trips.
   const [
     projectsResult,
-    taskResult,
+    taskProgressResult,
     companiesResult,
     membersResult,
     templateResult,
   ] = await Promise.all([
     query,
-    supabase
-      .from("tasks")
-      .select("project_id, status")
-      .eq("workspace_id", context.workspace.id)
-      .is("parent_id", null),
+    supabase.rpc("get_project_task_progress", {
+      p_workspace_id: context.workspace.id,
+    }),
     supabase
       .from("companies")
       .select("id, name")
@@ -83,17 +81,17 @@ export default async function ProjectsPage({
 
   const { data, error } = projectsResult;
   const projects = (data ?? []) as ProjectRow[];
-  const taskRows = taskResult.data;
+  const taskProgress = (taskProgressResult.data ?? []) as {
+    projectId: string;
+    total: number;
+    done: number;
+  }[];
   const companies = companiesResult.data;
   const templateRows = templateResult.data;
 
-  const progress = new Map<string, { total: number; done: number }>();
-  for (const row of taskRows ?? []) {
-    const entry = progress.get(row.project_id) ?? { total: 0, done: 0 };
-    entry.total += 1;
-    if (row.status === "done") entry.done += 1;
-    progress.set(row.project_id, entry);
-  }
+  const progress = new Map(
+    taskProgress.map((row) => [row.projectId, { total: row.total, done: row.done }])
+  );
 
   // Manager display names (for the card avatars) + the workspace's
   // templates (for the create panel's "Start from template" select).
