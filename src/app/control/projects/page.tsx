@@ -54,7 +54,13 @@ export default async function ProjectsPage({
   // These three datasets do not depend on each other. Fetch them in one
   // parallel wave so the page pays the latency of one database round trip,
   // not three sequential round trips.
-  const [projectsResult, taskResult, companiesResult] = await Promise.all([
+  const [
+    projectsResult,
+    taskResult,
+    companiesResult,
+    membersResult,
+    templateResult,
+  ] = await Promise.all([
     query,
     supabase
       .from("tasks")
@@ -66,12 +72,20 @@ export default async function ProjectsPage({
       .select("id, name")
       .eq("workspace_id", context.workspace.id)
       .order("name"),
+    loadWorkspaceMembers(supabase, context.workspace.id),
+    supabase
+      .from("project_templates")
+      .select("id, name")
+      .eq("workspace_id", context.workspace.id)
+      .order("created_at", { ascending: false })
+      .limit(200),
   ]);
 
   const { data, error } = projectsResult;
   const projects = (data ?? []) as ProjectRow[];
   const taskRows = taskResult.data;
   const companies = companiesResult.data;
+  const templateRows = templateResult.data;
 
   const progress = new Map<string, { total: number; done: number }>();
   for (const row of taskRows ?? []) {
@@ -83,15 +97,6 @@ export default async function ProjectsPage({
 
   // Manager display names (for the card avatars) + the workspace's
   // templates (for the create panel's "Start from template" select).
-  const [membersResult, { data: templateRows }] = await Promise.all([
-    loadWorkspaceMembers(supabase, context.workspace.id),
-    supabase
-      .from("project_templates")
-      .select("id, name")
-      .eq("workspace_id", context.workspace.id)
-      .order("created_at", { ascending: false })
-      .limit(200),
-  ]);
   const memberNameById = new Map(
     membersResult.members.map((member) => [member.id, member.name])
   );
