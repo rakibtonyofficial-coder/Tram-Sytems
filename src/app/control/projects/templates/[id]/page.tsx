@@ -5,9 +5,11 @@ import { createClient } from "@/lib/supabase/server";
 import styles from "../../../ui/ui.module.css";
 import {
   addBlueprintMilestone,
+  addBlueprintSubtask,
   addBlueprintTask,
   createProjectFromTemplate,
   removeBlueprintMilestone,
+  removeBlueprintSubtask,
   removeBlueprintTask,
   updateTemplateInfo,
 } from "../actions";
@@ -23,6 +25,9 @@ export const instant = false;
 const ERROR_MESSAGES: Record<string, string> = {
   "missing-name": "Give the template a name first.",
   "missing-task-title": "Give the blueprint task a title first.",
+  "missing-subtask-title": "Give the subtask a title first.",
+  "subtasks-create-failed":
+    "The project and its tasks were created, but some subtasks could not be added. Open the project and add them manually.",
   "missing-milestone-name": "Give the blueprint milestone a name first.",
   "update-failed":
     "Something went wrong saving. Please check the fields and try again.",
@@ -174,29 +179,89 @@ export default async function ProjectTemplateDetailPage({
         ) : (
           <div>
             {blueprint.tasks.map((task, index) => (
-              <div key={index} className={styles.listRow}>
-                <div>
-                  <p className={styles.cardTitle}>{task.title}</p>
-                  <p className={styles.cardMeta}>
-                    Due day {task.offset_days}
-                    {estimateLabel(task.estimate_minutes)
-                      ? ` · ${estimateLabel(task.estimate_minutes)}`
-                      : ""}
-                    {task.description ? ` · ${task.description}` : ""}
-                  </p>
+              <div key={index}>
+                <div className={styles.listRow}>
+                  <div>
+                    <p className={styles.cardTitle}>{task.title}</p>
+                    <p className={styles.cardMeta}>
+                      Due day {task.offset_days}
+                      {estimateLabel(task.estimate_minutes)
+                        ? ` · ${estimateLabel(task.estimate_minutes)}`
+                        : ""}
+                      {task.description ? ` · ${task.description}` : ""}
+                    </p>
+                  </div>
+                  <div className={styles.linkRow}>
+                    <span className={priorityBadge(task.priority)}>
+                      {task.priority}
+                    </span>
+                    <form action={removeBlueprintTask}>
+                      <input type="hidden" name="template_id" value={template.id} />
+                      <input type="hidden" name="index" value={index} />
+                      <button
+                        type="submit"
+                        className={`${styles.btnDanger} ${styles.btnSmall}`}
+                      >
+                        Remove
+                      </button>
+                    </form>
+                  </div>
                 </div>
-                <div className={styles.linkRow}>
-                  <span className={priorityBadge(task.priority)}>
-                    {task.priority}
-                  </span>
-                  <form action={removeBlueprintTask}>
-                    <input type="hidden" name="template_id" value={template.id} />
+                <div style={{ margin: "4px 0 10px 22px" }}>
+                  {task.subtasks.map((subtask, subIndex) => (
+                    <div
+                      key={subIndex}
+                      className={styles.listRow}
+                      style={{ padding: "6px 0" }}
+                    >
+                      <p className={styles.cardMeta}>
+                        ↳ {subtask.title}
+                      </p>
+                      <form action={removeBlueprintSubtask}>
+                        <input
+                          type="hidden"
+                          name="template_id"
+                          value={template.id}
+                        />
+                        <input type="hidden" name="index" value={index} />
+                        <input
+                          type="hidden"
+                          name="sub_index"
+                          value={subIndex}
+                        />
+                        <button
+                          type="submit"
+                          className={`${styles.btnDanger} ${styles.btnSmall}`}
+                        >
+                          Remove
+                        </button>
+                      </form>
+                    </div>
+                  ))}
+                  <form
+                    action={addBlueprintSubtask}
+                    className={styles.linkRow}
+                    style={{ marginTop: 6 }}
+                  >
+                    <input
+                      type="hidden"
+                      name="template_id"
+                      value={template.id}
+                    />
                     <input type="hidden" name="index" value={index} />
+                    <input
+                      className={styles.input}
+                      name="title"
+                      required
+                      placeholder="Add a subtask…"
+                      aria-label={`Add a subtask to ${task.title}`}
+                      style={{ maxWidth: 320 }}
+                    />
                     <button
                       type="submit"
-                      className={`${styles.btnDanger} ${styles.btnSmall}`}
+                      className={`${styles.btnGhost} ${styles.btnSmall}`}
                     >
-                      Remove
+                      + Subtask
                     </button>
                   </form>
                 </div>

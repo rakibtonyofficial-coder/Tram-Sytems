@@ -5,6 +5,7 @@ import styles from "../../ui/ui.module.css";
 import {
   createTemplate,
   deleteTemplate,
+  duplicateTemplate,
   saveProjectAsTemplate,
 } from "./actions";
 import { parseBlueprint, type ProjectTemplate } from "./types";
@@ -126,7 +127,18 @@ export default async function ProjectTemplatesPage({
               <p className={styles.cardMeta} style={{ marginTop: 10 }}>
                 {template.blueprint.tasks.length} task
                 {template.blueprint.tasks.length === 1 ? "" : "s"} ·{" "}
-                {template.blueprint.milestones.length} milestone
+                {template.blueprint.tasks.reduce(
+                  (sum, task) => sum + task.subtasks.length,
+                  0
+                )}{" "}
+                subtask
+                {template.blueprint.tasks.reduce(
+                  (sum, task) => sum + task.subtasks.length,
+                  0
+                ) === 1
+                  ? ""
+                  : "s"}{" "}
+                · {template.blueprint.milestones.length} milestone
                 {template.blueprint.milestones.length === 1 ? "" : "s"} ·
                 created {formatDate(template.created_at)}
               </p>
@@ -140,6 +152,15 @@ export default async function ProjectTemplatesPage({
                 >
                   Use template
                 </Link>
+                <form action={duplicateTemplate}>
+                  <input type="hidden" name="id" value={template.id} />
+                  <button
+                    type="submit"
+                    className={`${styles.btnGhost} ${styles.btnSmall}`}
+                  >
+                    Duplicate
+                  </button>
+                </form>
                 <form action={deleteTemplate}>
                   <input type="hidden" name="id" value={template.id} />
                   <button

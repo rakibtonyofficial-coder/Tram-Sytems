@@ -1,5 +1,6 @@
 import {
   assembleTaskViewTasks,
+  loadOpenBlockerCounts,
   loadWorkspaceMembers,
   type TaskDataRow,
   type TimeDataRow,
@@ -57,22 +58,28 @@ export default async function TaskBoardPage({
   const rows = (data ?? []) as unknown as TaskDataRow[];
 
   // Wave 2: time sums for exactly the tasks in scope (one batched
-  // query, aggregated in JS — no per-task queries).
+  // query, aggregated in JS — no per-task queries) plus open-blocker
+  // counts for the card badges.
   const taskIds = rows.map((row) => row.id);
   let timeRows: TimeDataRow[] = [];
+  let blockerCounts = new Map<string, number>();
   if (taskIds.length > 0) {
-    const { data: entryData } = await supabase
-      .from("time_entries")
-      .select("task_id, user_id, minutes, started_at")
-      .eq("workspace_id", workspaceId)
-      .in("task_id", taskIds)
-      .limit(5000);
-    timeRows = (entryData ?? []) as TimeDataRow[];
+    const [entryResult, counts] = await Promise.all([
+      supabase
+        .from("time_entries")
+        .select("task_id, user_id, minutes, started_at")
+        .eq("workspace_id", workspaceId)
+        .in("task_id", taskIds)
+        .limit(5000),
+      loadOpenBlockerCounts(supabase, workspaceId, taskIds),
+    ]);
+    timeRows = (entryResult.data ?? []) as TimeDataRow[];
+    blockerCounts = counts;
   }
 
-  const tasks = assembleTaskViewTasks(rows, timeRows).filter(
-    (task) => task.status !== "cancelled"
-  );
+  // Cancelled tasks stay in the dataset: the board renders them in
+  // its collapsed Cancelled strip instead of dropping them.
+  const tasks = assembleTaskViewTasks(rows, timeRows, blockerCounts);
 
   return (
     <div className={styles.page}>
@@ -85,8 +92,8 @@ export default async function TaskBoardPage({
           <p className={styles.subtitle}>
             Top-level tasks across {context.workspace.name} — drag cards
             between columns to update status, or click a card to open the
-            full task. Cancelled tasks are not shown on the board; find
-            them in the team view.
+            full task. Cancelled tasks live in the collapsed strip at the
+            board&apos;s right edge.
           </p>
         </div>
       </header>
@@ -144,6 +151,8 @@ export default async function TaskBoardPage({
           initialTasks={tasks}
           members={membersResult.members}
           currentUserId={context.userId}
+          projects={projects}
+          projectFilter={projectFilter || undefined}
         />
       ) : null}
     </div>

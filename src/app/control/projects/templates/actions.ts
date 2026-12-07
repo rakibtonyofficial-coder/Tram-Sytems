@@ -181,6 +181,9 @@ export async function saveProjectAsTemplate(formData: FormData) {
         startDate,
         (task.due_date as string | null) ?? null
       ),
+      // Only top-level tasks are copied (see the query above), so
+      // their subtasks are not part of this snapshot.
+      subtasks: [],
     })),
     milestones: (milestoneRows ?? []).map((milestone) => ({
       name: milestone.name as string,
@@ -269,6 +272,7 @@ export async function addBlueprintTask(formData: FormData) {
     priority: taskPriority(text(formData, "priority")),
     estimate_minutes: intOrNull(text(formData, "estimate_minutes")),
     offset_days: intOr(text(formData, "offset_days"), 0),
+    subtasks: [],
   });
 
   const saved = await saveBlueprint(
@@ -316,6 +320,126 @@ export async function removeBlueprintTask(formData: FormData) {
 
   revalidatePath(templatePath(templateId));
   redirect(templatePath(templateId));
+}
+
+export async function addBlueprintSubtask(formData: FormData) {
+  const context = await getWorkspaceContext();
+  const supabase = await createClient();
+
+  const templateId = text(formData, "template_id");
+  const index = intOr(text(formData, "index"), -1, -1);
+  const title = text(formData, "title");
+  if (!templateId) {
+    redirect(templatesPath());
+  }
+  if (!title) {
+    redirect(`${templatePath(templateId)}?error=missing-subtask-title`);
+  }
+
+  const template = await loadTemplate(
+    supabase,
+    context.workspace.id,
+    templateId
+  );
+  if (!template) {
+    redirect(`${templatesPath()}?error=not-live`);
+  }
+
+  const task = template.blueprint.tasks[index];
+  if (!task) {
+    redirect(templatePath(templateId));
+  }
+  task.subtasks.push({ title });
+
+  const saved = await saveBlueprint(
+    supabase,
+    context.workspace.id,
+    templateId,
+    template.blueprint
+  );
+  if (!saved) {
+    redirect(`${templatePath(templateId)}?error=update-failed`);
+  }
+
+  revalidatePath(templatePath(templateId));
+  redirect(templatePath(templateId));
+}
+
+export async function removeBlueprintSubtask(formData: FormData) {
+  const context = await getWorkspaceContext();
+  const supabase = await createClient();
+
+  const templateId = text(formData, "template_id");
+  const index = intOr(text(formData, "index"), -1, -1);
+  const subIndex = intOr(text(formData, "sub_index"), -1, -1);
+  if (!templateId) {
+    redirect(templatesPath());
+  }
+
+  const template = await loadTemplate(
+    supabase,
+    context.workspace.id,
+    templateId
+  );
+  if (!template) {
+    redirect(`${templatesPath()}?error=not-live`);
+  }
+
+  const task = template.blueprint.tasks[index];
+  if (task && subIndex >= 0 && subIndex < task.subtasks.length) {
+    task.subtasks.splice(subIndex, 1);
+    await saveBlueprint(
+      supabase,
+      context.workspace.id,
+      templateId,
+      template.blueprint
+    );
+  }
+
+  revalidatePath(templatePath(templateId));
+  redirect(templatePath(templateId));
+}
+
+/** Copy a template (row + blueprint JSON) in the same workspace. */
+export async function duplicateTemplate(formData: FormData) {
+  const context = await getWorkspaceContext();
+  const supabase = await createClient();
+
+  const id = text(formData, "id");
+  if (!id) {
+    redirect(templatesPath());
+  }
+
+  const { data: source, error: loadError } = await supabase
+    .from("project_templates")
+    .select("name, description, blueprint")
+    .eq("id", id)
+    .eq("workspace_id", context.workspace.id)
+    .maybeSingle();
+
+  if (loadError || !source) {
+    redirect(`${templatesPath()}?error=not-live`);
+  }
+
+  const { data, error } = await supabase
+    .from("project_templates")
+    .insert({
+      workspace_id: context.workspace.id,
+      name: `${source.name as string} copy`,
+      description: (source.description as string | null) ?? null,
+      // parseBlueprint normalises the JSON (and keeps subtasks) so
+      // the copy is a valid blueprint even for a legacy row.
+      blueprint: parseBlueprint(source.blueprint),
+    })
+    .select("id")
+    .single();
+
+  if (error || !data) {
+    redirect(`${templatesPath()}?error=create-failed`);
+  }
+
+  revalidatePath(templatesPath());
+  redirect(templatePath(data.id as string));
 }
 
 export async function addBlueprintMilestone(formData: FormData) {
@@ -450,23 +574,61 @@ export async function createProjectFromTemplate(formData: FormData) {
   // Tasks land in blueprint order; due dates are start + offset when a
   // start date was given (offset 0 therefore means "due on day one").
   if (blueprint.tasks.length > 0) {
-    const { error: tasksError } = await supabase.from("tasks").insert(
-      blueprint.tasks.map((task, index) => ({
-        workspace_id: context.workspace.id,
-        project_id: projectId,
-        title: task.title,
-        description: task.description,
-        status: "todo",
-        priority: task.priority,
-        estimate_minutes: task.estimate_minutes,
-        position: index,
-        due_date: startDate
-          ? addDaysToDate(startDate, task.offset_days)
-          : null,
-      }))
-    );
-    if (tasksError) {
+    const { data: insertedTasks, error: tasksError } = await supabase
+      .from("tasks")
+      .insert(
+        blueprint.tasks.map((task, index) => ({
+          workspace_id: context.workspace.id,
+          project_id: projectId,
+          title: task.title,
+          description: task.description,
+          status: "todo",
+          priority: task.priority,
+          estimate_minutes: task.estimate_minutes,
+          position: index,
+          due_date: startDate
+            ? addDaysToDate(startDate, task.offset_days)
+            : null,
+        }))
+      )
+      .select("id");
+    if (tasksError || !insertedTasks) {
       redirect(`${templatePath(templateId)}?error=tasks-create-failed`);
+    }
+
+    // Blueprint subtasks become real subtasks under their created
+    // parent task (insert returns rows in blueprint order), status
+    // todo, sharing the parent's due-date rule.
+    const subtaskRows: Record<string, unknown>[] = [];
+    blueprint.tasks.forEach((task, index) => {
+      const parent = insertedTasks[index];
+      if (!parent) return;
+      task.subtasks.forEach((subtask, subIndex) => {
+        subtaskRows.push({
+          workspace_id: context.workspace.id,
+          project_id: projectId,
+          parent_id: parent.id as string,
+          title: subtask.title,
+          description: null,
+          status: "todo",
+          priority: "medium",
+          estimate_minutes: null,
+          position: subIndex,
+          due_date: startDate
+            ? addDaysToDate(startDate, task.offset_days)
+            : null,
+        });
+      });
+    });
+    if (subtaskRows.length > 0) {
+      const { error: subtasksError } = await supabase
+        .from("tasks")
+        .insert(subtaskRows);
+      if (subtasksError) {
+        redirect(
+          `${templatePath(templateId)}?error=subtasks-create-failed`
+        );
+      }
     }
   }
 

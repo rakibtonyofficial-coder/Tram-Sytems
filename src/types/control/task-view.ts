@@ -47,17 +47,69 @@ export type TaskViewTask = {
   status: TaskStatusValue;
   priority: TaskPriority;
   assignedTo: string | null;
+  /** Who created the task (auth user id), for "Created by me" scopes. */
+  createdBy: string | null;
   startDate: string | null;
   dueDate: string | null;
   estimateMinutes: number | null;
   position: number;
   createdAt: string;
   completedAt: string | null;
+  /** Dependencies still open (blocker status is not done/cancelled). */
+  openBlockerCount: number;
   /** Minutes from stopped time entries only (running timers excluded). */
   loggedMinutes: number;
   /** The live timer on this task, if anyone has one running. */
   runningEntry: TaskRunningEntry | null;
   subtasks: TaskViewSubtask[];
+};
+
+/* ============================================================
+   Task detail (modal + full page): comments, time entries and
+   dependencies, fetched when a task opens. Loaded by
+   loadTaskDetail in src/lib/control/task-data.ts and returned by
+   the inline actions in src/app/control/tasks/inline-actions.ts.
+   ============================================================ */
+
+export type TaskDetailComment = {
+  id: string;
+  body: string;
+  createdAt: string;
+  authorId: string;
+  authorName: string;
+};
+
+export type TaskDetailEntry = {
+  id: string;
+  minutes: number | null;
+  startedAt: string | null;
+  note: string | null;
+  loggedOn: string;
+  userId: string;
+  userName: string;
+};
+
+/** A task referenced by a dependency edge (either direction). */
+export type TaskDependencyRef = {
+  id: string;
+  title: string;
+  status: TaskStatusValue;
+  projectId: string;
+};
+
+export type TaskDetail = {
+  comments: TaskDetailComment[];
+  entries: TaskDetailEntry[];
+  /** Stopped minutes across all entries. */
+  loggedMinutes: number;
+  /** The signed-in user's own running timer on this task, if any. */
+  myRunningEntry: { id: string; startedAt: string } | null;
+  /** Tasks this task waits on (task_dependencies.task_id = this). */
+  blockedBy: TaskDependencyRef[];
+  /** Tasks waiting on this one (depends_on_task_id = this). */
+  blocking: TaskDependencyRef[];
+  /** Same-project tasks that could still be added as blockers. */
+  dependencyCandidates: TaskDependencyRef[];
 };
 
 /** Fields the inline actions accept for a task (or subtask) patch. */

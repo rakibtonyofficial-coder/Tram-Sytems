@@ -5,18 +5,16 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { formatMinutes } from "@/lib/control/people";
 import {
   addSubtaskInline,
-  addTaskCommentInline,
   deleteTaskInline,
+  duplicateTaskInline,
   getTaskDetailInline,
   startTimerInline,
   stopTimerInline,
   updateTaskInline,
   type TaskDetail,
-  type TaskDetailComment,
 } from "../tasks/inline-actions";
 import {
   PRIORITY_META,
-  TASK_STATUS_META,
   type TaskPatch,
   type TaskRunningEntry,
   type TaskStatusValue,
@@ -24,7 +22,21 @@ import {
   type TaskViewSubtask,
   type TaskViewTask,
 } from "@/types/control/task-view";
-import { Avatar, Menu, PriorityFlag, StatusPill, dueLabel, todayStr } from "./task-bits";
+import {
+  Avatar,
+  DatePickerMenu,
+  Menu,
+  PriorityFlag,
+  StatusPickerMenu,
+  StatusPill,
+  dueLabel,
+  todayStr,
+} from "./task-bits";
+import {
+  CommentsSection,
+  DependenciesSection,
+  ManualTimeForm,
+} from "./task-detail-sections";
 import { makeTempId } from "./task-list";
 import styles from "./task-list.module.css";
 
@@ -50,11 +62,23 @@ export type TaskModalProps = {
     loggedMinutes: number,
     runningEntry: TaskRunningEntry | null
   ) => void;
+  /** Dependency edges changed: sync the store's blocked badge count. */
+  applyBlockerCount: (taskId: string, count: number) => void;
+  /** A task was created from this one (duplicate): add it to the store. */
+  applyAddTask: (task: TaskViewTask) => void;
   applyDelete: (taskId: string) => void;
   onError: (message: string) => void;
 };
 
-type MenuKind = "status" | "assignee" | "priority" | "due" | "estimate" | null;
+type MenuKind =
+  | "status"
+  | "assignee"
+  | "priority"
+  | "due"
+  | "start"
+  | "estimate"
+  | "more"
+  | null;
 
 export default function TaskModal({
   task,
@@ -67,6 +91,8 @@ export default function TaskModal({
   applyConfirmSubtask,
   applyRollbackSubtask,
   applyTime,
+  applyBlockerCount,
+  applyAddTask,
   applyDelete,
   onError,
 }: TaskModalProps) {
@@ -75,8 +101,6 @@ export default function TaskModal({
   const [descDraft, setDescDraft] = useState(task.description ?? "");
   const [descSaved, setDescSaved] = useState(false);
   const [detail, setDetail] = useState<TaskDetail | null>(null);
-  const [commentDraft, setCommentDraft] = useState("");
-  const [posting, setPosting] = useState(false);
   const [subtaskDraft, setSubtaskDraft] = useState("");
   const [estimateDraft, setEstimateDraft] = useState(
     task.estimateMinutes != null ? String(task.estimateMinutes) : ""
@@ -111,7 +135,6 @@ export default function TaskModal({
       task.estimateMinutes != null ? String(task.estimateMinutes) : ""
     );
     setConfirmDelete(false);
-    setCommentDraft("");
     setSubtaskDraft("");
   }
 
@@ -285,62 +308,14 @@ export default function TaskModal({
     }
   }
 
-  async function postComment() {
-    const body = commentDraft.trim();
-    if (!body || posting) return;
-    setPosting(true);
-    setCommentDraft("");
-    // Optimistic append into the rendered thread (detail.comments is
-    // what the list renders); the server comment replaces the temp
-    // one, or the temp one is removed and the draft restored.
-    const tempId = makeTempId("comment");
-    const tempComment: TaskDetailComment = {
-      id: tempId,
-      body,
-      createdAt: new Date().toISOString(),
-      authorId: currentUserId,
-      authorName: memberName(currentUserId),
-    };
-    const dropTemp = () =>
-      setDetail((current) =>
-        current
-          ? {
-              ...current,
-              comments: current.comments.filter(
-                (comment) => comment.id !== tempId
-              ),
-            }
-          : current
-      );
-    setDetail((current) =>
-      current
-        ? { ...current, comments: [...current.comments, tempComment] }
-        : current
-    );
-    try {
-      const result = await addTaskCommentInline(task.id, body);
-      if (result.ok) {
-        setDetail((current) =>
-          current
-            ? {
-                ...current,
-                comments: current.comments.map((comment) =>
-                  comment.id === tempId ? result.comment : comment
-                ),
-              }
-            : current
-        );
-      } else {
-        dropTemp();
-        setCommentDraft(body);
-        onError(result.error);
-      }
-    } catch {
-      dropTemp();
-      setCommentDraft(body);
-      onError("Could not save. Your change was undone.");
-    } finally {
-      setPosting(false);
+  async function duplicateTask() {
+    setMenu(null);
+    const result = await duplicateTaskInline(task.id);
+    if (result.ok) {
+      applyAddTask(result.task);
+      onError("Task duplicated — the copy is in the list.");
+    } else {
+      onError(result.error);
     }
   }
 
@@ -429,33 +404,50 @@ export default function TaskModal({
               onClick={() => setMenu(menu === "status" ? null : "status")}
             />
             <Menu open={menu === "status"} onClose={() => setMenu(null)}>
-              <p className={styles.menuLabel}>Status</p>
-              {TASK_STATUS_META.map((meta) => (
-                <button
-                  key={meta.value}
-                  type="button"
-                  className={`${styles.menuItem} ${task.status === meta.value ? styles.menuItemCurrent : ""}`}
-                  onClick={() => {
-                    setMenu(null);
-                    void applyPatch(task.id, { status: meta.value });
-                  }}
-                >
-                  <span
-                    className={styles.pillDot}
-                    style={{ background: meta.color }}
-                  />
-                  {meta.label}
-                  {task.status === meta.value && (
-                    <span className={styles.menuCheck}>✓</span>
-                  )}
-                </button>
-              ))}
+              <StatusPickerMenu
+                current={task.status}
+                openBlockerCount={task.openBlockerCount}
+                onPick={(status) => {
+                  setMenu(null);
+                  void applyPatch(task.id, { status });
+                }}
+              />
             </Menu>
           </span>
           {task.projectName && (
             <span className={styles.muted}>{task.projectName}</span>
           )}
           <span className={styles.modalHeadSpacer} />
+          <span className={styles.menuWrap}>
+            <button
+              type="button"
+              className={styles.modalClose}
+              onClick={() => setMenu(menu === "more" ? null : "more")}
+              aria-label="More task actions"
+              aria-expanded={menu === "more"}
+            >
+              ⋯
+            </button>
+            <Menu open={menu === "more"} onClose={() => setMenu(null)} align="right">
+              <button
+                type="button"
+                className={styles.menuItem}
+                onClick={() => void duplicateTask()}
+              >
+                Duplicate task
+              </button>
+              <button
+                type="button"
+                className={styles.menuItem}
+                onClick={() => {
+                  setMenu(null);
+                  void deleteTask();
+                }}
+              >
+                {confirmDelete ? "Click again to delete" : "Delete task"}
+              </button>
+            </Menu>
+          </span>
           <Link
             href={`/control/projects/${task.projectId}/tasks/${task.id}`}
             className={styles.modalLink}
@@ -576,54 +568,16 @@ export default function TaskModal({
             <p className={styles.modalSectionLabel}>Comments</p>
             {detail === null ? (
               <p className={styles.loadingNote}>Loading comments…</p>
-            ) : detail.comments.length === 0 ? (
-              <p className={styles.muted}>
-                No comments yet. Start the thread below.
-              </p>
             ) : (
-              <div>
-                {detail.comments.map((comment) => (
-                  <div key={comment.id} className={styles.commentRow}>
-                    <Avatar
-                      userId={comment.authorId}
-                      name={comment.authorName}
-                      size={26}
-                    />
-                    <div className={styles.commentBody}>
-                      <p className={styles.commentMeta}>
-                        <strong>{comment.authorName}</strong>
-                        <span>
-                          {new Date(comment.createdAt).toLocaleString()}
-                        </span>
-                      </p>
-                      <p className={styles.commentText}>{comment.body}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-            <div className={styles.commentComposer}>
-              <textarea
-                className={styles.commentInput}
-                value={commentDraft}
-                placeholder="Update, question, decision…"
-                onChange={(event) => setCommentDraft(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
-                    event.preventDefault();
-                    void postComment();
-                  }
-                }}
+              <CommentsSection
+                key={task.id}
+                taskId={task.id}
+                currentUserId={currentUserId}
+                currentUserName={memberName(currentUserId)}
+                initialComments={detail.comments}
+                onError={onError}
               />
-              <button
-                type="button"
-                className={styles.postBtn}
-                disabled={posting || !commentDraft.trim()}
-                onClick={() => void postComment()}
-              >
-                {posting ? "Posting…" : "Post"}
-              </button>
-            </div>
+            )}
           </div>
 
           <aside className={styles.modalRail}>
@@ -793,6 +747,33 @@ export default function TaskModal({
             </div>
 
             <div>
+              <p className={styles.railLabel}>Start date</p>
+              <span className={styles.menuWrap}>
+                <button
+                  type="button"
+                  className={styles.railBtn}
+                  onClick={() => setMenu(menu === "start" ? null : "start")}
+                >
+                  {task.startDate ? (
+                    dueLabel(task.startDate, today)
+                  ) : (
+                    <span className={styles.muted}>No start date</span>
+                  )}
+                </button>
+                <Menu open={menu === "start"} onClose={() => setMenu(null)}>
+                  <DatePickerMenu
+                    label="Start date"
+                    value={task.startDate}
+                    onPick={(date) => {
+                      setMenu(null);
+                      void applyPatch(task.id, { start_date: date });
+                    }}
+                  />
+                </Menu>
+              </span>
+            </div>
+
+            <div>
               <p className={styles.railLabel}>Estimate</p>
               <span className={styles.menuWrap}>
                 <button
@@ -917,6 +898,54 @@ export default function TaskModal({
                     </p>
                   ))}
                 </div>
+              )}
+              <ManualTimeForm
+                taskId={task.id}
+                onError={onError}
+                onLogged={(entry) => {
+                  const nextStopped = stoppedMinutes + (entry.minutes ?? 0);
+                  setDetail((current) =>
+                    current
+                      ? {
+                          ...current,
+                          loggedMinutes: nextStopped,
+                          entries: [entry, ...current.entries],
+                        }
+                      : current
+                  );
+                  applyTime(task.id, nextStopped, task.runningEntry);
+                }}
+              />
+            </div>
+
+            <div>
+              <p className={styles.railLabel}>Blocked by</p>
+              {detail === null ? (
+                <p className={styles.loadingNote}>Loading…</p>
+              ) : (
+                <DependenciesSection
+                  key={`deps-${task.id}`}
+                  taskId={task.id}
+                  initial={{
+                    blockedBy: detail.blockedBy,
+                    blocking: detail.blocking,
+                    candidates: detail.dependencyCandidates,
+                  }}
+                  onChange={(next, openCount) => {
+                    setDetail((current) =>
+                      current
+                        ? {
+                            ...current,
+                            blockedBy: next.blockedBy,
+                            blocking: next.blocking,
+                            dependencyCandidates: next.candidates,
+                          }
+                        : current
+                    );
+                    applyBlockerCount(task.id, openCount);
+                  }}
+                  onError={onError}
+                />
               )}
             </div>
 

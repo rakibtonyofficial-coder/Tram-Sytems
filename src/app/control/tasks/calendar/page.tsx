@@ -1,33 +1,20 @@
 import Link from "next/link";
+import {
+  assembleTaskViewTasks,
+  loadOpenBlockerCounts,
+  loadWorkspaceMembers,
+  type TaskDataRow,
+  type TimeDataRow,
+} from "@/lib/control/task-data";
 import { getWorkspaceContext } from "@/lib/control/workspace";
 import { createClient } from "@/lib/supabase/server";
-import { rescheduleTask } from "./actions";
+import CalendarClient, { type CalendarCell } from "./calendar-client";
 import styles from "../../ui/ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
 export const instant = false;
 
-type CalTask = {
-  id: string;
-  project_id: string;
-  title: string;
-  status: string;
-  due_date: string | null;
-  projects: { name: string } | null;
-};
-
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-
-const CHIP_BACKGROUND: Record<string, string> = {
-  todo: "rgba(255, 255, 255, 0.10)",
-  in_progress: "rgba(255, 77, 77, 0.28)",
-  review: "rgba(245, 197, 66, 0.22)",
-  blocked: "rgba(248, 113, 113, 0.28)",
-  done: "rgba(74, 222, 128, 0.20)",
-  cancelled: "rgba(255, 255, 255, 0.05)",
-};
-
-const OVERDUE_BACKGROUND = "rgba(248, 113, 113, 0.32)";
 
 function pad(value: number): string {
   return String(value).padStart(2, "0");
@@ -35,6 +22,10 @@ function pad(value: number): string {
 
 function monthString(year: number, monthIndex: number): string {
   return `${year}-${pad(monthIndex + 1)}`;
+}
+
+function dateString(date: Date): string {
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
 function parseMonth(raw: string | undefined): { year: number; monthIndex: number } {
@@ -49,10 +40,6 @@ function parseMonth(raw: string | undefined): { year: number; monthIndex: number
   return { year: now.getFullYear(), monthIndex: now.getMonth() };
 }
 
-function isOpenStatus(status: string): boolean {
-  return status !== "done" && status !== "cancelled";
-}
-
 export default async function TaskCalendarPage({
   searchParams,
 }: {
@@ -61,12 +48,9 @@ export default async function TaskCalendarPage({
   const context = await getWorkspaceContext();
   const supabase = await createClient();
   const params = await searchParams;
+  const workspaceId = context.workspace.id;
 
   const { year, monthIndex } = parseMonth(params.month);
-  const currentMonth = monthString(year, monthIndex);
-  const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
-  // Monday-first offset for the 1st of the month.
-  const leadingBlanks = (new Date(year, monthIndex, 1).getDay() + 6) % 7;
 
   const prevDate = new Date(year, monthIndex - 1, 1);
   const nextDate = new Date(year, monthIndex + 1, 1);
@@ -78,48 +62,85 @@ export default async function TaskCalendarPage({
     year: "numeric",
   }).format(new Date(year, monthIndex, 1));
 
-  const firstDay = `${currentMonth}-01`;
-  const lastDay = `${currentMonth}-${pad(daysInMonth)}`;
-  const today = new Date().toISOString().slice(0, 10);
+  // Monday-first grid: 6 rows × 7 days, including the leading and
+  // trailing spill days from the neighbouring months.
+  const leadingBlanks = (new Date(year, monthIndex, 1).getDay() + 6) % 7;
+  const cells: CalendarCell[] = Array.from({ length: 42 }, (_, i) => {
+    const date = new Date(year, monthIndex, 1 - leadingBlanks + i);
+    return {
+      date: dateString(date),
+      day: date.getDate(),
+      inMonth: date.getMonth() === monthIndex,
+    };
+  });
+  const gridStart = cells[0].date;
+  const gridEnd = cells[cells.length - 1].date;
 
-  // Tasks dated inside this month.
-  const { data: datedData, error } = await supabase
-    .from("tasks")
-    .select("id, project_id, title, status, due_date, projects(name)")
-    .eq("workspace_id", context.workspace.id)
-    .is("parent_id", null)
-    .gte("due_date", firstDay)
-    .lte("due_date", lastDay)
-    .order("due_date", { ascending: true })
-    .limit(500);
+  // Wave 1 (one parallel round trip): workspace projects, every
+  // top-level task due inside the visible grid plus every undated
+  // top-level task (they render in the strip under the grid), and
+  // the workspace members.
+  const [{ data: projectRows }, { data, error }, membersResult] =
+    await Promise.all([
+      supabase
+        .from("projects")
+        .select("id, name")
+        .eq("workspace_id", workspaceId)
+        .order("name", { ascending: true })
+        .limit(200),
+      supabase
+        .from("tasks")
+        .select("*, projects(name)")
+        .eq("workspace_id", workspaceId)
+        .is("parent_id", null)
+        .or(
+          `and(due_date.gte.${gridStart},due_date.lte.${gridEnd}),due_date.is.null`
+        )
+        .order("due_date", { ascending: true })
+        .order("position", { ascending: true })
+        .order("created_at", { ascending: true })
+        .limit(1000),
+      loadWorkspaceMembers(supabase, workspaceId),
+    ]);
 
-  const datedTasks = (datedData ?? []) as unknown as CalTask[];
+  const projects = (projectRows ?? []) as { id: string; name: string }[];
+  const parentRows = (data ?? []) as unknown as TaskDataRow[];
 
-  const tasksByDay = new Map<string, CalTask[]>();
-  for (const task of datedTasks) {
-    if (!task.due_date) continue;
-    const list = tasksByDay.get(task.due_date) ?? [];
-    list.push(task);
-    tasksByDay.set(task.due_date, list);
+  // Wave 2: subtasks of those parents (the modal shows them), then
+  // time sums + open-blocker counts for every row in scope — all
+  // batched, no per-task queries.
+  let rows = parentRows;
+  let timeRows: TimeDataRow[] = [];
+  let blockerCounts = new Map<string, number>();
+  if (parentRows.length > 0) {
+    const { data: subData } = await supabase
+      .from("tasks")
+      .select("*")
+      .eq("workspace_id", workspaceId)
+      .in(
+        "parent_id",
+        parentRows.map((row) => row.id)
+      )
+      .order("position", { ascending: true })
+      .order("created_at", { ascending: true })
+      .limit(2000);
+    rows = [...parentRows, ...((subData ?? []) as unknown as TaskDataRow[])];
+
+    const taskIds = rows.map((row) => row.id);
+    const [entryResult, counts] = await Promise.all([
+      supabase
+        .from("time_entries")
+        .select("task_id, user_id, minutes, started_at")
+        .eq("workspace_id", workspaceId)
+        .in("task_id", taskIds)
+        .limit(5000),
+      loadOpenBlockerCounts(supabase, workspaceId, taskIds),
+    ]);
+    timeRows = (entryResult.data ?? []) as TimeDataRow[];
+    blockerCounts = counts;
   }
 
-  // Open tasks for the reschedule panel — dated and undated alike.
-  const { data: openData } = await supabase
-    .from("tasks")
-    .select("id, project_id, title, status, due_date, projects(name)")
-    .eq("workspace_id", context.workspace.id)
-    .is("parent_id", null)
-    .not("status", "in", '("done","cancelled")')
-    .order("due_date", { ascending: true, nullsFirst: false })
-    .limit(500);
-
-  const openTasks = (openData ?? []) as unknown as CalTask[];
-  const undatedCount = openTasks.filter((task) => !task.due_date).length;
-
-  const cells: (number | null)[] = [
-    ...Array.from({ length: leadingBlanks }, () => null),
-    ...Array.from({ length: daysInMonth }, (_, i) => i + 1),
-  ];
+  const tasks = assembleTaskViewTasks(rows, timeRows, blockerCounts);
 
   return (
     <div className={styles.page}>
@@ -131,7 +152,9 @@ export default async function TaskCalendarPage({
           </h1>
           <p className={styles.subtitle}>
             Top-level tasks in {context.workspace.name} plotted on the day
-            they are due. Overdue open tasks glow red.
+            they are due. Drag a chip to move its due date, click it to open
+            the task, or click a day to add one. Tasks with no due date do
+            not appear on the grid — they sit in the strip under it.
           </p>
         </div>
       </header>
@@ -174,167 +197,16 @@ export default async function TaskCalendarPage({
           </div>
         </div>
 
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(7, 1fr)",
-            gap: 6,
-          }}
-        >
-          {WEEKDAYS.map((day) => (
-            <div
-              key={day}
-              style={{
-                fontSize: 10,
-                letterSpacing: "0.2em",
-                textTransform: "uppercase",
-                color: "var(--tc-muted)",
-                fontWeight: 700,
-                padding: "4px 6px",
-              }}
-            >
-              {day}
-            </div>
-          ))}
-
-          {cells.map((day, index) => {
-            if (day === null) {
-              return <div key={`blank-${index}`} />;
-            }
-            const dateString = `${currentMonth}-${pad(day)}`;
-            const dayTasks = tasksByDay.get(dateString) ?? [];
-            const isToday = dateString === today;
-            return (
-              <div
-                key={dateString}
-                style={{
-                  background: "var(--tc-panel)",
-                  border: isToday
-                    ? "1px solid rgba(255, 77, 77, 0.65)"
-                    : "1px solid var(--tc-border)",
-                  borderRadius: 12,
-                  padding: 8,
-                  minHeight: 104,
-                }}
-              >
-                <div
-                  style={{
-                    fontSize: 12,
-                    fontWeight: 700,
-                    color: isToday ? "var(--tc-purple-light)" : "var(--tc-text)",
-                  }}
-                >
-                  {day}
-                  {isToday && (
-                    <span
-                      style={{
-                        fontSize: 10,
-                        fontWeight: 600,
-                        marginLeft: 6,
-                        color: "var(--tc-muted)",
-                      }}
-                    >
-                      today
-                    </span>
-                  )}
-                </div>
-                {dayTasks.slice(0, 3).map((task) => {
-                  const overdue =
-                    isOpenStatus(task.status) && dateString < today;
-                  return (
-                    <Link
-                      key={task.id}
-                      href={`/control/projects/${task.project_id}/tasks/${task.id}`}
-                      title={`${task.title} — ${task.projects?.name ?? ""}`}
-                      style={{
-                        display: "block",
-                        fontSize: 11,
-                        fontWeight: 600,
-                        lineHeight: 1.35,
-                        padding: "3px 6px",
-                        borderRadius: 6,
-                        marginTop: 4,
-                        background: overdue
-                          ? OVERDUE_BACKGROUND
-                          : (CHIP_BACKGROUND[task.status] ??
-                            CHIP_BACKGROUND.todo),
-                        color:
-                          task.status === "cancelled"
-                            ? "var(--tc-muted)"
-                            : "var(--tc-text)",
-                        textDecoration: "none",
-                        whiteSpace: "nowrap",
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
-                      }}
-                    >
-                      {task.title}
-                    </Link>
-                  );
-                })}
-                {dayTasks.length > 3 && (
-                  <p
-                    style={{
-                      fontSize: 10,
-                      color: "var(--tc-muted)",
-                      margin: "4px 2px 0",
-                    }}
-                  >
-                    +{dayTasks.length - 3} more
-                  </p>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
-      <section className={styles.panel}>
-        <h2 className={styles.panelTitle}>Reschedule a task</h2>
-        <p className={styles.panelHint}>
-          Pick any open task and give it a new due date
-          {undatedCount > 0
-            ? ` — ${undatedCount} open task${undatedCount === 1 ? " has" : "s have"} no date yet and ${undatedCount === 1 ? "is" : "are"} listed as “(no date)” below`
-            : ""}
-          .
-        </p>
-        {openTasks.length === 0 ? (
-          <p className={styles.cardMeta}>No open tasks to reschedule.</p>
-        ) : (
-          <form action={rescheduleTask} className={styles.toolbar}>
-            <input type="hidden" name="month" value={currentMonth} />
-            <select
-              name="task_id"
-              required
-              defaultValue=""
-              className={`${styles.select} ${styles.grow}`}
-              aria-label="Task to reschedule"
-            >
-              <option value="" disabled>
-                Choose a task…
-              </option>
-              {openTasks.map((task) => (
-                <option key={task.id} value={task.id}>
-                  {task.title} — {task.projects?.name ?? "No project"} (
-                  {task.due_date ?? "no date"})
-                </option>
-              ))}
-            </select>
-            <input
-              type="date"
-              name="due_date"
-              required
-              className={styles.input}
-              aria-label="New due date"
-            />
-            <button
-              type="submit"
-              className={`${styles.btnPrimary} ${styles.btnSmall}`}
-            >
-              Reschedule
-            </button>
-          </form>
-        )}
+        {!error ? (
+          <CalendarClient
+            initialTasks={tasks}
+            members={membersResult.members}
+            currentUserId={context.userId}
+            projects={projects}
+            cells={cells}
+            weekdays={WEEKDAYS}
+          />
+        ) : null}
       </section>
     </div>
   );

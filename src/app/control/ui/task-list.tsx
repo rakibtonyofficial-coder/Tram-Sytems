@@ -10,14 +10,11 @@ import {
 import { formatMinutes } from "@/lib/control/people";
 import {
   addSubtaskInline,
+  deleteTaskInline,
   quickAddTaskInline,
   updateTaskInline,
 } from "../tasks/inline-actions";
 import {
-  PRIORITY_META,
-  TASK_STATUS_META,
-  TASK_STATUS_ORDER,
-  statusMeta,
   type TaskPatch,
   type TaskRunningEntry,
   type TaskStatusValue,
@@ -25,9 +22,32 @@ import {
   type TaskViewSubtask,
   type TaskViewTask,
 } from "@/types/control/task-view";
-import type { TaskPriority } from "@/types/control/projects";
-import { Avatar, Menu, PriorityFlag, StatusPill, dueLabel, isOverdue, todayStr } from "./task-bits";
+import {
+  AssigneePickerMenu,
+  Avatar,
+  BlockedBadge,
+  DatePickerMenu,
+  EstimatePickerMenu,
+  Menu,
+  PriorityFlag,
+  PriorityPickerMenu,
+  StatusPickerMenu,
+  StatusPill,
+  dueLabel,
+  isOverdue,
+  todayStr,
+} from "./task-bits";
 import TaskModal from "./task-modal";
+import {
+  TaskToolbar,
+  createTaskViewControls,
+  filterTaskList,
+  groupTaskList,
+  hasActiveFilters,
+  sortTaskList,
+  type TaskGroupBy,
+  type TaskViewControls,
+} from "./task-toolbar";
 import styles from "./task-list.module.css";
 
 /* ============================================================
@@ -211,6 +231,16 @@ export function useTaskState(initialTasks: TaskViewTask[]) {
     []
   );
 
+  /** Dependency edges changed (modal / detail page): refresh the
+   *  open-blocker count that drives the badge + completion guard. */
+  const applyBlockerCount = useCallback((taskId: string, count: number) => {
+    setTasks((current) =>
+      current.map((task) =>
+        task.id === taskId ? { ...task, openBlockerCount: count } : task
+      )
+    );
+  }, []);
+
   const applyDelete = useCallback((taskId: string) => {
     // A deleted row is no longer a protected local create.
     localAddsRef.current.taskIds.delete(taskId);
@@ -311,6 +341,7 @@ export function useTaskState(initialTasks: TaskViewTask[]) {
     applyPatch,
     applySubtasks,
     applyTime,
+    applyBlockerCount,
     applyDelete,
     applyOptimisticAdd,
     applyConfirmAdd,
@@ -334,7 +365,14 @@ export function TaskToast({ message }: { message: string | null }) {
    Row cells
    ============================================================ */
 
-type CellMenu = "status" | "priority" | "assignee" | "due" | "estimate" | null;
+type CellMenu =
+  | "status"
+  | "priority"
+  | "assignee"
+  | "due"
+  | "estimate"
+  | "blockConfirm"
+  | null;
 
 function memberNameOf(
   members: TaskViewMember[],
@@ -342,58 +380,6 @@ function memberNameOf(
 ): string {
   if (!userId) return "Unassigned";
   return members.find((member) => member.id === userId)?.name ?? "Team member";
-}
-
-function StatusMenuItems({
-  current,
-  onPick,
-}: {
-  current: string;
-  onPick: (status: TaskStatusValue) => void;
-}) {
-  return (
-    <>
-      <p className={styles.menuLabel}>Status</p>
-      {TASK_STATUS_META.map((meta) => (
-        <button
-          key={meta.value}
-          type="button"
-          className={`${styles.menuItem} ${current === meta.value ? styles.menuItemCurrent : ""}`}
-          onClick={() => onPick(meta.value)}
-        >
-          <span className={styles.pillDot} style={{ background: meta.color }} />
-          {meta.label}
-          {current === meta.value && <span className={styles.menuCheck}>✓</span>}
-        </button>
-      ))}
-    </>
-  );
-}
-
-function PriorityMenuItems({
-  current,
-  onPick,
-}: {
-  current: string;
-  onPick: (priority: TaskPriority) => void;
-}) {
-  return (
-    <>
-      <p className={styles.menuLabel}>Priority</p>
-      {PRIORITY_META.map((meta) => (
-        <button
-          key={meta.value}
-          type="button"
-          className={`${styles.menuItem} ${current === meta.value ? styles.menuItemCurrent : ""}`}
-          onClick={() => onPick(meta.value)}
-        >
-          <PriorityFlag priority={meta.value} />
-          {meta.label}
-          {current === meta.value && <span className={styles.menuCheck}>✓</span>}
-        </button>
-      ))}
-    </>
-  );
 }
 
 function TaskRow({
@@ -404,6 +390,9 @@ function TaskRow({
   onToggleExpand,
   onOpen,
   applyPatch,
+  selected,
+  selectionActive,
+  onToggleSelect,
 }: {
   task: TaskViewTask;
   members: TaskViewMember[];
@@ -412,11 +401,13 @@ function TaskRow({
   onToggleExpand: () => void;
   onOpen: () => void;
   applyPatch: (taskId: string, patch: TaskPatch) => Promise<boolean>;
+  selected: boolean;
+  selectionActive: boolean;
+  onToggleSelect: () => void;
 }) {
   const [menu, setMenu] = useState<CellMenu>(null);
   const [editingTitle, setEditingTitle] = useState(false);
   const [titleDraft, setTitleDraft] = useState(task.title);
-  const [estimateDraft, setEstimateDraft] = useState("");
   const today = todayStr();
   const done = task.status === "done";
   const overdue = isOverdue(task.dueDate, task.status, today);
@@ -433,18 +424,63 @@ function TaskRow({
     if (!ok) setTitleDraft(task.title);
   }
 
+  // Completing from the round checkbox asks first when blockers are
+  // still open (inline confirm popover — never a silent block).
+  function handleCheck() {
+    if (!done && task.openBlockerCount > 0) {
+      setMenu(menu === "blockConfirm" ? null : "blockConfirm");
+      return;
+    }
+    void applyPatch(task.id, { status: done ? "todo" : "done" });
+  }
+
   return (
-    <div className={`${styles.row} ${done ? styles.rowDone : ""} ${showProject ? styles.withProject : ""}`}>
-      <button
-        type="button"
-        className={`${styles.check} ${done ? styles.checkDone : ""}`}
-        onClick={() =>
-          void applyPatch(task.id, { status: done ? "todo" : "done" })
-        }
-        aria-label={done ? "Reopen task" : "Complete task"}
-      >
-        ✓
-      </button>
+    <div className={`${styles.row} ${done ? styles.rowDone : ""} ${showProject ? styles.withProject : ""} ${selected ? styles.rowSelected : ""} ${selectionActive ? styles.selectionActive : ""}`}>
+      <span className={styles.checkCell}>
+        <input
+          type="checkbox"
+          className={styles.selectCheck}
+          checked={selected}
+          onChange={onToggleSelect}
+          aria-label={`Select ${task.title} for bulk actions`}
+        />
+        <button
+          type="button"
+          className={`${styles.check} ${done ? styles.checkDone : ""}`}
+          onClick={handleCheck}
+          aria-label={done ? "Reopen task" : "Complete task"}
+        >
+          ✓
+        </button>
+        <Menu open={menu === "blockConfirm"} onClose={() => setMenu(null)}>
+          <div className={styles.menuPad}>
+            <p className={styles.menuConfirmText}>
+              {task.openBlockerCount} blocker
+              {task.openBlockerCount === 1 ? " is" : "s are"} still open —
+              complete anyway?
+            </p>
+            <div className={styles.menuRow}>
+              <button
+                type="button"
+                className={`${styles.chipBtn} ${styles.chipBtnDanger}`}
+                onClick={() => {
+                  setMenu(null);
+                  void applyPatch(task.id, { status: "done" });
+                }}
+              >
+                Complete anyway
+              </button>
+              <button
+                type="button"
+                className={styles.chipBtn}
+                onClick={() => setMenu(null)}
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </Menu>
+      </span>
 
       <div className={styles.titleCell}>
         {editingTitle ? (
@@ -479,6 +515,7 @@ function TaskRow({
             {task.title}
           </span>
         )}
+        <BlockedBadge count={task.openBlockerCount} />
       </div>
 
       {showProject && (
@@ -516,8 +553,9 @@ function TaskRow({
           onClick={() => setMenu(menu === "status" ? null : "status")}
         />
         <Menu open={menu === "status"} onClose={() => setMenu(null)}>
-          <StatusMenuItems
+          <StatusPickerMenu
             current={task.status}
+            openBlockerCount={task.openBlockerCount}
             onPick={(status) => {
               setMenu(null);
               void applyPatch(task.id, { status });
@@ -537,7 +575,7 @@ function TaskRow({
           <PriorityFlag priority={task.priority} size={16} />
         </button>
         <Menu open={menu === "priority"} onClose={() => setMenu(null)}>
-          <PriorityMenuItems
+          <PriorityPickerMenu
             current={task.priority}
             onPick={(priority) => {
               setMenu(null);
@@ -566,36 +604,14 @@ function TaskRow({
           )}
         </button>
         <Menu open={menu === "assignee"} onClose={() => setMenu(null)}>
-          <p className={styles.menuLabel}>Assign to</p>
-          <button
-            type="button"
-            className={`${styles.menuItem} ${!task.assignedTo ? styles.menuItemCurrent : ""}`}
-            onClick={() => {
+          <AssigneePickerMenu
+            current={task.assignedTo}
+            members={members}
+            onPick={(userId) => {
               setMenu(null);
-              void applyPatch(task.id, { assigned_to: null });
+              void applyPatch(task.id, { assigned_to: userId });
             }}
-          >
-            <span className={styles.avatarEmpty}>?</span>
-            Unassigned
-            {!task.assignedTo && <span className={styles.menuCheck}>✓</span>}
-          </button>
-          {members.map((member) => (
-            <button
-              key={member.id}
-              type="button"
-              className={`${styles.menuItem} ${task.assignedTo === member.id ? styles.menuItemCurrent : ""}`}
-              onClick={() => {
-                setMenu(null);
-                void applyPatch(task.id, { assigned_to: member.id });
-              }}
-            >
-              <Avatar userId={member.id} name={member.name} size={20} />
-              {member.name}
-              {task.assignedTo === member.id && (
-                <span className={styles.menuCheck}>✓</span>
-              )}
-            </button>
-          ))}
+          />
         </Menu>
       </span>
 
@@ -616,43 +632,14 @@ function TaskRow({
           )}
         </button>
         <Menu open={menu === "due"} onClose={() => setMenu(null)} align="right">
-          <div className={styles.menuPad}>
-            <input
-              type="date"
-              className={styles.menuInput}
-              value={task.dueDate ?? ""}
-              onChange={(event) => {
-                setMenu(null);
-                void applyPatch(task.id, {
-                  due_date: event.target.value || null,
-                });
-              }}
-            />
-            <div className={styles.menuRow}>
-              <button
-                type="button"
-                className={styles.chipBtn}
-                onClick={() => {
-                  setMenu(null);
-                  void applyPatch(task.id, { due_date: today });
-                }}
-              >
-                Today
-              </button>
-              {task.dueDate && (
-                <button
-                  type="button"
-                  className={styles.chipBtn}
-                  onClick={() => {
-                    setMenu(null);
-                    void applyPatch(task.id, { due_date: null });
-                  }}
-                >
-                  Clear
-                </button>
-              )}
-            </div>
-          </div>
+          <DatePickerMenu
+            label="Due date"
+            value={task.dueDate}
+            onPick={(date) => {
+              setMenu(null);
+              void applyPatch(task.id, { due_date: date });
+            }}
+          />
         </Menu>
       </span>
 
@@ -660,12 +647,7 @@ function TaskRow({
         <button
           type="button"
           className={`${styles.cellBtn} ${task.estimateMinutes == null ? styles.cellBtnEmpty : ""}`}
-          onClick={() => {
-            setEstimateDraft(
-              task.estimateMinutes != null ? String(task.estimateMinutes) : ""
-            );
-            setMenu(menu === "estimate" ? null : "estimate");
-          }}
+          onClick={() => setMenu(menu === "estimate" ? null : "estimate")}
           title="Time estimate"
         >
           {task.estimateMinutes != null && task.estimateMinutes > 0
@@ -677,55 +659,13 @@ function TaskRow({
           onClose={() => setMenu(null)}
           align="right"
         >
-          <div className={styles.menuPad}>
-            <input
-              type="number"
-              min="0"
-              step="15"
-              className={styles.menuInput}
-              placeholder="Minutes"
-              value={estimateDraft}
-              onChange={(event) => setEstimateDraft(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter") {
-                  event.preventDefault();
-                  const parsed = Number.parseInt(estimateDraft, 10);
-                  setMenu(null);
-                  void applyPatch(task.id, {
-                    estimate_minutes:
-                      Number.isFinite(parsed) && parsed >= 0 ? parsed : null,
-                  });
-                }
-              }}
-            />
-            <div className={styles.menuRow}>
-              {[30, 60, 120, 240, 480].map((minutes) => (
-                <button
-                  key={minutes}
-                  type="button"
-                  className={styles.chipBtn}
-                  onClick={() => {
-                    setMenu(null);
-                    void applyPatch(task.id, { estimate_minutes: minutes });
-                  }}
-                >
-                  {formatMinutes(minutes)}
-                </button>
-              ))}
-              {task.estimateMinutes != null && (
-                <button
-                  type="button"
-                  className={styles.chipBtn}
-                  onClick={() => {
-                    setMenu(null);
-                    void applyPatch(task.id, { estimate_minutes: null });
-                  }}
-                >
-                  Clear
-                </button>
-              )}
-            </div>
-          </div>
+          <EstimatePickerMenu
+            current={task.estimateMinutes}
+            onCommit={(minutes) => {
+              setMenu(null);
+              void applyPatch(task.id, { estimate_minutes: minutes });
+            }}
+          />
         </Menu>
       </span>
 
@@ -742,6 +682,12 @@ function TaskRow({
   );
 }
 
+/**
+ * Expanded subtask rows get the same inline treatment as parent
+ * rows: click-to-edit title, status pill menu, priority flag menu,
+ * assignee picker and due-date popover — all routed through the
+ * shared store's applyPatch (which already handles subtask ids).
+ */
 function SubtaskRow({
   subtask,
   members,
@@ -753,55 +699,190 @@ function SubtaskRow({
   showProject: boolean;
   applyPatch: (taskId: string, patch: TaskPatch) => Promise<boolean>;
 }) {
+  const [menu, setMenu] = useState<CellMenu>(null);
+  const [editingTitle, setEditingTitle] = useState(false);
+  const [titleDraft, setTitleDraft] = useState(subtask.title);
   const today = todayStr();
   const done = subtask.status === "done";
   const overdue = isOverdue(subtask.dueDate, subtask.status, today);
+
+  async function commitTitle() {
+    setEditingTitle(false);
+    const trimmed = titleDraft.trim();
+    if (!trimmed || trimmed === subtask.title) {
+      setTitleDraft(subtask.title);
+      return;
+    }
+    const ok = await applyPatch(subtask.id, { title: trimmed });
+    if (!ok) setTitleDraft(subtask.title);
+  }
+
   return (
     <div
       className={`${styles.row} ${styles.subRow} ${done ? styles.rowDone : ""} ${showProject ? styles.withProject : ""}`}
     >
-      <button
-        type="button"
-        className={`${styles.check} ${done ? styles.checkDone : ""}`}
-        onClick={() =>
-          void applyPatch(subtask.id, { status: done ? "todo" : "done" })
-        }
-        aria-label={done ? "Reopen subtask" : "Complete subtask"}
-      >
-        ✓
-      </button>
+      <span className={styles.checkCell}>
+        <button
+          type="button"
+          className={`${styles.check} ${done ? styles.checkDone : ""}`}
+          onClick={() =>
+            void applyPatch(subtask.id, { status: done ? "todo" : "done" })
+          }
+          aria-label={done ? "Reopen subtask" : "Complete subtask"}
+        >
+          ✓
+        </button>
+      </span>
       <div className={styles.titleCell}>
-        <span className={styles.titleText} style={{ cursor: "default" }}>
-          {subtask.title}
-        </span>
+        {editingTitle ? (
+          <input
+            className={styles.titleInput}
+            value={titleDraft}
+            autoFocus
+            onChange={(event) => setTitleDraft(event.target.value)}
+            onBlur={() => void commitTitle()}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                event.preventDefault();
+                (event.target as HTMLInputElement).blur();
+              }
+              if (event.key === "Escape") {
+                setTitleDraft(subtask.title);
+                setEditingTitle(false);
+              }
+            }}
+            aria-label="Subtask title"
+          />
+        ) : (
+          <span
+            className={styles.titleText}
+            onClick={() => {
+              setTitleDraft(subtask.title);
+              setEditingTitle(true);
+            }}
+            title={subtask.title}
+          >
+            {subtask.title}
+          </span>
+        )}
       </div>
       {showProject && <span />}
       <span />
-      <span>
-        <StatusPill status={subtask.status} />
-      </span>
-      <span style={{ display: "inline-flex", paddingLeft: 4 }}>
-        <PriorityFlag priority={subtask.priority} size={14} />
-      </span>
-      <span>
-        {subtask.assignedTo ? (
-          <Avatar
-            userId={subtask.assignedTo}
-            name={memberNameOf(members, subtask.assignedTo)}
-            size={22}
+      <span className={styles.menuWrap}>
+        <StatusPill
+          status={subtask.status}
+          onClick={() => setMenu(menu === "status" ? null : "status")}
+        />
+        <Menu open={menu === "status"} onClose={() => setMenu(null)}>
+          <StatusPickerMenu
+            current={subtask.status}
+            onPick={(status) => {
+              setMenu(null);
+              void applyPatch(subtask.id, { status });
+            }}
           />
-        ) : null}
+        </Menu>
       </span>
-      <span
-        className={`${styles.mono} ${overdue ? styles.dueOverdue : ""}`}
-        style={{ fontSize: 12, color: overdue ? undefined : "var(--tc-muted)" }}
-      >
-        {subtask.dueDate ? dueLabel(subtask.dueDate, today) : ""}
+      <span className={styles.menuWrap}>
+        <button
+          type="button"
+          className={styles.flagBtn}
+          onClick={() => setMenu(menu === "priority" ? null : "priority")}
+          aria-label={`Priority ${subtask.priority}`}
+          title={`Priority: ${subtask.priority}`}
+        >
+          <PriorityFlag priority={subtask.priority} size={14} />
+        </button>
+        <Menu open={menu === "priority"} onClose={() => setMenu(null)}>
+          <PriorityPickerMenu
+            current={subtask.priority}
+            onPick={(priority) => {
+              setMenu(null);
+              void applyPatch(subtask.id, { priority });
+            }}
+          />
+        </Menu>
       </span>
-      <span style={{ fontSize: 12, color: "var(--tc-muted)" }}>
-        {subtask.estimateMinutes != null && subtask.estimateMinutes > 0
-          ? formatMinutes(subtask.estimateMinutes)
-          : ""}
+      <span className={styles.menuWrap}>
+        <button
+          type="button"
+          className={styles.avatarBtn}
+          onClick={() => setMenu(menu === "assignee" ? null : "assignee")}
+          aria-label={`Assignee: ${memberNameOf(members, subtask.assignedTo)}`}
+          title={memberNameOf(members, subtask.assignedTo)}
+        >
+          {subtask.assignedTo ? (
+            <Avatar
+              userId={subtask.assignedTo}
+              name={memberNameOf(members, subtask.assignedTo)}
+              size={22}
+            />
+          ) : (
+            <span className={styles.avatarEmpty}>?</span>
+          )}
+        </button>
+        <Menu open={menu === "assignee"} onClose={() => setMenu(null)}>
+          <AssigneePickerMenu
+            current={subtask.assignedTo}
+            members={members}
+            onPick={(userId) => {
+              setMenu(null);
+              void applyPatch(subtask.id, { assigned_to: userId });
+            }}
+          />
+        </Menu>
+      </span>
+      <span className={styles.menuWrap}>
+        <button
+          type="button"
+          className={`${styles.cellBtn} ${!subtask.dueDate ? styles.cellBtnEmpty : ""}`}
+          onClick={() => setMenu(menu === "due" ? null : "due")}
+        >
+          {subtask.dueDate ? (
+            <span
+              className={`${styles.mono} ${overdue ? styles.dueOverdue : subtask.dueDate === today ? styles.dueToday : ""}`}
+            >
+              {dueLabel(subtask.dueDate, today)}
+            </span>
+          ) : (
+            "Set date"
+          )}
+        </button>
+        <Menu open={menu === "due"} onClose={() => setMenu(null)} align="right">
+          <DatePickerMenu
+            label="Due date"
+            value={subtask.dueDate}
+            onPick={(date) => {
+              setMenu(null);
+              void applyPatch(subtask.id, { due_date: date });
+            }}
+          />
+        </Menu>
+      </span>
+      <span className={styles.menuWrap}>
+        <button
+          type="button"
+          className={`${styles.cellBtn} ${subtask.estimateMinutes == null ? styles.cellBtnEmpty : ""}`}
+          onClick={() => setMenu(menu === "estimate" ? null : "estimate")}
+          title="Time estimate"
+        >
+          {subtask.estimateMinutes != null && subtask.estimateMinutes > 0
+            ? formatMinutes(subtask.estimateMinutes)
+            : "Estimate"}
+        </button>
+        <Menu
+          open={menu === "estimate"}
+          onClose={() => setMenu(null)}
+          align="right"
+        >
+          <EstimatePickerMenu
+            current={subtask.estimateMinutes}
+            onCommit={(minutes) => {
+              setMenu(null);
+              void applyPatch(subtask.id, { estimate_minutes: minutes });
+            }}
+          />
+        </Menu>
       </span>
       <span />
     </div>
@@ -890,12 +971,14 @@ function QuickAddRow({
       status,
       priority: "medium",
       assignedTo: assignToMe ? currentUserId : null,
+      createdBy: currentUserId,
       startDate: null,
       dueDate: null,
       estimateMinutes: null,
       position: 0,
       createdAt: now,
       completedAt: status === "done" ? now : null,
+      openBlockerCount: 0,
       loggedMinutes: 0,
       runningEntry: null,
       subtasks: [],
@@ -968,6 +1051,11 @@ export type TaskListProps = {
   fixedProjectId?: string;
   /** My Work variant: project column + quick-add project picker. */
   projects?: { id: string; name: string }[];
+  /** Toolbar grouping choices (default: status only). */
+  groupByOptions?: TaskGroupBy[];
+  /** My Work scope tabs (Assigned to me / Created by me / All). */
+  showScope?: boolean;
+  defaultGroupBy?: TaskGroupBy;
 };
 
 export type TaskListViewProps = {
@@ -980,11 +1068,23 @@ export type TaskListViewProps = {
   onModalChange: (taskId: string | null) => void;
   /** Set false when the caller renders the modal itself (shared state). */
   showModal?: boolean;
+  /** Controlled view controls (toolbar). When omitted the list
+   *  manages its own, seeded from defaultGroupBy. */
+  controls?: TaskViewControls;
+  onControlsChange?: (next: TaskViewControls) => void;
+  groupByOptions?: TaskGroupBy[];
+  showScope?: boolean;
+  defaultGroupBy?: TaskGroupBy;
+  /** Hide the toolbar (e.g. when the caller renders its own). */
+  hideToolbar?: boolean;
 };
 
 /**
  * The list rendering, driven by an external task state so the
  * project page can share one store between List and Board views.
+ * The toolbar (search / filters / grouping / sorting / scope)
+ * derives the visible sections entirely client-side from the
+ * store; selection + the floating bulk bar live here too.
  */
 export function TaskListView({
   state,
@@ -995,10 +1095,30 @@ export function TaskListView({
   modalTaskId,
   onModalChange,
   showModal = true,
+  controls: controlsProp,
+  onControlsChange,
+  groupByOptions = ["status"],
+  showScope = false,
+  defaultGroupBy = "status",
+  hideToolbar = false,
 }: TaskListViewProps) {
   const { tasks, applyPatch } = state;
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  const [internalControls, setInternalControls] = useState<TaskViewControls>(
+    () => createTaskViewControls({ groupBy: defaultGroupBy })
+  );
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [bulkMenu, setBulkMenu] = useState<
+    "status" | "assignee" | "due" | null
+  >(null);
+  const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
+
+  const controls = controlsProp ?? internalControls;
+  const setControls = (next: TaskViewControls) => {
+    if (onControlsChange) onControlsChange(next);
+    else setInternalControls(next);
+  };
 
   const showProject = !fixedProjectId;
   const setModalTaskId = onModalChange;
@@ -1006,11 +1126,25 @@ export function TaskListView({
     ? (tasks.find((task) => task.id === modalTaskId) ?? null)
     : null;
 
-  function toggleGroup(status: string) {
+  const today = todayStr();
+  const visibleTasks = filterTaskList(tasks, controls, currentUserId, today);
+  const groups = groupTaskList(visibleTasks, controls.groupBy, members).map(
+    (group) => ({ ...group, tasks: sortTaskList(group.tasks, controls.sortBy) })
+  );
+  const filtersActive = hasActiveFilters(controls);
+  // Quick-add belongs to the plain status grouping; while searching
+  // or filtering it hides, so a created row can never "vanish" into
+  // a filter it does not match.
+  const showQuickAdd = controls.groupBy === "status" && !filtersActive;
+
+  const selectedTasks = tasks.filter((task) => selectedIds.has(task.id));
+  const selectionActive = selectedTasks.length > 0;
+
+  function toggleGroup(key: string) {
     setCollapsed((current) => {
       const next = new Set(current);
-      if (next.has(status)) next.delete(status);
-      else next.add(status);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
       return next;
     });
   }
@@ -1024,8 +1158,75 @@ export function TaskListView({
     });
   }
 
+  function toggleSelect(taskId: string) {
+    setSelectedIds((current) => {
+      const next = new Set(current);
+      if (next.has(taskId)) next.delete(taskId);
+      else next.add(taskId);
+      return next;
+    });
+    setConfirmBulkDelete(false);
+  }
+
+  function toggleSelectGroup(groupTaskIds: string[], select: boolean) {
+    setSelectedIds((current) => {
+      const next = new Set(current);
+      for (const id of groupTaskIds) {
+        if (select) next.add(id);
+        else next.delete(id);
+      }
+      return next;
+    });
+  }
+
+  async function bulkPatch(patch: TaskPatch) {
+    const targets = selectedTasks;
+    if (targets.length === 0) return;
+    let failed = 0;
+    // Sequential on purpose: applyPatch reverts from a state snapshot
+    // on failure, so parallel patches could clobber each other's
+    // optimistic updates. One at a time keeps every revert honest.
+    for (const task of targets) {
+      const ok = await applyPatch(task.id, patch);
+      if (!ok) failed += 1;
+    }
+    if (failed > 0) {
+      state.showToast(
+        `${failed} of ${targets.length} changes could not be saved.`
+      );
+    }
+  }
+
+  async function bulkDelete() {
+    if (!confirmBulkDelete) {
+      setConfirmBulkDelete(true);
+      return;
+    }
+    const targets = selectedTasks;
+    let failed = 0;
+    for (const task of targets) {
+      const result = await deleteTaskInline(task.id);
+      if (result.ok) state.applyDelete(task.id);
+      else failed += 1;
+    }
+    setSelectedIds(new Set());
+    setConfirmBulkDelete(false);
+    if (failed > 0) {
+      state.showToast(`${failed} task(s) could not be deleted.`);
+    }
+  }
+
   return (
     <>
+      {!hideToolbar && (
+        <TaskToolbar
+          controls={controls}
+          onChange={setControls}
+          members={members}
+          groupByOptions={groupByOptions}
+          showScope={showScope}
+        />
+      )}
       <div className={styles.list}>
         <div className={styles.listScroll}>
           <div className={styles.listInner}>
@@ -1045,36 +1246,70 @@ export function TaskListView({
               <span />
             </div>
 
-            {TASK_STATUS_ORDER.map((status) => {
-              const groupTasks = tasks.filter((task) => task.status === status);
-              if (groupTasks.length === 0 && status !== "todo") return null;
-              const meta = statusMeta(status);
-              const isCollapsed = collapsed.has(status);
+            {groups.map((group) => {
+              // In status grouping the empty To do section stays (it
+              // carries the quick-add); other empty sections hide.
+              if (
+                group.tasks.length === 0 &&
+                !(controls.groupBy === "status" && group.key === "todo")
+              ) {
+                return null;
+              }
+              const isCollapsed = collapsed.has(group.key);
+              const groupIds = group.tasks.map((task) => task.id);
+              const allSelected =
+                groupIds.length > 0 &&
+                groupIds.every((id) => selectedIds.has(id));
               return (
-                <div key={status} className={styles.group}>
-                  <button
-                    type="button"
-                    className={styles.groupHead}
-                    onClick={() => toggleGroup(status)}
-                    aria-expanded={!isCollapsed}
-                  >
-                    <span
-                      className={`${styles.groupChevron} ${isCollapsed ? styles.groupChevronClosed : ""}`}
+                <div key={group.key} className={styles.group}>
+                  <div className={styles.groupHead}>
+                    <button
+                      type="button"
+                      className={styles.groupToggle}
+                      onClick={() => toggleGroup(group.key)}
+                      aria-expanded={!isCollapsed}
                     >
-                      ▼
-                    </span>
-                    <span
-                      className={styles.groupDot}
-                      style={{ background: meta.color }}
-                    />
-                    <span className={styles.groupLabel}>{meta.label}</span>
-                    <span className={styles.groupCount}>
-                      {groupTasks.length}
-                    </span>
-                  </button>
+                      <span
+                        className={`${styles.groupChevron} ${isCollapsed ? styles.groupChevronClosed : ""}`}
+                      >
+                        ▼
+                      </span>
+                      {controls.groupBy === "assignee" &&
+                      group.memberId ? (
+                        <Avatar
+                          userId={group.memberId}
+                          name={group.label}
+                          size={20}
+                        />
+                      ) : controls.groupBy === "priority" ? (
+                        <PriorityFlag priority={group.key} size={14} />
+                      ) : group.color ? (
+                        <span
+                          className={styles.groupDot}
+                          style={{ background: group.color }}
+                        />
+                      ) : null}
+                      <span className={styles.groupLabel}>{group.label}</span>
+                      <span className={styles.groupCount}>
+                        {group.tasks.length}
+                      </span>
+                    </button>
+                    {groupIds.length > 0 && (
+                      <input
+                        type="checkbox"
+                        className={styles.groupSelect}
+                        checked={allSelected}
+                        onChange={(event) =>
+                          toggleSelectGroup(groupIds, event.target.checked)
+                        }
+                        aria-label={`Select all visible tasks in ${group.label}`}
+                        title="Select all in this group"
+                      />
+                    )}
+                  </div>
                   {!isCollapsed && (
                     <div>
-                      {groupTasks.map((task) => {
+                      {group.tasks.map((task) => {
                         const isExpanded = expanded.has(task.id);
                         return (
                           <div key={task.id}>
@@ -1086,6 +1321,9 @@ export function TaskListView({
                               onToggleExpand={() => toggleExpand(task.id)}
                               onOpen={() => setModalTaskId(task.id)}
                               applyPatch={applyPatch}
+                              selected={selectedIds.has(task.id)}
+                              selectionActive={selectionActive}
+                              onToggleSelect={() => toggleSelect(task.id)}
                             />
                             {isExpanded && (
                               <>
@@ -1099,7 +1337,7 @@ export function TaskListView({
                                   />
                                 ))}
                                 <QuickAddRow
-                                  status={status}
+                                  status={task.status}
                                   subtaskOf={task.id}
                                   currentUserId={currentUserId}
                                   state={state}
@@ -1109,13 +1347,19 @@ export function TaskListView({
                           </div>
                         );
                       })}
-                      <QuickAddRow
-                        status={status}
-                        fixedProjectId={fixedProjectId}
-                        projects={projects}
-                        currentUserId={currentUserId}
-                        state={state}
-                      />
+                      {showQuickAdd && (
+                        <QuickAddRow
+                          status={
+                            controls.groupBy === "status"
+                              ? (group.key as TaskStatusValue)
+                              : "todo"
+                          }
+                          fixedProjectId={fixedProjectId}
+                          projects={projects}
+                          currentUserId={currentUserId}
+                          state={state}
+                        />
+                      )}
                     </div>
                   )}
                 </div>
@@ -1123,21 +1367,128 @@ export function TaskListView({
             })}
 
             {tasks.length === 0 && (
-              <p
-                style={{
-                  padding: "18px 16px",
-                  color: "var(--tc-muted)",
-                  fontSize: 13,
-                  margin: 0,
-                }}
-              >
+              <p className={styles.listEmpty}>
                 No tasks yet — use the “Add task…” row above to create the
                 first one.
+              </p>
+            )}
+            {tasks.length > 0 && visibleTasks.length === 0 && (
+              <p className={styles.listEmpty}>
+                No tasks match the current search or filters.{" "}
+                <button
+                  type="button"
+                  className={styles.listEmptyBtn}
+                  onClick={() =>
+                    setControls(
+                      createTaskViewControls({
+                        groupBy: controls.groupBy,
+                        sortBy: controls.sortBy,
+                      })
+                    )
+                  }
+                >
+                  Clear them
+                </button>
               </p>
             )}
           </div>
         </div>
       </div>
+
+      {selectionActive && (
+        <div className={styles.bulkBar} role="toolbar" aria-label="Bulk actions">
+          <span className={styles.bulkCount}>
+            {selectedTasks.length} selected
+          </span>
+          <span className={styles.menuWrap}>
+            <button
+              type="button"
+              className={styles.bulkBtn}
+              onClick={() =>
+                setBulkMenu(bulkMenu === "status" ? null : "status")
+              }
+            >
+              Set status
+            </button>
+            <Menu open={bulkMenu === "status"} onClose={() => setBulkMenu(null)}>
+              <StatusPickerMenu
+                current=""
+                openBlockerCount={selectedTasks.reduce(
+                  (sum, task) => sum + task.openBlockerCount,
+                  0
+                )}
+                onPick={(status) => {
+                  setBulkMenu(null);
+                  void bulkPatch({ status });
+                }}
+              />
+            </Menu>
+          </span>
+          <span className={styles.menuWrap}>
+            <button
+              type="button"
+              className={styles.bulkBtn}
+              onClick={() =>
+                setBulkMenu(bulkMenu === "assignee" ? null : "assignee")
+              }
+            >
+              Set assignee
+            </button>
+            <Menu
+              open={bulkMenu === "assignee"}
+              onClose={() => setBulkMenu(null)}
+            >
+              <AssigneePickerMenu
+                current={null}
+                members={members}
+                onPick={(userId) => {
+                  setBulkMenu(null);
+                  void bulkPatch({ assigned_to: userId });
+                }}
+              />
+            </Menu>
+          </span>
+          <span className={styles.menuWrap}>
+            <button
+              type="button"
+              className={styles.bulkBtn}
+              onClick={() => setBulkMenu(bulkMenu === "due" ? null : "due")}
+            >
+              Set due date
+            </button>
+            <Menu open={bulkMenu === "due"} onClose={() => setBulkMenu(null)}>
+              <DatePickerMenu
+                label="Due date"
+                value={null}
+                onPick={(date) => {
+                  setBulkMenu(null);
+                  void bulkPatch({ due_date: date });
+                }}
+              />
+            </Menu>
+          </span>
+          <button
+            type="button"
+            className={`${styles.bulkBtn} ${styles.bulkBtnDanger}`}
+            onClick={() => void bulkDelete()}
+          >
+            {confirmBulkDelete
+              ? `Confirm delete ${selectedTasks.length}?`
+              : "Delete"}
+          </button>
+          <button
+            type="button"
+            className={styles.bulkClose}
+            onClick={() => {
+              setSelectedIds(new Set());
+              setConfirmBulkDelete(false);
+            }}
+            aria-label="Clear selection"
+          >
+            ✕
+          </button>
+        </div>
+      )}
 
       {showModal && modalTask && (
         <TaskModal
@@ -1151,6 +1502,8 @@ export function TaskListView({
           applyConfirmSubtask={state.applyConfirmSubtask}
           applyRollbackSubtask={state.applyRollbackSubtask}
           applyTime={state.applyTime}
+          applyBlockerCount={state.applyBlockerCount}
+          applyAddTask={state.applyOptimisticAdd}
           applyDelete={state.applyDelete}
           onError={state.showToast}
         />
@@ -1160,13 +1513,16 @@ export function TaskListView({
   );
 }
 
-/** Standalone list with its own state + modal (My Work). */
+/** Standalone list with its own state + modal (My Work, Team). */
 export default function TaskList({
   initialTasks,
   members,
   currentUserId,
   fixedProjectId,
   projects,
+  groupByOptions,
+  showScope,
+  defaultGroupBy,
 }: TaskListProps) {
   const state = useTaskState(initialTasks);
   const [modalTaskId, setModalTaskId] = useState<string | null>(null);
@@ -1179,6 +1535,9 @@ export default function TaskList({
       projects={projects}
       modalTaskId={modalTaskId}
       onModalChange={setModalTaskId}
+      groupByOptions={groupByOptions}
+      showScope={showScope}
+      defaultGroupBy={defaultGroupBy}
     />
   );
 }

@@ -109,6 +109,60 @@ export async function updateDoc(formData: FormData) {
   redirect(docsPath(projectId, docId));
 }
 
+export type DocInlineResult = { ok: true } | { ok: false; error: string };
+
+/**
+ * Autosave variant of updateDoc for the in-place doc editor: same
+ * workspace + project guards, but returns {ok} instead of redirecting
+ * so the editor can save debounced without a page round trip.
+ */
+export async function updateDocInline(
+  projectId: string,
+  docId: string,
+  patch: { title?: string; content?: string }
+): Promise<DocInlineResult> {
+  const context = await getWorkspaceContext();
+  const supabase = await createClient();
+  const workspaceId = context.workspace.id;
+
+  const { data: project } = await supabase
+    .from("projects")
+    .select("id")
+    .eq("id", projectId)
+    .eq("workspace_id", workspaceId)
+    .maybeSingle();
+  if (!project) {
+    return { ok: false, error: "Project not found in this workspace." };
+  }
+
+  const payload: Record<string, unknown> = {
+    updated_by: context.userId,
+  };
+  if (patch.title !== undefined) {
+    const title = patch.title.trim();
+    if (!title) return { ok: false, error: "Title cannot be empty." };
+    payload.title = title;
+  }
+  if (patch.content !== undefined) {
+    payload.content = patch.content;
+  }
+  if (Object.keys(payload).length === 1) {
+    return { ok: false, error: "Nothing to save." };
+  }
+
+  const { error } = await supabase
+    .from("project_docs")
+    .update(payload)
+    .eq("id", docId)
+    .eq("project_id", projectId)
+    .eq("workspace_id", workspaceId);
+
+  if (error) {
+    return { ok: false, error: "Could not save. Please try again." };
+  }
+  return { ok: true };
+}
+
 export async function deleteDoc(formData: FormData) {
   const projectId = text(formData, "project_id");
   const workspaceId = await requireProject(projectId);

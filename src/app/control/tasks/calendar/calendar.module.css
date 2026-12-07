@@ -1,0 +1,285 @@
+/* Month grid for the task calendar — built on the app tokens
+   (--tc-* from globals.css): deep dark surfaces, hairline borders,
+   red accent, dense type. Shared chip/popover language follows
+   ui/task-list.module.css. */
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+
+.weekday {
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--tc-muted);
+  font-weight: 700;
+  padding: 4px 6px;
+}
+
+.cell {
+  position: relative;
+  background: var(--tc-panel);
+  border: 1px solid var(--tc-border);
+  border-radius: 12px;
+  padding: 7px;
+  min-height: 104px;
+  cursor: pointer;
+}
+
+.cellOutside {
+  opacity: 0.45;
+}
+
+.cellToday {
+  border-color: rgba(255, 77, 77, 0.65);
+}
+
+.cellDragOver {
+  border-color: rgba(255, 77, 77, 0.85);
+  background: rgba(239, 68, 68, 0.08);
+}
+
+.dayHead {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-bottom: 2px;
+}
+
+.dayNum {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--tc-text);
+}
+
+.dayNumToday {
+  color: var(--tc-purple-light);
+}
+
+.todayBadge {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--tc-muted);
+}
+
+/* ================= Task chips ================= */
+
+.chip {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.35;
+  padding: 3px 6px;
+  border-radius: 6px;
+  margin-top: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--tc-text);
+  cursor: grab;
+  user-select: none;
+}
+
+.chip:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.chip:active {
+  cursor: grabbing;
+}
+
+.chipTitle {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chipDone .chipTitle {
+  text-decoration: line-through;
+  color: var(--tc-muted);
+}
+
+.chipOverdue {
+  background: rgba(248, 113, 113, 0.3);
+}
+
+.moreBtn {
+  display: block;
+  border: none;
+  background: transparent;
+  font: inherit;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--tc-muted);
+  padding: 3px 2px 0;
+  cursor: pointer;
+}
+
+.moreBtn:hover {
+  color: var(--tc-text);
+}
+
+/* ================= Day popover ================= */
+
+.popoverBackdrop {
+  position: fixed;
+  inset: 0;
+  border: none;
+  background: transparent;
+  z-index: 40;
+  cursor: default;
+}
+
+.popover {
+  position: absolute;
+  top: 26px;
+  left: 0;
+  z-index: 41;
+  width: 250px;
+  max-height: 320px;
+  overflow-y: auto;
+  background: #17141f;
+  border: 1px solid var(--tc-border-bright);
+  border-radius: 12px;
+  padding: 8px;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
+  cursor: default;
+}
+
+.popoverRight {
+  left: auto;
+  right: 0;
+}
+
+.popoverHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--tc-muted);
+  padding: 2px 4px 4px;
+}
+
+.popoverClose {
+  border: none;
+  background: transparent;
+  color: var(--tc-muted);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 2px;
+}
+
+.popoverClose:hover {
+  color: var(--tc-text);
+}
+
+/* ================= Quick create ================= */
+
+.quickForm {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 6px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--tc-border-bright);
+  border-radius: 9px;
+  padding: 6px;
+  cursor: default;
+}
+
+.quickForm select {
+  max-width: none;
+  width: 100%;
+}
+
+.quickInput {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--tc-border);
+  border-radius: 7px;
+  color: var(--tc-text);
+  font: inherit;
+  font-size: 12px;
+  padding: 5px 7px;
+  outline: none;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.quickInput:focus {
+  border-color: rgba(255, 77, 77, 0.6);
+}
+
+.quickInput::placeholder {
+  color: var(--tc-subtle);
+}
+
+.quickActions {
+  display: flex;
+  gap: 5px;
+}
+
+.quickAddBtn {
+  border: none;
+  background: #ff4d4d;
+  color: #fff;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 4px 12px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.quickAddBtn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.quickCancelBtn {
+  border: 1px solid var(--tc-border);
+  background: transparent;
+  color: var(--tc-muted);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.quickCancelBtn:hover {
+  color: var(--tc-text);
+}
+
+/* ================= Undated strip ================= */
+
+.strip {
+  margin-top: 16px;
+  border-top: 1px solid var(--tc-border);
+  padding-top: 12px;
+}
+
+.stripLabel {
+  font-size: 11.5px;
+  color: var(--tc-muted);
+  margin: 0 0 4px;
+}
+
+.stripChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.stripChips .chip {
+  margin-top: 0;
+  max-width: 260px;
+}

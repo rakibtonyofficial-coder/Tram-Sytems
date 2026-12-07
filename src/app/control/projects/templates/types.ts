@@ -1,9 +1,16 @@
 // Types + helpers for project templates (spec Page 4.3).
 // A template's blueprint is a jsonb document:
-//   { tasks: [{ title, description, priority, estimate_minutes, offset_days }],
+//   { tasks: [{ title, description, priority, estimate_minutes, offset_days,
+//               subtasks: [{ title }] }],
 //     milestones: [{ name, offset_days }] }
 // offset_days is always relative to the project's start date: when a
 // project is created from a template, due dates are start + offset_days.
+// A blueprint task's subtasks are title-only: on instantiate they become
+// real subtasks (parent_id set, status todo) under the created task.
+
+export type BlueprintSubtask = {
+  title: string;
+};
 
 export type BlueprintTask = {
   title: string;
@@ -11,6 +18,7 @@ export type BlueprintTask = {
   priority: string;
   estimate_minutes: number | null;
   offset_days: number;
+  subtasks: BlueprintSubtask[];
 };
 
 export type BlueprintMilestone = {
@@ -80,12 +88,23 @@ export function parseBlueprint(value: unknown): Blueprint {
         (TEMPLATE_TASK_PRIORITIES as readonly string[]).includes(task.priority)
           ? task.priority
           : "medium";
+      const subtasks: BlueprintSubtask[] = [];
+      if (Array.isArray(task.subtasks)) {
+        for (const rawSub of task.subtasks) {
+          const subTitle =
+            typeof rawSub === "string"
+              ? asText(rawSub)
+              : asText(asRecord(rawSub).title);
+          if (subTitle) subtasks.push({ title: subTitle });
+        }
+      }
       tasks.push({
         title,
         description: asText(task.description),
         priority,
         estimate_minutes: asNullableInt(task.estimate_minutes),
         offset_days: asNonNegativeInt(task.offset_days),
+        subtasks,
       });
     }
   }

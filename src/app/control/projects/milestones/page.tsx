@@ -2,6 +2,10 @@ import Link from "next/link";
 import { getWorkspaceContext } from "@/lib/control/workspace";
 import { createClient } from "@/lib/supabase/server";
 import styles from "../../ui/ui.module.css";
+import {
+  MilestoneDueEditor,
+  MilestoneNameEditor,
+} from "../milestone-inline";
 import { deleteMilestone, toggleMilestoneComplete } from "./actions";
 
 // Authenticated route: reads the session and workspace data on every request.
@@ -241,7 +245,11 @@ export default async function ProjectMilestonesPage({
                 return (
                   <tr key={milestone.id}>
                     <td>
-                      <span className={styles.cellStrong}>{milestone.name}</span>
+                      <MilestoneNameEditor
+                        milestoneId={milestone.id}
+                        initialName={milestone.name}
+                        completed={!!milestone.completed_at}
+                      />
                       {milestone.description && (
                         <div className={styles.cellMuted}>
                           {milestone.description}
@@ -259,20 +267,12 @@ export default async function ProjectMilestonesPage({
                         : "—"}
                     </td>
                     <td>
-                      {milestone.due_date ? (
-                        <span
-                          style={
-                            overdue
-                              ? { color: "#fca5a5", fontWeight: 600 }
-                              : undefined
-                          }
-                        >
-                          {formatDate(milestone.due_date)}
-                          {overdue ? " · overdue" : ""}
-                        </span>
-                      ) : (
-                        <span className={styles.cellMuted}>No date</span>
-                      )}
+                      <MilestoneDueEditor
+                        milestoneId={milestone.id}
+                        initialDueDate={milestone.due_date}
+                        overdue={overdue}
+                        formatDate={formatDate}
+                      />
                     </td>
                     <td>
                       {milestone.completed_at ? (

@@ -137,6 +137,156 @@
   }
 }
 
+.timelineMonthLabel {
+  position: absolute;
+  top: 8px;
+  font-size: 11px;
+  color: var(--tc-muted);
+  white-space: nowrap;
+  transform: translateX(4px);
+}
+.timelineGridline {
+  position: absolute;
+  top: 0;
+  width: 1px;
+  background: rgba(255, 255, 255, 0.05);
+  pointer-events: none;
+}
+.timelineArrows {
+  position: absolute;
+  left: 190px;
+  top: 0;
+  width: calc(100% - 190px);
+  pointer-events: none;
+  overflow: visible;
+}
+.timelineBarDraggable {
+  cursor: grab;
+  touch-action: none;
+}
+.timelineBarDraggable:active {
+  cursor: grabbing;
+}
+@media (max-width: 700px) {
+  .timelineArrows {
+    display: none;
+  }
+  .timelineGridline {
+    display: none;
+  }
+  .timelineMonthLabel {
+    display: none;
+  }
+}
+
+/* ---------- Overview widgets ---------- */
+.widgetGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 14px;
+  margin-bottom: 16px;
+}
+.widget {
+  margin: 0;
+}
+.widgetWide {
+  grid-column: span 2;
+}
+@media (max-width: 700px) {
+  .widgetWide {
+    grid-column: span 1;
+  }
+}
+.widgetTitle {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--tc-muted);
+  margin: 0 0 12px;
+}
+.widgetBars {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.widgetBarRow {
+  display: grid;
+  grid-template-columns: 86px 1fr 24px;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+.widgetBarLabel {
+  color: var(--tc-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.widgetBarTrack {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  overflow: hidden;
+}
+.widgetBarFill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+}
+.widgetBarCount {
+  text-align: right;
+  color: var(--tc-muted);
+  font-variant-numeric: tabular-nums;
+}
+.widgetRow,
+.widgetRowStatic {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  width: 100%;
+  padding: 6px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+  font-size: 12.5px;
+  text-align: left;
+}
+.widgetRow {
+  background: none;
+  border-top: none;
+  border-left: none;
+  border-right: none;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+}
+.widgetRow:hover .widgetRowTitle {
+  text-decoration: underline;
+}
+.widgetRowTitle {
+  color: var(--tc-text);
+  font-weight: 550;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.widgetRowMeta {
+  color: var(--tc-muted);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+.widgetLink {
+  background: none;
+  border: none;
+  padding: 0;
+  color: #ff9d9d;
+  font: inherit;
+  cursor: pointer;
+}
+.widgetLink:hover {
+  text-decoration: underline;
+}
+
 /* ---------- Docs ---------- */
 .docBody {
   font-size: 14px;
@@ -145,6 +295,58 @@
 }
 .docBody p {
   margin: 0 0 10px;
+}
+.markdown h2 {
+  font-size: 20px;
+  margin: 18px 0 8px;
+}
+.markdown h3 {
+  font-size: 16px;
+  margin: 16px 0 6px;
+}
+.markdown h4 {
+  font-size: 14px;
+  margin: 14px 0 6px;
+}
+.markdown ul,
+.markdown ol {
+  margin: 0 0 10px;
+  padding-left: 22px;
+}
+.markdown li {
+  margin-bottom: 4px;
+}
+.markdown code {
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 4px;
+  padding: 1px 5px;
+  font-size: 12.5px;
+}
+.markdown pre {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--tc-border);
+  border-radius: 8px;
+  padding: 12px 14px;
+  overflow-x: auto;
+  margin: 0 0 12px;
+}
+.markdown pre code {
+  background: none;
+  padding: 0;
+}
+.markdown blockquote {
+  border-left: 3px solid rgba(255, 77, 77, 0.55);
+  margin: 0 0 12px;
+  padding: 2px 0 2px 14px;
+  color: var(--tc-muted);
+}
+.markdown hr {
+  border: none;
+  border-top: 1px solid var(--tc-border);
+  margin: 16px 0;
+}
+.markdown a {
+  color: #ff9d9d;
 }
 .docTextarea {
   min-height: 320px;

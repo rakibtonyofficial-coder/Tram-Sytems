@@ -1,11 +1,17 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { formatMinutes } from "@/lib/control/people";
+import type { TaskPriority } from "@/types/control/projects";
 import {
+  PRIORITY_META,
+  TASK_STATUS_META,
   avatarColor,
   initialsOf,
   priorityMeta,
   statusMeta,
+  type TaskStatusValue,
+  type TaskViewMember,
 } from "@/types/control/task-view";
 import styles from "./task-list.module.css";
 
@@ -164,5 +170,272 @@ export function isOverdue(
 ): boolean {
   return (
     !!dueDate && dueDate < today && status !== "done" && status !== "cancelled"
+  );
+}
+
+/* ============================================================
+   Shared picker menus + blocked badge — used by the list rows,
+   the task modal and the full task page so every surface edits
+   fields (and asks about open blockers) the same way. Each
+   component renders the CONTENT of a <Menu> popover; the caller
+   owns the trigger and the Menu wrapper.
+   ============================================================ */
+
+/** Small "⛔ N blocked" badge for list rows and board cards. */
+export function BlockedBadge({ count }: { count: number }) {
+  if (count <= 0) return null;
+  return (
+    <span
+      className={styles.blockedBadge}
+      title={`Waiting on ${count} open blocker${count === 1 ? "" : "s"}`}
+    >
+      ⛔ {count} blocked
+    </span>
+  );
+}
+
+/**
+ * The completion guard for flows without a menu (board drag,
+ * detail-page checkbox): ask before completing a task whose
+ * blockers are still open. Returns true when the caller may
+ * proceed. Menu-based flows use StatusPickerMenu's inline
+ * confirm instead.
+ */
+export function confirmCompleteDespiteBlockers(
+  task: { openBlockerCount: number },
+  nextStatus: string
+): boolean {
+  if (nextStatus !== "done" || task.openBlockerCount <= 0) return true;
+  if (typeof window === "undefined") return true;
+  return window.confirm(
+    `${task.openBlockerCount} blocker${task.openBlockerCount === 1 ? " is" : "s are"} still open — complete this task anyway?`
+  );
+}
+
+export function StatusPickerMenu({
+  current,
+  openBlockerCount = 0,
+  onPick,
+}: {
+  current: string;
+  openBlockerCount?: number;
+  onPick: (status: TaskStatusValue) => void;
+}) {
+  const [confirming, setConfirming] = useState(false);
+
+  if (confirming) {
+    return (
+      <div className={styles.menuPad}>
+        <p className={styles.menuConfirmText}>
+          {openBlockerCount} blocker{openBlockerCount === 1 ? " is" : "s are"}{" "}
+          still open — complete anyway?
+        </p>
+        <div className={styles.menuRow}>
+          <button
+            type="button"
+            className={`${styles.chipBtn} ${styles.chipBtnDanger}`}
+            onClick={() => onPick("done")}
+          >
+            Complete anyway
+          </button>
+          <button
+            type="button"
+            className={styles.chipBtn}
+            onClick={() => setConfirming(false)}
+          >
+            Cancel
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <p className={styles.menuLabel}>Status</p>
+      {TASK_STATUS_META.map((meta) => (
+        <button
+          key={meta.value}
+          type="button"
+          className={`${styles.menuItem} ${current === meta.value ? styles.menuItemCurrent : ""}`}
+          onClick={() => {
+            if (
+              meta.value === "done" &&
+              current !== "done" &&
+              openBlockerCount > 0
+            ) {
+              setConfirming(true);
+              return;
+            }
+            onPick(meta.value);
+          }}
+        >
+          <span className={styles.pillDot} style={{ background: meta.color }} />
+          {meta.label}
+          {current === meta.value && <span className={styles.menuCheck}>✓</span>}
+        </button>
+      ))}
+    </>
+  );
+}
+
+export function PriorityPickerMenu({
+  current,
+  onPick,
+}: {
+  current: string;
+  onPick: (priority: TaskPriority) => void;
+}) {
+  return (
+    <>
+      <p className={styles.menuLabel}>Priority</p>
+      {PRIORITY_META.map((meta) => (
+        <button
+          key={meta.value}
+          type="button"
+          className={`${styles.menuItem} ${current === meta.value ? styles.menuItemCurrent : ""}`}
+          onClick={() => onPick(meta.value)}
+        >
+          <PriorityFlag priority={meta.value} />
+          {meta.label}
+          {current === meta.value && <span className={styles.menuCheck}>✓</span>}
+        </button>
+      ))}
+    </>
+  );
+}
+
+export function AssigneePickerMenu({
+  current,
+  members,
+  currentUserId,
+  onPick,
+}: {
+  current: string | null;
+  members: TaskViewMember[];
+  currentUserId?: string;
+  onPick: (userId: string | null) => void;
+}) {
+  return (
+    <>
+      <p className={styles.menuLabel}>Assign to</p>
+      <button
+        type="button"
+        className={`${styles.menuItem} ${!current ? styles.menuItemCurrent : ""}`}
+        onClick={() => onPick(null)}
+      >
+        <span className={styles.avatarEmpty}>?</span>
+        Unassigned
+        {!current && <span className={styles.menuCheck}>✓</span>}
+      </button>
+      {members.map((member) => (
+        <button
+          key={member.id}
+          type="button"
+          className={`${styles.menuItem} ${current === member.id ? styles.menuItemCurrent : ""}`}
+          onClick={() => onPick(member.id)}
+        >
+          <Avatar userId={member.id} name={member.name} size={20} />
+          {member.name}
+          {currentUserId && member.id === currentUserId ? " (you)" : ""}
+          {current === member.id && <span className={styles.menuCheck}>✓</span>}
+        </button>
+      ))}
+    </>
+  );
+}
+
+export function DatePickerMenu({
+  value,
+  label,
+  onPick,
+}: {
+  value: string | null;
+  label: string;
+  onPick: (date: string | null) => void;
+}) {
+  const today = todayStr();
+  return (
+    <div className={styles.menuPad}>
+      <p className={styles.menuLabel}>{label}</p>
+      <input
+        type="date"
+        className={styles.menuInput}
+        value={value ?? ""}
+        onChange={(event) => onPick(event.target.value || null)}
+      />
+      <div className={styles.menuRow}>
+        <button
+          type="button"
+          className={styles.chipBtn}
+          onClick={() => onPick(today)}
+        >
+          Today
+        </button>
+        {value && (
+          <button
+            type="button"
+            className={styles.chipBtn}
+            onClick={() => onPick(null)}
+          >
+            Clear
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function EstimatePickerMenu({
+  current,
+  onCommit,
+}: {
+  current: number | null;
+  onCommit: (minutes: number | null) => void;
+}) {
+  const [draft, setDraft] = useState(current != null ? String(current) : "");
+  return (
+    <div className={styles.menuPad}>
+      <p className={styles.menuLabel}>Estimate (minutes)</p>
+      <input
+        type="number"
+        min="0"
+        step="15"
+        className={styles.menuInput}
+        placeholder="Minutes"
+        value={draft}
+        onChange={(event) => setDraft(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            const parsed = Number.parseInt(draft, 10);
+            onCommit(
+              Number.isFinite(parsed) && parsed >= 0 ? parsed : null
+            );
+          }
+        }}
+      />
+      <div className={styles.menuRow}>
+        {[30, 60, 120, 240, 480].map((minutes) => (
+          <button
+            key={minutes}
+            type="button"
+            className={styles.chipBtn}
+            onClick={() => onCommit(minutes)}
+          >
+            {formatMinutes(minutes)}
+          </button>
+        ))}
+        {current != null && (
+          <button
+            type="button"
+            className={styles.chipBtn}
+            onClick={() => onCommit(null)}
+          >
+            Clear
+          </button>
+        )}
+      </div>
+    </div>
   );
 }

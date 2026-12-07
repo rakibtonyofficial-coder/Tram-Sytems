@@ -2,15 +2,30 @@
 
 import { emitAutomationEvent } from "@/lib/control/automation";
 import { notify } from "@/lib/control/notify";
-import { assembleTaskViewTasks, type TaskDataRow } from "@/lib/control/task-data";
+import {
+  assembleTaskViewTasks,
+  loadTaskDetail,
+  type TaskDataRow,
+} from "@/lib/control/task-data";
 import { getWorkspaceContext } from "@/lib/control/workspace";
 import { createClient } from "@/lib/supabase/server";
 import type { TaskPriority } from "@/types/control/projects";
 import type {
+  TaskDependencyRef,
+  TaskDetail,
+  TaskDetailComment,
+  TaskDetailEntry,
   TaskPatch,
   TaskStatusValue,
   TaskViewSubtask,
   TaskViewTask,
+} from "@/types/control/task-view";
+
+export type {
+  TaskDependencyRef,
+  TaskDetail,
+  TaskDetailComment,
+  TaskDetailEntry,
 } from "@/types/control/task-view";
 
 /**
@@ -333,35 +348,9 @@ export async function deleteTaskInline(taskId: string): Promise<InlineResult> {
 }
 
 // =========================================================
-// TASK MODAL DETAIL (comments + time, fetched when a task opens)
+// TASK DETAIL (comments + time + dependencies, fetched when a
+// task opens — the loading itself lives in lib/control/task-data)
 // =========================================================
-
-export type TaskDetailComment = {
-  id: string;
-  body: string;
-  createdAt: string;
-  authorId: string;
-  authorName: string;
-};
-
-export type TaskDetailEntry = {
-  id: string;
-  minutes: number | null;
-  startedAt: string | null;
-  note: string | null;
-  loggedOn: string;
-  userId: string;
-  userName: string;
-};
-
-export type TaskDetail = {
-  comments: TaskDetailComment[];
-  entries: TaskDetailEntry[];
-  /** Stopped minutes across all entries. */
-  loggedMinutes: number;
-  /** The signed-in user's own running timer on this task, if any. */
-  myRunningEntry: { id: string; startedAt: string } | null;
-};
 
 export async function getTaskDetailInline(
   taskId: string
@@ -375,90 +364,11 @@ export async function getTaskDetailInline(
     return { ok: false, error: "That task is no longer in this workspace." };
   }
 
-  const [{ data: commentRows }, { data: entryRows }] = await Promise.all([
-    supabase
-      .from("task_comments")
-      .select("id, body, created_at, created_by")
-      .eq("task_id", taskId)
-      .eq("workspace_id", workspaceId)
-      .order("created_at", { ascending: true })
-      .limit(200),
-    supabase
-      .from("time_entries")
-      .select("id, minutes, started_at, note, logged_on, user_id")
-      .eq("task_id", taskId)
-      .eq("workspace_id", workspaceId)
-      .order("created_at", { ascending: false })
-      .limit(100),
-  ]);
-
-  const comments = (commentRows ?? []) as {
-    id: string;
-    body: string;
-    created_at: string;
-    created_by: string;
-  }[];
-  const entries = (entryRows ?? []) as {
-    id: string;
-    minutes: number | null;
-    started_at: string | null;
-    note: string | null;
-    logged_on: string;
-    user_id: string;
-  }[];
-
-  const peopleIds = new Set<string>();
-  for (const comment of comments) peopleIds.add(comment.created_by);
-  for (const entry of entries) peopleIds.add(entry.user_id);
-
-  const nameById = new Map<string, string>();
-  if (peopleIds.size > 0) {
-    const { data: profileRows } = await supabase
-      .from("profiles")
-      .select("id, full_name")
-      .in("id", [...peopleIds]);
-    for (const profile of profileRows ?? []) {
-      nameById.set(
-        profile.id as string,
-        (profile.full_name as string | null)?.trim() || "Team member"
-      );
-    }
-  }
-  const nameOf = (id: string) => nameById.get(id) ?? "Team member";
-
-  let loggedMinutes = 0;
-  let myRunningEntry: TaskDetail["myRunningEntry"] = null;
-  for (const entry of entries) {
-    if (entry.minutes != null) {
-      loggedMinutes += entry.minutes;
-    } else if (entry.user_id === context.userId && entry.started_at) {
-      myRunningEntry = { id: entry.id, startedAt: entry.started_at };
-    }
-  }
-
-  return {
-    ok: true,
-    detail: {
-      comments: comments.map((comment) => ({
-        id: comment.id,
-        body: comment.body,
-        createdAt: comment.created_at,
-        authorId: comment.created_by,
-        authorName: nameOf(comment.created_by),
-      })),
-      entries: entries.map((entry) => ({
-        id: entry.id,
-        minutes: entry.minutes,
-        startedAt: entry.started_at,
-        note: entry.note,
-        loggedOn: entry.logged_on,
-        userId: entry.user_id,
-        userName: nameOf(entry.user_id),
-      })),
-      loggedMinutes,
-      myRunningEntry,
-    },
-  };
+  const detail = await loadTaskDetail(supabase, workspaceId, context.userId, {
+    id: existing.id,
+    project_id: existing.project_id,
+  });
+  return { ok: true, detail };
 }
 
 export async function addTaskCommentInline(
@@ -645,4 +555,342 @@ export async function stopTimerInline(
     .eq("id", entry.id);
   if (error) return { ok: false, error: "Could not stop the timer." };
   return { ok: true, minutes };
+}
+
+// =========================================================
+// DEPENDENCIES (task_dependencies: task_id is blocked by
+// depends_on_task_id — the inline counterpart of the legacy
+// addDependency form action in projects/[id]/actions.ts)
+// =========================================================
+
+export async function addDependencyInline(
+  taskId: string,
+  blockerId: string
+): Promise<
+  { ok: true; blocker: TaskDependencyRef } | { ok: false; error: string }
+> {
+  const context = await getWorkspaceContext();
+  const supabase = await createClient();
+  const workspaceId = context.workspace.id;
+
+  if (taskId === blockerId) {
+    return { ok: false, error: "A task cannot block itself." };
+  }
+  const [task, blocker] = await Promise.all([
+    loadTaskInWorkspace(supabase, workspaceId, taskId),
+    loadTaskInWorkspace(supabase, workspaceId, blockerId),
+  ]);
+  if (!task || !blocker) {
+    return { ok: false, error: "That task is no longer in this workspace." };
+  }
+  // The picker only offers same-project tasks; enforce it here too
+  // so a dependency never spans projects.
+  if (task.project_id !== blocker.project_id) {
+    return { ok: false, error: "Blockers must be in the same project." };
+  }
+
+  const { data: blockerRow } = await supabase
+    .from("tasks")
+    .select("id, title, status, project_id")
+    .eq("id", blockerId)
+    .eq("workspace_id", workspaceId)
+    .maybeSingle();
+  if (!blockerRow) {
+    return { ok: false, error: "That task is no longer in this workspace." };
+  }
+
+  // A duplicate violates the primary key; like the legacy action,
+  // that simply means the dependency already exists.
+  await supabase.from("task_dependencies").insert({
+    workspace_id: workspaceId,
+    task_id: taskId,
+    depends_on_task_id: blockerId,
+  });
+
+  return {
+    ok: true,
+    blocker: {
+      id: blockerRow.id as string,
+      title: blockerRow.title as string,
+      status: blockerRow.status as TaskStatusValue,
+      projectId: blockerRow.project_id as string,
+    },
+  };
+}
+
+export async function removeDependencyInline(
+  taskId: string,
+  blockerId: string
+): Promise<InlineResult> {
+  const context = await getWorkspaceContext();
+  const supabase = await createClient();
+  const workspaceId = context.workspace.id;
+
+  const existing = await loadTaskInWorkspace(supabase, workspaceId, taskId);
+  if (!existing) {
+    return { ok: false, error: "That task is no longer in this workspace." };
+  }
+
+  const { error } = await supabase
+    .from("task_dependencies")
+    .delete()
+    .eq("workspace_id", workspaceId)
+    .eq("task_id", taskId)
+    .eq("depends_on_task_id", blockerId);
+  if (error) return { ok: false, error: SAVE_ERROR };
+  return { ok: true };
+}
+
+// =========================================================
+// DUPLICATE (deep copy: task + subtasks, same project/status)
+// =========================================================
+
+export async function duplicateTaskInline(
+  taskId: string
+): Promise<{ ok: true; task: TaskViewTask } | { ok: false; error: string }> {
+  const context = await getWorkspaceContext();
+  const supabase = await createClient();
+  const workspaceId = context.workspace.id;
+
+  const { data: sourceData } = await supabase
+    .from("tasks")
+    .select("*")
+    .eq("id", taskId)
+    .eq("workspace_id", workspaceId)
+    .maybeSingle();
+  if (!sourceData) {
+    return { ok: false, error: "That task is no longer in this workspace." };
+  }
+  const source = sourceData as TaskDataRow;
+
+  const copyFields = (row: TaskDataRow, parentId: string | null) => ({
+    workspace_id: workspaceId,
+    project_id: row.project_id,
+    parent_id: parentId,
+    title: row.title,
+    description: row.description,
+    status: row.status,
+    priority: row.priority,
+    assigned_to: row.assigned_to,
+    start_date: row.start_date,
+    due_date: row.due_date,
+    estimate_minutes: row.estimate_minutes,
+    position: row.position,
+  });
+
+  const { data: copyData, error } = await supabase
+    .from("tasks")
+    .insert({
+      ...copyFields(source, source.parent_id),
+      title: `${source.title} copy`,
+    })
+    .select("*")
+    .single();
+  if (error || !copyData) return { ok: false, error: SAVE_ERROR };
+  const copy = copyData as TaskDataRow;
+
+  // Subtasks ride along (top-level tasks only — a subtask has none).
+  let subCopies: TaskDataRow[] = [];
+  if (!source.parent_id) {
+    const { data: subRows } = await supabase
+      .from("tasks")
+      .select("*")
+      .eq("parent_id", taskId)
+      .eq("workspace_id", workspaceId)
+      .order("position", { ascending: true })
+      .order("created_at", { ascending: true });
+    const subs = (subRows ?? []) as unknown as TaskDataRow[];
+    if (subs.length > 0) {
+      const { data: inserted } = await supabase
+        .from("tasks")
+        .insert(subs.map((sub) => copyFields(sub, copy.id)))
+        .select("*");
+      subCopies = (inserted ?? []) as unknown as TaskDataRow[];
+    }
+  }
+
+  await emitAutomationEvent(supabase, {
+    workspaceId,
+    userId: context.userId,
+    trigger: "task_created",
+    entityType: "task",
+    entityId: copy.id,
+  });
+
+  const { data: project } = await supabase
+    .from("projects")
+    .select("name")
+    .eq("id", source.project_id)
+    .eq("workspace_id", workspaceId)
+    .maybeSingle();
+
+  const [task] = assembleTaskViewTasks(
+    [
+      {
+        ...copy,
+        projects: project ? { name: project.name as string } : null,
+      },
+      ...subCopies,
+    ],
+    []
+  );
+  return { ok: true, task };
+}
+
+// =========================================================
+// COMMENT EDIT / DELETE (own comments only)
+// =========================================================
+
+async function loadOwnComment(
+  supabase: SupabaseServerClient,
+  workspaceId: string,
+  userId: string,
+  commentId: string
+): Promise<{ id: string; task_id: string } | null> {
+  const { data } = await supabase
+    .from("task_comments")
+    .select("id, task_id, created_by")
+    .eq("id", commentId)
+    .eq("workspace_id", workspaceId)
+    .maybeSingle();
+  if (!data || (data.created_by as string) !== userId) return null;
+  return { id: data.id as string, task_id: data.task_id as string };
+}
+
+export async function editTaskCommentInline(
+  commentId: string,
+  body: string
+): Promise<
+  { ok: true; comment: TaskDetailComment } | { ok: false; error: string }
+> {
+  const context = await getWorkspaceContext();
+  const supabase = await createClient();
+  const workspaceId = context.workspace.id;
+
+  const trimmed = body.trim();
+  if (!trimmed) return { ok: false, error: "A comment cannot be empty." };
+
+  const own = await loadOwnComment(
+    supabase,
+    workspaceId,
+    context.userId,
+    commentId
+  );
+  if (!own) {
+    return { ok: false, error: "You can only edit your own comments." };
+  }
+
+  const { data, error } = await supabase
+    .from("task_comments")
+    .update({ body: trimmed })
+    .eq("id", commentId)
+    .eq("workspace_id", workspaceId)
+    .select("id, body, created_at, created_by")
+    .single();
+  if (error || !data) return { ok: false, error: SAVE_ERROR };
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("full_name")
+    .eq("id", context.userId)
+    .maybeSingle();
+
+  return {
+    ok: true,
+    comment: {
+      id: data.id as string,
+      body: data.body as string,
+      createdAt: data.created_at as string,
+      authorId: data.created_by as string,
+      authorName:
+        (profile?.full_name as string | null)?.trim() || "Team member",
+    },
+  };
+}
+
+export async function deleteTaskCommentInline(
+  commentId: string
+): Promise<InlineResult> {
+  const context = await getWorkspaceContext();
+  const supabase = await createClient();
+  const workspaceId = context.workspace.id;
+
+  const own = await loadOwnComment(
+    supabase,
+    workspaceId,
+    context.userId,
+    commentId
+  );
+  if (!own) {
+    return { ok: false, error: "You can only delete your own comments." };
+  }
+
+  const { error } = await supabase
+    .from("task_comments")
+    .delete()
+    .eq("id", commentId)
+    .eq("workspace_id", workspaceId);
+  if (error) return { ok: false, error: SAVE_ERROR };
+  return { ok: true };
+}
+
+// =========================================================
+// MANUAL TIME ENTRY (inline variant of the logTime form action
+// in projects/[id]/actions.ts — same insert semantics)
+// =========================================================
+
+export async function logTimeInline(
+  taskId: string,
+  minutes: number,
+  note?: string
+): Promise<
+  { ok: true; entry: TaskDetailEntry } | { ok: false; error: string }
+> {
+  const context = await getWorkspaceContext();
+  const supabase = await createClient();
+  const workspaceId = context.workspace.id;
+
+  if (!Number.isFinite(minutes) || minutes <= 0 || minutes > 100000) {
+    return { ok: false, error: "Enter a valid number of minutes." };
+  }
+
+  const existing = await loadTaskInWorkspace(supabase, workspaceId, taskId);
+  if (!existing) {
+    return { ok: false, error: "That task is no longer in this workspace." };
+  }
+
+  const today = new Date().toISOString().slice(0, 10);
+  const { data, error } = await supabase
+    .from("time_entries")
+    .insert({
+      workspace_id: workspaceId,
+      task_id: taskId,
+      user_id: context.userId,
+      minutes: Math.round(minutes),
+      note: note?.trim() ? note.trim() : null,
+      logged_on: today,
+    })
+    .select("id, minutes, started_at, note, logged_on, user_id")
+    .single();
+  if (error || !data) return { ok: false, error: SAVE_ERROR };
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("full_name")
+    .eq("id", context.userId)
+    .maybeSingle();
+
+  return {
+    ok: true,
+    entry: {
+      id: data.id as string,
+      minutes: data.minutes as number,
+      startedAt: (data.started_at as string | null) ?? null,
+      note: (data.note as string | null) ?? null,
+      loggedOn: data.logged_on as string,
+      userId: data.user_id as string,
+      userName:
+        (profile?.full_name as string | null)?.trim() || "Team member",
+    },
+  };
 }

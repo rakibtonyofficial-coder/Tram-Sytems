@@ -103,6 +103,10 @@ export async function updateProject(formData: FormData) {
   }
 
   const submittedStatus = projectStatusValue(text(formData, "status"));
+  // The header now edits name/status/priority/manager/client/dates
+  // inline, so the remaining "Budget & description" form submits only
+  // its own fields — absent fields must be left untouched, not nulled.
+  const hasStatus = formData.has("status");
 
   // Automation needs the BEFORE status; read it defensively so a
   // failed read can never break the edit (it only skips the event).
@@ -140,6 +144,29 @@ export async function updateProject(formData: FormData) {
     manager_id: text(formData, "manager_id"),
   };
 
+  // Partial submits (see hasStatus note above): prune any field the
+  // form did not include so it keeps its stored value.
+  for (const key of [
+    "name",
+    "description",
+    "status",
+    "start_date",
+    "due_date",
+    "company_id",
+    "priority",
+    "budget",
+    "currency",
+    "manager_id",
+  ]) {
+    if (!formData.has(key)) {
+      delete basePayload[key];
+      delete extendedPayload[key];
+    }
+  }
+  if (!hasStatus) {
+    writtenStatus = previousStatus ?? submittedStatus;
+  }
+
   let { error } = await supabase
     .from("projects")
     .update(extendedPayload)
@@ -163,11 +190,15 @@ export async function updateProject(formData: FormData) {
     )
       ? submittedStatus
       : ((current?.status as string | undefined) ?? "planning");
-    writtenStatus = legacyStatus;
+    if (hasStatus) {
+      writtenStatus = legacyStatus;
+    }
 
     ({ error } = await supabase
       .from("projects")
-      .update({ ...basePayload, status: legacyStatus })
+      .update(
+        hasStatus ? { ...basePayload, status: legacyStatus } : basePayload
+      )
       .eq("id", id)
       .eq("workspace_id", workspaceId));
   }

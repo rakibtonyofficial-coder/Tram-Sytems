@@ -1,5 +1,6 @@
 import {
   assembleTaskViewTasks,
+  loadOpenBlockerCounts,
   loadWorkspaceMembers,
   type TaskDataRow,
   type TimeDataRow,
@@ -47,20 +48,26 @@ export default async function MyWorkPage() {
   const rows = (data ?? []) as unknown as TaskDataRow[];
   const projects = (projectData ?? []) as { id: string; name: string }[];
 
-  // Wave 2: time entries for exactly those tasks, aggregated in JS.
+  // Wave 2: time entries for exactly those tasks (aggregated in JS)
+  // plus open-blocker counts for the blocked badges.
   const taskIds = rows.map((row) => row.id);
   let timeRows: TimeDataRow[] = [];
+  let blockerCounts = new Map<string, number>();
   if (taskIds.length > 0) {
-    const { data: entryData } = await supabase
-      .from("time_entries")
-      .select("task_id, user_id, minutes, started_at")
-      .eq("workspace_id", workspaceId)
-      .in("task_id", taskIds)
-      .limit(5000);
-    timeRows = (entryData ?? []) as TimeDataRow[];
+    const [entryResult, counts] = await Promise.all([
+      supabase
+        .from("time_entries")
+        .select("task_id, user_id, minutes, started_at")
+        .eq("workspace_id", workspaceId)
+        .in("task_id", taskIds)
+        .limit(5000),
+      loadOpenBlockerCounts(supabase, workspaceId, taskIds),
+    ]);
+    timeRows = (entryResult.data ?? []) as TimeDataRow[];
+    blockerCounts = counts;
   }
 
-  const tasks = assembleTaskViewTasks(rows, timeRows);
+  const tasks = assembleTaskViewTasks(rows, timeRows, blockerCounts);
   const open = tasks.filter((task) => task.status !== "done");
   const mine = tasks.filter((task) => task.assignedTo === context.userId);
   const mineOpen = mine.filter((task) => task.status !== "done");
@@ -96,6 +103,8 @@ export default async function MyWorkPage() {
           members={membersResult.members}
           currentUserId={context.userId}
           projects={projects}
+          groupByOptions={["status", "assignee", "project", "priority"]}
+          showScope
         />
       )}
     </div>

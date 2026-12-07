@@ -1,7 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { startTimer, stopTimer } from "./actions";
+import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import {
+  startTimerInline,
+  stopTimerInline,
+} from "../../tasks/inline-actions";
 import styles from "../../ui/ui.module.css";
 
 export type TimerTaskOption = {
@@ -30,26 +34,6 @@ function formatElapsed(ms: number): string {
   return `${hours}:${pad(minutes)}:${pad(seconds)}`;
 }
 
-function TaskOptions({ tasks }: { tasks: TimerTaskOption[] }) {
-  const mine = tasks.filter((task) => task.mine);
-  const others = tasks.filter((task) => !task.mine);
-  const renderOption = (task: TimerTaskOption) => (
-    <option key={task.id} value={task.id}>
-      {task.title} · {task.projectName}
-    </option>
-  );
-  return (
-    <>
-      {mine.length > 0 && (
-        <optgroup label="Assigned to me">{mine.map(renderOption)}</optgroup>
-      )}
-      {others.length > 0 && (
-        <optgroup label="All open tasks">{others.map(renderOption)}</optgroup>
-      )}
-    </>
-  );
-}
-
 export default function TimerPanel({
   running,
   tasks,
@@ -59,13 +43,90 @@ export default function TimerPanel({
   tasks: TimerTaskOption[];
   timerReady: boolean;
 }) {
+  const router = useRouter();
+  const [localRunning, setLocalRunning] = useState<RunningTimer | null>(
+    running,
+  );
+  const [query, setQuery] = useState("");
+  const [selectedTaskId, setSelectedTaskId] = useState<string>(
+    tasks[0]?.id ?? "",
+  );
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
+  // Keep local state in step with the server (week navigation,
+  // a timer started/stopped elsewhere, router.refresh() below).
+  // Render-phase adjustment is the React-endorsed way to reset
+  // state on a prop change (same pattern as ui/task-list.tsx).
+  const [seenRunning, setSeenRunning] = useState(running);
+  if (seenRunning !== running) {
+    setSeenRunning(running);
+    setLocalRunning(running);
+  }
+
   useEffect(() => {
-    if (!running) return;
+    if (!localRunning) return;
     const timer = setInterval(() => setNowMs(Date.now()), 1000);
     return () => clearInterval(timer);
-  }, [running]);
+  }, [localRunning]);
+
+  const filteredTasks = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    if (!needle) return tasks;
+    return tasks.filter(
+      (task) =>
+        task.title.toLowerCase().includes(needle) ||
+        task.projectName.toLowerCase().includes(needle),
+    );
+  }, [tasks, query]);
+
+  // Keep a valid selection while the filter changes.
+  const effectiveSelectedId = filteredTasks.some(
+    (task) => task.id === selectedTaskId,
+  )
+    ? selectedTaskId
+    : (filteredTasks[0]?.id ?? "");
+
+  async function handleStart() {
+    const task = tasks.find((item) => item.id === effectiveSelectedId);
+    if (!task || busy) return;
+    setBusy(true);
+    setError(null);
+    const result = await startTimerInline(task.id);
+    setBusy(false);
+    if (!result.ok) {
+      setError(result.error);
+      return;
+    }
+    setLocalRunning({
+      id: result.entry.id,
+      taskId: task.id,
+      taskTitle: task.title,
+      projectId: task.projectId,
+      projectName: task.projectName,
+      startedAt: result.entry.startedAt,
+    });
+    setNowMs(Date.now());
+    // Refresh server data (stats strip, running-now list, grid)
+    // without a page reload.
+    router.refresh();
+  }
+
+  async function handleStop() {
+    if (!localRunning || busy) return;
+    const stopping = localRunning;
+    setBusy(true);
+    setError(null);
+    const result = await stopTimerInline(stopping.id);
+    setBusy(false);
+    if (!result.ok) {
+      setError(result.error);
+      return;
+    }
+    setLocalRunning(null);
+    router.refresh();
+  }
 
   return (
     <section className={styles.panel}>
@@ -76,12 +137,12 @@ export default function TimerPanel({
           (20261207003000_projects_depth.sql). Manual entries and the
           timesheet below keep working in the meantime.
         </p>
-      ) : running ? (
+      ) : localRunning ? (
         <>
           <p className={styles.panelHint}>
-            Running on <strong>{running.taskTitle}</strong> ·{" "}
-            {running.projectName} · started{" "}
-            {new Date(running.startedAt).toLocaleTimeString("en-GB", {
+            Running on <strong>{localRunning.taskTitle}</strong> ·{" "}
+            {localRunning.projectName} · started{" "}
+            {new Date(localRunning.startedAt).toLocaleTimeString("en-GB", {
               hour: "2-digit",
               minute: "2-digit",
             })}
@@ -91,14 +152,21 @@ export default function TimerPanel({
             style={{ fontSize: 34, fontWeight: 700, margin: "6px 0 16px" }}
             aria-live="off"
           >
-            {formatElapsed(nowMs - new Date(running.startedAt).getTime())}
+            {formatElapsed(nowMs - new Date(localRunning.startedAt).getTime())}
           </p>
-          <form action={stopTimer}>
-            <input type="hidden" name="entry_id" value={running.id} />
-            <button type="submit" className={styles.btnDanger}>
-              Stop timer
-            </button>
-          </form>
+          {error && (
+            <div className={styles.error} style={{ marginBottom: 12 }}>
+              {error}
+            </div>
+          )}
+          <button
+            type="button"
+            className={styles.btnDanger}
+            disabled={busy}
+            onClick={() => void handleStop()}
+          >
+            {busy ? "Stopping…" : "Stop timer"}
+          </button>
         </>
       ) : (
         <>
@@ -107,28 +175,68 @@ export default function TimerPanel({
             survives refreshes. Starting a new timer stops any other timer
             you have running.
           </p>
-          <form action={startTimer} className={styles.form}>
+          <div className={styles.form}>
             <label className={styles.field}>
               <span className={styles.label}>Task</span>
-              <select
-                className={styles.select}
-                name="task_id"
-                required
-                defaultValue={tasks[0]?.id ?? ""}
-              >
-                <TaskOptions tasks={tasks} />
-              </select>
+              <input
+                className={styles.input}
+                type="text"
+                placeholder="Search tasks or projects…"
+                autoComplete="off"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+              />
             </label>
+            <div
+              role="listbox"
+              aria-label="Tasks"
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: 6,
+                maxHeight: 220,
+                overflowY: "auto",
+              }}
+            >
+              {filteredTasks.map((task) => {
+                const selected = task.id === effectiveSelectedId;
+                return (
+                  <button
+                    key={task.id}
+                    type="button"
+                    role="option"
+                    aria-selected={selected}
+                    onClick={() => setSelectedTaskId(task.id)}
+                    className={selected ? styles.btnPrimary : styles.btnGhost}
+                    style={{
+                      justifyContent: "flex-start",
+                      padding: "9px 12px",
+                      fontSize: 12,
+                    }}
+                  >
+                    {task.title} · {task.projectName}
+                    {task.mine ? " · assigned to me" : ""}
+                  </button>
+                );
+              })}
+              {filteredTasks.length === 0 && (
+                <p className={styles.cardMeta}>
+                  No tasks match that search.
+                </p>
+              )}
+            </div>
+            {error && <div className={styles.error}>{error}</div>}
             <div>
               <button
-                type="submit"
+                type="button"
                 className={styles.btnPrimary}
-                disabled={tasks.length === 0}
+                disabled={tasks.length === 0 || !effectiveSelectedId || busy}
+                onClick={() => void handleStart()}
               >
-                Start timer
+                {busy ? "Starting…" : "Start timer"}
               </button>
             </div>
-          </form>
+          </div>
           {tasks.length === 0 && (
             <p className={styles.cardMeta}>
               No open tasks to time right now.

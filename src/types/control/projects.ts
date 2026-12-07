@@ -95,3 +95,30 @@ export const PROJECT_STATUSES: ProjectStatus[] = [
   "completed",
   "archived",
 ];
+
+/**
+ * Widened status set from the projects-depth migration
+ * (20261207003000): PROJECT_STATUSES above stays at the original five
+ * values on purpose — projects/[id]/actions.ts and
+ * projects/inline-actions.ts use it as the PRE-migration fallback list
+ * (a status outside it falls back to the project's current status when
+ * the depth columns are not live yet), so widening it would break that
+ * fallback. New surfaces (projects index filter + board, template /
+ * inline validation) use this list instead.
+ */
+export type ProjectStatusWide =
+  | ProjectStatus
+  | "not_started"
+  | "at_risk"
+  | "cancelled";
+
+export const PROJECT_STATUSES_WIDE: ProjectStatusWide[] = [
+  "planning",
+  "not_started",
+  "active",
+  "on_hold",
+  "at_risk",
+  "completed",
+  "cancelled",
+  "archived",
+];

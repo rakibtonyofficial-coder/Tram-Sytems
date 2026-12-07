@@ -1,11 +1,15 @@
 import Link from "next/link";
 import { getWorkspaceContext } from "@/lib/control/workspace";
 import { createClient } from "@/lib/supabase/server";
-import { addManualEntry, deleteTimeEntry } from "./actions";
+import ManualEntryForm from "./manual-entry-form";
 import TimerPanel, {
   type RunningTimer,
   type TimerTaskOption,
 } from "./timer-panel";
+import TimesheetGrid, {
+  type GridEntry,
+  type GridMember,
+} from "./timesheet-grid";
 import styles from "../../ui/ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
@@ -93,32 +97,6 @@ function formatDate(dateStr: string): string {
     month: "short",
     timeZone: "UTC",
   });
-}
-
-function GroupedTaskOptions({
-  tasks,
-  userId,
-}: {
-  tasks: TaskRow[];
-  userId: string;
-}) {
-  const mine = tasks.filter((task) => task.assigned_to === userId);
-  const others = tasks.filter((task) => task.assigned_to !== userId);
-  const renderOption = (task: TaskRow) => (
-    <option key={task.id} value={task.id}>
-      {task.title} · {task.projects?.name ?? "—"}
-    </option>
-  );
-  return (
-    <>
-      {mine.length > 0 && (
-        <optgroup label="Assigned to me">{mine.map(renderOption)}</optgroup>
-      )}
-      {others.length > 0 && (
-        <optgroup label="All open tasks">{others.map(renderOption)}</optgroup>
-      )}
-    </>
-  );
 }
 
 export default async function TimeTrackingPage({
@@ -261,6 +239,45 @@ export default async function TimeTrackingPage({
       : null;
 
   const canManageAny = ["owner", "admin", "manager"].includes(context.role);
+
+  // Timesheet grid data. Rows: members who have entries this week
+  // PLUS members with a running timer — exactly the user ids the
+  // batched profile fetch above already resolved, so no extra
+  // query waves. Entries: this week's stopped entries plus the
+  // running ones (minutes IS NULL); the grid buckets them by
+  // logged_on and counts running timers elapsed-to-now.
+  const weekDays = Array.from({ length: 7 }, (_, index) =>
+    addDays(weekStart, index),
+  );
+  const toGridEntry = (entry: TimeEntryRow): GridEntry => ({
+    id: entry.id,
+    userId: entry.user_id,
+    taskId: entry.task_id,
+    taskTitle: entry.tasks?.title ?? "Task",
+    projectId: entry.tasks?.project_id ?? "",
+    projectName: entry.tasks?.projects?.name ?? "—",
+    minutes: entry.minutes ?? null,
+    startedAt: entry.started_at ?? null,
+    note: entry.note,
+    loggedOn: entry.logged_on,
+    billable: entry.billable !== false,
+  });
+  const gridEntries: GridEntry[] = [
+    ...weekEntries.map(toGridEntry),
+    ...runningEntries
+      .filter(
+        (entry) => !weekEntries.some((week) => week.id === entry.id),
+      )
+      .map(toGridEntry),
+  ];
+  const gridMembers: GridMember[] = userIds
+    .map((userId) => ({ id: userId, name: personName(userId) }))
+    .sort((a, b) => {
+      const aMine = a.id === context.userId ? 0 : 1;
+      const bMine = b.id === context.userId ? 0 : 1;
+      if (aMine !== bMine) return aMine - bMine;
+      return a.name.localeCompare(b.name);
+    });
   const runningNames = runningEntries
     .slice(0, 3)
     .map((entry) => personName(entry.user_id))
@@ -379,165 +396,18 @@ export default async function TimeTrackingPage({
           )}
         </div>
 
-        <section className={styles.panel}>
-          <h2 className={styles.panelTitle}>Log time manually</h2>
-          <p className={styles.panelHint}>
-            For work already done — same entries the task pages create.
-          </p>
-          <form action={addManualEntry} className={styles.form}>
-            <label className={styles.field}>
-              <span className={styles.label}>Task *</span>
-              <select
-                className={styles.select}
-                name="task_id"
-                required
-                defaultValue={openTasks[0]?.id ?? ""}
-              >
-                <GroupedTaskOptions tasks={openTasks} userId={context.userId} />
-              </select>
-            </label>
-            <div className={styles.formRow}>
-              <label className={styles.field}>
-                <span className={styles.label}>Minutes *</span>
-                <input
-                  className={styles.input}
-                  name="minutes"
-                  type="number"
-                  min="1"
-                  step="5"
-                  required
-                />
-              </label>
-              <label className={styles.field}>
-                <span className={styles.label}>Date</span>
-                <input
-                  className={styles.input}
-                  name="logged_on"
-                  type="date"
-                  defaultValue={today}
-                />
-              </label>
-            </div>
-            <label className={styles.field}>
-              <span className={styles.label}>Note</span>
-              <input
-                className={styles.input}
-                name="note"
-                placeholder="What did you work on?"
-              />
-            </label>
-            <label className={styles.checkbox}>
-              <input type="checkbox" name="billable" defaultChecked />
-              Billable
-            </label>
-            <div>
-              <button
-                type="submit"
-                className={styles.btnPrimary}
-                disabled={openTasks.length === 0}
-              >
-                Log time
-              </button>
-            </div>
-          </form>
-        </section>
+        <ManualEntryForm tasks={timerTaskOptions} today={today} />
       </div>
 
-      <section className={styles.panel}>
-        <h2 className={styles.panelTitle}>
-          Timesheet · {formatDate(weekStart)} – {formatDate(weekEnd)}
-        </h2>
-        {weekEntries.length === 0 ? (
-          <div className={styles.empty}>
-            <p className={styles.emptyTitle}>No time logged this week</p>
-            <p className={styles.emptyText}>
-              Start a timer above or log time manually — entries land here.
-            </p>
-          </div>
-        ) : (
-          <div className={styles.tableWrap}>
-            <table className={styles.table}>
-              <thead>
-                <tr>
-                  <th>Date</th>
-                  <th>Member</th>
-                  <th>Task</th>
-                  <th>Project</th>
-                  <th>Duration</th>
-                  <th>Billable</th>
-                  <th>Note</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                {weekEntries.map((entry) => {
-                  const canDelete =
-                    entry.user_id === context.userId || canManageAny;
-                  return (
-                    <tr key={entry.id}>
-                      <td className={styles.cellMuted}>
-                        {formatDate(entry.logged_on)}
-                      </td>
-                      <td>{personName(entry.user_id)}</td>
-                      <td>
-                        {entry.tasks ? (
-                          <Link
-                            href={`/control/projects/${entry.tasks.project_id}/tasks/${entry.task_id}`}
-                          >
-                            {entry.tasks.title}
-                          </Link>
-                        ) : (
-                          "—"
-                        )}
-                      </td>
-                      <td className={styles.cellMuted}>
-                        {entry.tasks?.projects?.name ?? "—"}
-                      </td>
-                      <td className={styles.cellStrong}>
-                        {formatMinutes(entry.minutes ?? 0)}
-                      </td>
-                      <td>
-                        {entry.billable !== false ? (
-                          <span
-                            className={`${styles.badge} ${styles.badgeGreen}`}
-                          >
-                            Billable
-                          </span>
-                        ) : (
-                          <span className={styles.badge}>Non-billable</span>
-                        )}
-                      </td>
-                      <td className={styles.cellMuted}>{entry.note ?? "—"}</td>
-                      <td>
-                        {canDelete && (
-                          <form action={deleteTimeEntry}>
-                            <input
-                              type="hidden"
-                              name="entry_id"
-                              value={entry.id}
-                            />
-                            <input
-                              type="hidden"
-                              name="week"
-                              value={weekStart}
-                            />
-                            <button
-                              type="submit"
-                              className={`${styles.btnDanger} ${styles.btnSmall}`}
-                            >
-                              Delete
-                            </button>
-                          </form>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
+      <TimesheetGrid
+        initialEntries={gridEntries}
+        members={gridMembers}
+        weekDays={weekDays}
+        weekStart={weekStart}
+        weekEnd={weekEnd}
+        currentUserId={context.userId}
+        canManageAny={canManageAny}
+      />
     </div>
   );
 }

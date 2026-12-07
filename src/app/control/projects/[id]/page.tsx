@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   assembleTaskViewTasks,
+  loadOpenBlockerCounts,
   type TaskDataRow,
   type TimeDataRow,
 } from "@/lib/control/task-data";
@@ -13,7 +14,17 @@ import {
   type Task,
 } from "@/types/control/projects";
 import ProjectTasks from "./project-tasks";
-import { createDoc, deleteDoc, updateDoc } from "./docs-actions";
+import ProjectHeader from "./project-header";
+import ProjectTimeline, {
+  type TimelineDependency,
+} from "./project-timeline";
+import DocEditor from "./doc-editor";
+import type { OverviewWidgetsData } from "./overview-widgets";
+import {
+  MilestoneDueEditor,
+  MilestoneNameEditor,
+} from "../milestone-inline";
+import { createDoc } from "./docs-actions";
 import detail from "./detail.module.css";
 import {
   addMilestone,
@@ -63,19 +74,6 @@ type ProjectFileRow = {
 
 // Widened status set from the projects-depth migration. The shared
 // PROJECT_STATUSES list predates it, so the form uses this local list.
-const PROJECT_STATUS_OPTIONS = [
-  "planning",
-  "not_started",
-  "active",
-  "on_hold",
-  "at_risk",
-  "completed",
-  "cancelled",
-  "archived",
-];
-
-const PROJECT_PRIORITY_OPTIONS = ["low", "medium", "high", "urgent"];
-
 const PROJECT_CURRENCY_OPTIONS = ["BDT", "USD", "EUR"];
 
 function projectStatusBadge(status: string): string {
@@ -299,16 +297,190 @@ export default async function ProjectDetailPage({
     );
   };
 
-  const [timeResult, projectFiles] = await Promise.all([loadTime(), loadFiles()]);
+  // Recent comments (activity feed) + task dependencies (timeline
+  // arrows) ride the same wave B — both only need the task ids.
+  const loadComments = async (): Promise<
+    {
+      id: string;
+      task_id: string;
+      body: string;
+      created_by: string;
+      created_at: string;
+    }[]
+  > => {
+    if (allTaskIds.length === 0) return [];
+    const { data, error } = await supabase
+      .from("task_comments")
+      .select("id, task_id, body, created_by, created_at")
+      .eq("workspace_id", workspaceId)
+      .in("task_id", allTaskIds)
+      .order("created_at", { ascending: false })
+      .limit(40);
+    if (error) return [];
+    return (data ?? []) as {
+      id: string;
+      task_id: string;
+      body: string;
+      created_by: string;
+      created_at: string;
+    }[];
+  };
+
+  const loadDependencies = async (): Promise<TimelineDependency[]> => {
+    if (allTaskIds.length === 0) return [];
+    const { data, error } = await supabase
+      .from("task_dependencies")
+      .select("task_id, depends_on_task_id")
+      .eq("workspace_id", workspaceId)
+      .in("task_id", allTaskIds);
+    if (error) return [];
+    return (data ?? []).map((row) => ({
+      taskId: row.task_id as string,
+      dependsOnTaskId: row.depends_on_task_id as string,
+    }));
+  };
+
+  const [timeResult, projectFiles, blockerCounts, recentComments, dependencies] =
+    await Promise.all([
+      loadTime(),
+      loadFiles(),
+      loadOpenBlockerCounts(supabase, workspaceId, allTaskIds),
+      loadComments(),
+      loadDependencies(),
+    ]);
   const timeSummary = timeResult.summary;
 
   // The ClickUp dataset for the Tasks section (List + Board + modal):
-  // subtasks nested, time folded in, all assembled in JS.
-  const viewTasks = assembleTaskViewTasks(allTaskRows, timeResult.rows);
+  // subtasks nested, time folded in, blocker counts attached, all
+  // assembled in JS.
+  const viewTasks = assembleTaskViewTasks(
+    allTaskRows,
+    timeResult.rows,
+    blockerCounts
+  );
 
   const doneCount = tasks.filter((task) => task.status === "done").length;
   const progressPct =
     tasks.length > 0 ? Math.round((doneCount / tasks.length) * 100) : 0;
+
+  // ---- Overview widgets data ----
+  // Status breakdown, overdue/upcoming lists, milestone progress and
+  // the recent-activity feed, all derived from rows already loaded.
+  // NOTE on activity: the shared `activities` table only references
+  // contacts/companies/deals (no project_id/task_id columns), so
+  // project activity is NOT written there — the feed below is built
+  // from real project sources: task completions, task creations,
+  // comments and logged time.
+  const widgetToday = new Date().toISOString().slice(0, 10);
+  const isOpenTask = (task: Task) =>
+    task.status !== "done" && (task.status as string) !== "cancelled";
+  const taskRef = (task: Task) => ({
+    id: task.id,
+    title: task.title,
+    dueDate: task.due_date as string,
+    assigneeName: task.assigned_to
+      ? (memberName.get(task.assigned_to) ?? null)
+      : null,
+  });
+  const overdueTasks = tasks
+    .filter((task) => isOpenTask(task) && task.due_date && task.due_date < widgetToday)
+    .sort((a, b) => (a.due_date as string).localeCompare(b.due_date as string));
+  const upcomingTasks = tasks
+    .filter((task) => isOpenTask(task) && task.due_date && task.due_date >= widgetToday)
+    .sort((a, b) => (a.due_date as string).localeCompare(b.due_date as string))
+    .slice(0, 5);
+  const statusOrder = [
+    "todo",
+    "in_progress",
+    "review",
+    "blocked",
+    "done",
+    "cancelled",
+  ];
+  const statusBreakdown = statusOrder
+    .map((status) => ({
+      status,
+      count: tasks.filter((task) => task.status === status).length,
+    }))
+    .filter((row) => row.count > 0);
+  const milestoneWidgetRows = (milestones ?? []).map((milestone) => ({
+    id: milestone.id,
+    name: milestone.name,
+    dueDate: milestone.due_date,
+    completed: !!milestone.completed_at,
+    overdue:
+      !milestone.completed_at &&
+      !!milestone.due_date &&
+      milestone.due_date < widgetToday,
+  }));
+  const activityTimeLabel = (iso: string) => {
+    const then = new Date(iso).getTime();
+    const diffMs = new Date().getTime() - then;
+    const minutes = Math.floor(diffMs / 60000);
+    if (minutes < 1) return "just now";
+    if (minutes < 60) return `${minutes}m ago`;
+    const hours = Math.floor(minutes / 60);
+    if (hours < 24) return `${hours}h ago`;
+    const days = Math.floor(hours / 24);
+    if (days < 7) return `${days}d ago`;
+    return iso.slice(0, 10);
+  };
+  const taskTitleById = new Map(tasks.map((task) => [task.id, task.title]));
+  const activityItems: OverviewWidgetsData["activity"] = [
+    ...tasks
+      .filter((task) => task.completed_at)
+      .map((task) => ({
+        key: `done-${task.id}`,
+        text: `✓ Completed “${task.title}”`,
+        at: (task.completed_at ?? task.created_at) as string,
+        taskId: task.id as string | null,
+      })),
+    ...tasks.map((task) => ({
+      key: `created-${task.id}`,
+      text: `＋ Task created “${task.title}”`,
+      at: task.created_at,
+      taskId: task.id as string | null,
+    })),
+    ...recentComments.map((comment) => ({
+      key: `comment-${comment.id}`,
+      text: `💬 ${memberName.get(comment.created_by) ?? "Team member"} commented on “${taskTitleById.get(comment.task_id) ?? "a task"}”: ${comment.body.length > 90 ? `${comment.body.slice(0, 90)}…` : comment.body}`,
+      at: comment.created_at,
+      taskId: comment.task_id as string | null,
+    })),
+    ...timeResult.rows
+      .filter((row) => row.minutes != null && row.minutes > 0 && row.started_at)
+      .map((row, index) => ({
+        key: `time-${index}-${row.task_id}`,
+        text: `⏱ ${memberName.get(row.user_id) ?? "Team member"} logged ${formatMinutes(row.minutes as number)} on “${taskTitleById.get(row.task_id) ?? "a task"}”`,
+        at: row.started_at as string,
+        taskId: row.task_id as string | null,
+      })),
+  ]
+    .sort((a, b) => b.at.localeCompare(a.at))
+    .slice(0, 8)
+    .map((item) => ({
+      key: item.key,
+      text: item.text,
+      atLabel: activityTimeLabel(item.at),
+      taskId: item.taskId,
+    }));
+  const widgetsData: OverviewWidgetsData = {
+    statusBreakdown,
+    totalTasks: tasks.length,
+    overdue: overdueTasks.slice(0, 5).map(taskRef),
+    overdueCount: overdueTasks.length,
+    upcoming: upcomingTasks.map(taskRef),
+    milestones: milestoneWidgetRows,
+    milestonePct:
+      milestoneWidgetRows.length > 0
+        ? Math.round(
+            (milestoneWidgetRows.filter((row) => row.completed).length /
+              milestoneWidgetRows.length) *
+              100
+          )
+        : 0,
+    activity: activityItems,
+  };
 
   // Team display list: the creator and the manager are implicit
   // members; project_members rows add the rest (and are removable).
@@ -341,39 +513,8 @@ export default async function ProjectDetailPage({
       ? `${Number(project.budget).toLocaleString()} ${project.currency ?? "BDT"}`
       : null;
 
-  // ---- Timeline geometry (server-computed positions) ----
+  // ---- Timeline data (geometry lives in the client component) ----
   const todayStr = new Date().toISOString().slice(0, 10);
-  const toDayNumber = (dateStr: string) =>
-    new Date(`${dateStr}T00:00:00Z`).getTime() / 86400000;
-  const timelineDates: string[] = [todayStr];
-  if (project.start_date) timelineDates.push(project.start_date);
-  if (project.due_date) timelineDates.push(project.due_date);
-  for (const task of tasks) {
-    timelineDates.push(task.created_at.slice(0, 10));
-    if (task.due_date) timelineDates.push(task.due_date);
-  }
-  for (const milestone of milestones ?? []) {
-    if (milestone.due_date) timelineDates.push(milestone.due_date);
-  }
-  const timelineMin = timelineDates.reduce((a, b) => (a < b ? a : b));
-  const timelineMax = timelineDates.reduce((a, b) => (a > b ? a : b));
-  const timelineRange = Math.max(
-    1,
-    toDayNumber(timelineMax) - toDayNumber(timelineMin)
-  );
-  const timelinePct = (dateStr: string) =>
-    Math.min(
-      100,
-      Math.max(
-        0,
-        ((toDayNumber(dateStr) - toDayNumber(timelineMin)) / timelineRange) *
-          100
-      )
-    );
-  const timelineTodayPct = timelinePct(todayStr);
-  const datedMilestones = (milestones ?? []).filter(
-    (milestone) => milestone.due_date
-  );
 
   // ---- Docs tab data (project_docs; degrades like the other
   // depth panels when the migration has not run) ----
@@ -395,29 +536,21 @@ export default async function ProjectDetailPage({
 
   return (
     <div className={styles.page}>
-      <header className={styles.header}>
-        <div>
-          <p className={styles.kicker}>Brand You Brain / Delivery / Project</p>
-          <h1 className={styles.title}>{project.name}</h1>
-          <p className={styles.subtitle}>
-            {[
-              project.companies ? project.companies.name : "No client linked",
-              project.start_date ? `starts ${project.start_date}` : null,
-              project.due_date ? `due ${project.due_date}` : null,
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-          </p>
-        </div>
-        <div className={styles.headerActions}>
-          <span className={projectStatusBadge(project.status)}>
-            {project.status}
-          </span>
-          <Link href="/control/projects" className={styles.btnGhost}>
-            ← All projects
-          </Link>
-        </div>
-      </header>
+      <ProjectHeader
+        projectId={project.id}
+        initialName={project.name}
+        initialStatus={project.status}
+        initialPriority={project.priority ?? null}
+        initialManagerId={project.manager_id ?? null}
+        initialCompanyId={project.company_id ?? null}
+        initialStartDate={project.start_date ?? null}
+        initialDueDate={project.due_date ?? null}
+        members={members}
+        companies={(companies ?? []).map((company) => ({
+          id: company.id as string,
+          name: company.name as string,
+        }))}
+      />
 
       {query.error && (
         <div className={styles.error}>
@@ -518,8 +651,13 @@ export default async function ProjectDetailPage({
           className={styles.panelTitle}
           style={{ cursor: "pointer" }}
         >
-          Edit project details
+          Budget &amp; description
         </summary>
+        <p className={styles.panelHint}>
+          Name, status, priority, manager, client and dates now edit
+          inline in the header above — this panel keeps the budget and
+          the long description.
+        </p>
         <form
           action={updateProject}
           className={styles.form}
@@ -527,97 +665,6 @@ export default async function ProjectDetailPage({
         >
           <input type="hidden" name="id" value={project.id} />
           <div className={styles.formRow}>
-            <label className={styles.field}>
-              <span className={styles.label}>Project name *</span>
-              <input
-                className={styles.input}
-                name="name"
-                defaultValue={project.name}
-                required
-              />
-            </label>
-            <label className={styles.field}>
-              <span className={styles.label}>Client company</span>
-              <select
-                className={styles.select}
-                name="company_id"
-                defaultValue={project.company_id ?? ""}
-              >
-                <option value="">No company</option>
-                {(companies ?? []).map((company) => (
-                  <option key={company.id} value={company.id}>
-                    {company.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <div className={styles.formRow}>
-            <label className={styles.field}>
-              <span className={styles.label}>Status</span>
-              <select
-                className={styles.select}
-                name="status"
-                defaultValue={project.status}
-              >
-                {PROJECT_STATUS_OPTIONS.map((status) => (
-                  <option key={status} value={status}>
-                    {status}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className={styles.field}>
-              <span className={styles.label}>Start date</span>
-              <input
-                className={styles.input}
-                name="start_date"
-                type="date"
-                defaultValue={project.start_date ?? ""}
-              />
-            </label>
-          </div>
-          <div className={styles.formRow}>
-            <label className={styles.field}>
-              <span className={styles.label}>Due date</span>
-              <input
-                className={styles.input}
-                name="due_date"
-                type="date"
-                defaultValue={project.due_date ?? ""}
-              />
-            </label>
-            <label className={styles.field}>
-              <span className={styles.label}>Priority</span>
-              <select
-                className={styles.select}
-                name="priority"
-                defaultValue={project.priority ?? "medium"}
-              >
-                {PROJECT_PRIORITY_OPTIONS.map((priority) => (
-                  <option key={priority} value={priority}>
-                    {priority}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <div className={styles.formRow}>
-            <label className={styles.field}>
-              <span className={styles.label}>Manager</span>
-              <select
-                className={styles.select}
-                name="manager_id"
-                defaultValue={project.manager_id ?? ""}
-              >
-                <option value="">No manager</option>
-                {members.map((member) => (
-                  <option key={member.id} value={member.id}>
-                    {member.name}
-                  </option>
-                ))}
-              </select>
-            </label>
             <label className={styles.field}>
               <span className={styles.label}>Budget</span>
               <input
@@ -667,6 +714,7 @@ export default async function ProjectDetailPage({
         initialTasks={viewTasks}
         members={members}
         currentUserId={context.userId}
+        widgetsData={widgetsData}
       />
 
       <section className={styles.panel}>
@@ -684,30 +732,49 @@ export default async function ProjectDetailPage({
               <p className={styles.cellMuted}>No milestones yet.</p>
             ) : (
               <div>
-                {milestones.map((milestone) => (
+                {milestones.map((milestone) => {
+                  const daysUntil = milestone.due_date
+                    ? Math.round(
+                        (new Date(`${milestone.due_date}T00:00:00Z`).getTime() -
+                          new Date(`${todayStr}T00:00:00Z`).getTime()) /
+                          86400000
+                      )
+                    : null;
+                  const milestoneOverdue =
+                    !milestone.completed_at &&
+                    daysUntil !== null &&
+                    daysUntil < 0;
+                  const daysLabel =
+                    milestone.completed_at || daysUntil === null
+                      ? null
+                      : daysUntil === 0
+                        ? "due today"
+                        : daysUntil > 0
+                          ? `in ${daysUntil}d`
+                          : `${Math.abs(daysUntil)}d overdue`;
+                  return (
                   <div key={milestone.id} className={styles.listRow}>
                     <div className={styles.grow}>
-                      <span
-                        className={styles.cellStrong}
-                        style={
-                          milestone.completed_at
-                            ? { textDecoration: "line-through" }
-                            : undefined
-                        }
-                      >
-                        {milestone.name}
-                      </span>{" "}
+                      <MilestoneNameEditor
+                        milestoneId={milestone.id}
+                        initialName={milestone.name}
+                        completed={!!milestone.completed_at}
+                      />{" "}
                       <span className={styles.cellMuted}>
+                        <MilestoneDueEditor
+                          milestoneId={milestone.id}
+                          initialDueDate={milestone.due_date}
+                          overdue={milestoneOverdue}
+                        />
                         {[
-                          milestone.due_date
-                            ? `due ${milestone.due_date}`
-                            : "no due date",
+                          daysLabel,
                           milestone.completed_at
                             ? `completed ${milestone.completed_at.slice(0, 10)}`
                             : null,
                         ]
                           .filter(Boolean)
-                          .join(" · ")}
+                          .map((part) => ` · ${part}`)
+                          .join("")}
                       </span>
                     </div>
                     <form action={toggleMilestone}>
@@ -738,7 +805,8 @@ export default async function ProjectDetailPage({
                       </button>
                     </form>
                   </div>
-                ))}
+                  );
+                })}
               </div>
             )}
             <form
@@ -926,117 +994,33 @@ export default async function ProjectDetailPage({
       ) : tab === "timeline" ? (
         <section className={styles.panel}>
           <h2 className={styles.panelTitle}>Timeline</h2>
-          <p className={styles.panelHint}>
-            Each task runs from the day it was created to its due date; a
-            dot marks a task with no due date yet. Milestones appear as
-            diamonds on their due dates, and the pale line is today.
-          </p>
-          {tasks.length === 0 && datedMilestones.length === 0 ? (
-            <p className={styles.cellMuted}>
-              Nothing to place on a timeline yet — add a task or a
-              milestone and it will show up here.
-            </p>
-          ) : (
-            <div className={detail.timeline}>
-              <div className={detail.timelineAxis}>
-                <span>{timelineMin}</span>
-                <span>{timelineMax}</span>
-              </div>
-              {tasks.map((task) => {
-                const startDate = task.created_at.slice(0, 10);
-                const startPct = timelinePct(startDate);
-                const isDone = task.status === "done";
-                const isOverdue =
-                  !!task.due_date &&
-                  task.due_date < todayStr &&
-                  !isDone &&
-                  (task.status as string) !== "cancelled";
-                return (
-                  <div key={task.id} className={detail.timelineRow}>
-                    <div className={detail.timelineLabel}>
-                      <Link
-                        href={`/control/projects/${project.id}/tasks/${task.id}`}
-                      >
-                        {task.title}
-                      </Link>
-                      <span className={detail.timelineMeta}>
-                        {task.status}
-                        {task.due_date
-                          ? ` · due ${task.due_date}`
-                          : " · no due date"}
-                        {isDone ? " · ✓ done" : ""}
-                        {isOverdue ? " · overdue" : ""}
-                      </span>
-                    </div>
-                    <div className={detail.timelineTrack}>
-                      <span
-                        className={detail.timelineToday}
-                        style={{ left: `${timelineTodayPct}%` }}
-                      />
-                      {task.due_date ? (
-                        <span
-                          className={`${detail.timelineBar} ${
-                            isDone
-                              ? detail.timelineBarDone
-                              : isOverdue
-                                ? detail.timelineBarOverdue
-                                : ""
-                          }`}
-                          style={{
-                            left: `${startPct}%`,
-                            width: `${Math.max(
-                              timelinePct(task.due_date) - startPct,
-                              1.5
-                            )}%`,
-                          }}
-                        />
-                      ) : (
-                        <span
-                          className={detail.timelineDot}
-                          style={{ left: `${startPct}%` }}
-                        />
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-              {datedMilestones.map((milestone) => (
-                <div key={milestone.id} className={detail.timelineRow}>
-                  <div className={detail.timelineLabel}>
-                    ◆ {milestone.name}
-                    <span className={detail.timelineMeta}>
-                      milestone · due {milestone.due_date}
-                      {milestone.completed_at ? " · ✓ complete" : ""}
-                    </span>
-                  </div>
-                  <div className={detail.timelineTrack}>
-                    <span
-                      className={detail.timelineToday}
-                      style={{ left: `${timelineTodayPct}%` }}
-                    />
-                    <span
-                      className={`${detail.timelineDiamond} ${
-                        milestone.completed_at
-                          ? detail.timelineDiamondDone
-                          : ""
-                      }`}
-                      style={{
-                        left: `${timelinePct(milestone.due_date as string)}%`,
-                      }}
-                    />
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
+          <ProjectTimeline
+            projectId={project.id}
+            initialTasks={tasks.map((task) => ({
+              id: task.id,
+              title: task.title,
+              status: task.status,
+              startDate: task.start_date ?? null,
+              dueDate: task.due_date ?? null,
+              createdAt: task.created_at,
+            }))}
+            milestones={(milestones ?? []).map((milestone) => ({
+              id: milestone.id,
+              name: milestone.name,
+              dueDate: milestone.due_date,
+              completed: !!milestone.completed_at,
+            }))}
+            dependencies={dependencies}
+            todayStr={todayStr}
+          />
         </section>
       ) : (
         <>
           <section className={styles.panel}>
             <h2 className={styles.panelTitle}>Docs</h2>
             <p className={styles.panelHint}>
-              Project notes and documents, Notion-style — plain text with
-              line breaks, kept with the project.
+              Project notes and documents, Notion-style — Markdown with
+              in-place editing and autosave, kept with the project.
             </p>
             {docs === null ? (
               <MigrationNote>
@@ -1107,91 +1091,15 @@ export default async function ProjectDetailPage({
           </section>
 
           {docs !== null && activeDoc && (
-            <section className={styles.panel}>
-              <div
-                className={styles.linkRow}
-                style={{ justifyContent: "space-between" }}
-              >
-                <h2 className={styles.panelTitle}>{activeDoc.title}</h2>
-                <form action={deleteDoc}>
-                  <input
-                    type="hidden"
-                    name="project_id"
-                    value={project.id}
-                  />
-                  <input type="hidden" name="doc_id" value={activeDoc.id} />
-                  <button
-                    type="submit"
-                    className={`${styles.btnDanger} ${styles.btnSmall}`}
-                  >
-                    Delete doc
-                  </button>
-                </form>
-              </div>
-              <p className={styles.panelHint}>
-                Last updated {activeDoc.updated_at.slice(0, 10)} by{" "}
-                {activeDoc.updated_by
+            <DocEditor
+              projectId={project.id}
+              doc={activeDoc}
+              authorLabel={
+                activeDoc.updated_by
                   ? (memberName.get(activeDoc.updated_by) ?? "Team member")
-                  : (memberName.get(activeDoc.created_by) ?? "Team member")}
-              </p>
-              {activeDoc.content.trim() === "" ? (
-                <p className={styles.cellMuted}>
-                  This doc is empty — write it with Edit doc below.
-                </p>
-              ) : (
-                <div className={detail.docBody}>
-                  {activeDoc.content.split("\n").map((line, index) =>
-                    line.trim() === "" ? (
-                      <p key={index}>&nbsp;</p>
-                    ) : (
-                      <p key={index}>{line}</p>
-                    )
-                  )}
-                </div>
-              )}
-              <details style={{ marginTop: 18 }}>
-                <summary
-                  className={styles.panelTitle}
-                  style={{ cursor: "pointer", fontSize: 13 }}
-                >
-                  Edit doc
-                </summary>
-                <form
-                  action={updateDoc}
-                  className={styles.form}
-                  style={{ marginTop: 14 }}
-                >
-                  <input
-                    type="hidden"
-                    name="project_id"
-                    value={project.id}
-                  />
-                  <input type="hidden" name="doc_id" value={activeDoc.id} />
-                  <label className={styles.field}>
-                    <span className={styles.label}>Title *</span>
-                    <input
-                      className={styles.input}
-                      name="title"
-                      required
-                      defaultValue={activeDoc.title}
-                    />
-                  </label>
-                  <label className={styles.field}>
-                    <span className={styles.label}>Content</span>
-                    <textarea
-                      className={`${styles.textarea} ${detail.docTextarea}`}
-                      name="content"
-                      defaultValue={activeDoc.content}
-                    />
-                  </label>
-                  <div>
-                    <button type="submit" className={styles.btnPrimary}>
-                      Save doc
-                    </button>
-                  </div>
-                </form>
-              </details>
-            </section>
+                  : (memberName.get(activeDoc.created_by) ?? "Team member")
+              }
+            />
           )}
         </>
       )}
