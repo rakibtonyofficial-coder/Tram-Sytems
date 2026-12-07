@@ -673,21 +673,21 @@ function RevenueChart({
         >
           <defs>
             <linearGradient id="revenueFill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#8961C7" stopOpacity=".3" />
-              <stop offset="100%" stopColor="#8961C7" stopOpacity="0" />
+              <stop offset="0%" stopColor="#C93435" stopOpacity=".3" />
+              <stop offset="100%" stopColor="#C93435" stopOpacity="0" />
             </linearGradient>
           </defs>
           <path d={areaPath} fill="url(#revenueFill)" />
           <path
             d={linePath}
             fill="none"
-            stroke="#8961C7"
+            stroke="#C93435"
             strokeWidth="3"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
           {lastPoint && (
-            <circle cx={lastPoint[0]} cy={lastPoint[1]} r="5" fill="#8961C7" />
+            <circle cx={lastPoint[0]} cy={lastPoint[1]} r="5" fill="#C93435" />
           )}
         </svg>
 
@@ -926,7 +926,7 @@ export default function ControlDashboard({
                     height: 17,
                     padding: "0 5px",
                     borderRadius: 9,
-                    background: "#7650B5",
+                    background: "#A82024",
                     color: "#fff",
                     fontSize: 10,
                     fontWeight: 700,
@@ -1019,7 +1019,7 @@ export default function ControlDashboard({
                               {workspace.role}
                             </small>
                             {isCurrent && (
-                              <Check size={15} style={{ color: "#7650B5" }} />
+                              <Check size={15} style={{ color: "#A82024" }} />
                             )}
                           </button>
                         </form>
@@ -1031,7 +1031,7 @@ export default function ControlDashboard({
                       style={{ height: 38, cursor: "default" }}
                     >
                       <span>{workspaceName}</span>
-                      <Check size={15} style={{ color: "#7650B5" }} />
+                      <Check size={15} style={{ color: "#A82024" }} />
                     </div>
                   )}
 
@@ -1307,7 +1307,7 @@ export default function ControlDashboard({
                 <div
                   className="tc-focus-ring"
                   style={{
-                    background: `conic-gradient(#8961C7 0deg ${Math.round(
+                    background: `conic-gradient(#C93435 0deg ${Math.round(
                       (todaysFocus.completed + todaysFocus.remaining > 0
                         ? (todaysFocus.completed /
                             (todaysFocus.completed + todaysFocus.remaining)) *
