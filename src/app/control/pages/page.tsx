@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getWorkspaceContext } from "@/lib/control/workspace";
 import { createClient } from "@/lib/supabase/server";
+import { loadWebsiteCounts } from "@/lib/control/websites";
 import { PAGE_TEMPLATES } from "@/lib/control/page-templates";
 import { createPage, createSite } from "./actions";
 import PagesClient, { type PageListRow, type SiteLiteMap } from "./pages-client";
@@ -63,24 +64,12 @@ export default async function PagesPage({
   const sites = (sitesResult.data ?? []) as unknown as SiteListRow[];
   const pages = (pagesResult.data ?? []) as unknown as PageListRow[];
 
-  // View counts for the listed pages only: one scoped query,
-  // grouped in memory (previously every view row in the workspace).
-  const viewCounts: Record<string, number> = {};
-  if (pages.length > 0) {
-    const { data: viewRows } = await supabase
-      .from("page_views")
-      .select("site_page_id")
-      .eq("workspace_id", workspaceId)
-      .in(
-        "site_page_id",
-        pages.map((page) => page.id)
-      );
-    for (const row of viewRows ?? []) {
-      if (row.site_page_id) {
-        viewCounts[row.site_page_id] = (viewCounts[row.site_page_id] ?? 0) + 1;
-      }
-    }
-  }
+  // Aggregate view counts in Postgres so page traffic does not inflate
+  // the list response with one row per visit.
+  const counts = await loadWebsiteCounts(supabase, workspaceId, {
+    pageIds: pages.map((page) => page.id),
+  });
+  const viewCounts = Object.fromEntries(counts.pageViews);
 
   const sitesById: SiteLiteMap = {};
   for (const site of sites) {

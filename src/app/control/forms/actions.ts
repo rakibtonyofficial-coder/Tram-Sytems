@@ -168,6 +168,29 @@ export async function toggleFormActive(formData: FormData) {
   redirect("/control/forms");
 }
 
+export async function setFormActiveInline(
+  id: string,
+  isActive: boolean,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (!id) return { ok: false, error: "That form could not be found." };
+
+  const context = await getWorkspaceContext();
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("forms")
+    .update({ is_active: isActive })
+    .eq("id", id)
+    .eq("workspace_id", context.workspace.id);
+
+  if (error) {
+    return { ok: false, error: "Could not update the form. Your change was undone." };
+  }
+
+  revalidatePath("/control/forms");
+  revalidatePath(`/control/forms/${id}`);
+  return { ok: true };
+}
+
 export async function deleteForm(formData: FormData) {
   const context = await getWorkspaceContext();
   const supabase = await createClient();

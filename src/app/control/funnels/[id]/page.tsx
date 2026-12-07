@@ -13,6 +13,7 @@ import {
   updateStepSections,
 } from "../actions";
 import SectionEditor, { type FormOption } from "../../pages/section-editor";
+import SubmitButton from "../../ui/submit-button";
 import ui from "../../ui/ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
@@ -162,9 +163,7 @@ export default async function FunnelEditorPage({
               Funnel is published
             </label>
             <span className={ui.grow} />
-            <button type="submit" className={ui.btnPrimary}>
-              Save funnel
-            </button>
+            <SubmitButton label="Save funnel" pendingLabel="Saving…" />
           </div>
         </form>
       </section>
@@ -180,35 +179,28 @@ export default async function FunnelEditorPage({
               <input type="hidden" name="step_id" value={step.id} />
               <input type="hidden" name="funnel_id" value={funnel.id} />
               <input type="hidden" name="direction" value="up" />
-              <button
-                type="submit"
+              <SubmitButton
+                label="↑ Move up"
+                pendingLabel="Moving…"
                 className={`${ui.btnGhost} ${ui.btnSmall}`}
                 disabled={index === 0}
-              >
-                ↑ Move up
-              </button>
+              />
             </form>
             <form action={moveStep}>
               <input type="hidden" name="step_id" value={step.id} />
               <input type="hidden" name="funnel_id" value={funnel.id} />
               <input type="hidden" name="direction" value="down" />
-              <button
-                type="submit"
+              <SubmitButton
+                label="↓ Move down"
+                pendingLabel="Moving…"
                 className={`${ui.btnGhost} ${ui.btnSmall}`}
                 disabled={index === steps.length - 1}
-              >
-                ↓ Move down
-              </button>
+              />
             </form>
             <form action={deleteStep}>
               <input type="hidden" name="step_id" value={step.id} />
               <input type="hidden" name="funnel_id" value={funnel.id} />
-              <button
-                type="submit"
-                className={`${ui.btnDanger} ${ui.btnSmall}`}
-              >
-                Delete step
-              </button>
+              <SubmitButton label="Delete step" pendingLabel="Deleting…" className={`${ui.btnDanger} ${ui.btnSmall}`} />
             </form>
           </div>
 
@@ -222,12 +214,7 @@ export default async function FunnelEditorPage({
                 defaultValue={step.name}
                 aria-label="Step name"
               />
-              <button
-                type="submit"
-                className={`${ui.btnGhost} ${ui.btnSmall}`}
-              >
-                Rename step
-              </button>
+              <SubmitButton label="Rename step" pendingLabel="Saving…" className={`${ui.btnGhost} ${ui.btnSmall}`} />
             </div>
           </form>
 
@@ -239,9 +226,7 @@ export default async function FunnelEditorPage({
               forms={forms}
             />
             <div>
-              <button type="submit" className={ui.btnPrimary}>
-                Save step content
-              </button>
+              <SubmitButton label="Save step content" pendingLabel="Saving…" />
             </div>
           </form>
         </section>
@@ -261,9 +246,7 @@ export default async function FunnelEditorPage({
               placeholder="Step name, e.g. Checkout or Upsell"
               required
             />
-            <button type="submit" className={ui.btnPrimary}>
-              Add step
-            </button>
+            <SubmitButton label="Add step" pendingLabel="Adding…" />
           </div>
         </form>
       </section>
@@ -275,9 +258,7 @@ export default async function FunnelEditorPage({
         </p>
         <form action={deleteFunnel}>
           <input type="hidden" name="id" value={funnel.id} />
-          <button type="submit" className={ui.btnDanger}>
-            Delete funnel
-          </button>
+          <SubmitButton label="Delete funnel" pendingLabel="Deleting…" className={ui.btnDanger} />
         </form>
       </section>
     </main>

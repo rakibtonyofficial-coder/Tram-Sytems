@@ -10,6 +10,11 @@
   box-shadow: var(--tc-shadow);
   overflow-x: auto;
   scrollbar-width: none;
+  position: sticky;
+  top: 74px;
+  z-index: 20;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
 }
 
 .bar::-webkit-scrollbar {
@@ -28,6 +33,7 @@
   text-decoration: none;
   white-space: nowrap;
   transition: background 120ms ease, color 120ms ease;
+  min-height: 38px;
 }
 
 .item:hover {
@@ -62,6 +68,19 @@
   font-weight: 600;
   color: var(--tc-subtle);
   white-space: nowrap;
-  cursor: not-allowed;
+  cursor: default;
   opacity: 0.8;
+}
+
+@media (max-width: 760px) {
+  .bar {
+    top: 62px;
+    margin: 0 -15px 14px;
+    padding: 6px 10px;
+    border-right: 0;
+    border-left: 0;
+    border-radius: 0;
+  }
+  .item { min-height: 40px; padding: 8px 11px; }
+  .soonItem { min-height: 40px; }
 }

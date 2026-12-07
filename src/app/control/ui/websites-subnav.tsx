@@ -47,6 +47,7 @@ const SOON_ITEMS = [
   "Surveys",
   "Quizzes",
   "Chat Widget",
+  "Memberships",
   "Custom Domains",
 ];
 

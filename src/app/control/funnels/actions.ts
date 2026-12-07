@@ -271,16 +271,21 @@ export async function moveStep(formData: FormData) {
   if (index >= 0 && target >= 0 && target < list.length) {
     const current = list[index];
     const neighbour = list[target];
-    await supabase
-      .from("funnel_steps")
-      .update({ sort_order: neighbour.sort_order })
-      .eq("id", current.id)
-      .eq("workspace_id", context.workspace.id);
-    await supabase
-      .from("funnel_steps")
-      .update({ sort_order: current.sort_order })
-      .eq("id", neighbour.id)
-      .eq("workspace_id", context.workspace.id);
+    const [currentUpdate, neighbourUpdate] = await Promise.all([
+      supabase
+        .from("funnel_steps")
+        .update({ sort_order: neighbour.sort_order })
+        .eq("id", current.id)
+        .eq("workspace_id", context.workspace.id),
+      supabase
+        .from("funnel_steps")
+        .update({ sort_order: current.sort_order })
+        .eq("id", neighbour.id)
+        .eq("workspace_id", context.workspace.id),
+    ]);
+    if (currentUpdate.error || neighbourUpdate.error) {
+      redirect(`/control/funnels/${funnelId}?error=update-failed`);
+    }
   }
 
   revalidatePath(`/control/funnels/${funnelId}`);

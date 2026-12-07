@@ -15,18 +15,21 @@ export default function SubmitButton({
   label,
   pendingLabel = "Saving…",
   className,
+  disabled = false,
 }: {
   label: string;
   pendingLabel?: string;
   className?: string;
+  disabled?: boolean;
 }) {
   const { pending } = useFormStatus();
+  const isDisabled = pending || disabled;
 
   return (
     <button
       type="submit"
-      disabled={pending}
-      aria-disabled={pending}
+      disabled={isDisabled}
+      aria-disabled={isDisabled}
       className={className ?? styles.btnPrimary}
     >
       {pending ? pendingLabel : label}

@@ -6,6 +6,7 @@ import { contactName } from "@/types/control/crm";
 import type { Form, FormSubmission } from "@/types/control/forms";
 import { deleteForm, updateForm } from "../actions";
 import FieldBuilder from "./field-builder";
+import SubmitButton from "../../ui/submit-button";
 import ui from "../../ui/ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
@@ -27,27 +28,30 @@ export default async function FormEditorPage({
   const context = await getWorkspaceContext();
   const supabase = await createClient();
 
-  const { data: formData } = await supabase
-    .from("forms")
-    .select("*")
-    .eq("id", id)
-    .eq("workspace_id", context.workspace.id)
-    .maybeSingle();
+  const [formResult, submissionsResult] = await Promise.all([
+    supabase
+      .from("forms")
+      .select("*")
+      .eq("id", id)
+      .eq("workspace_id", context.workspace.id)
+      .maybeSingle(),
+    supabase
+      .from("form_submissions")
+      .select("id, workspace_id, form_id, contact_id, data, created_at, contacts(first_name, last_name)", { count: "exact" })
+      .eq("form_id", id)
+      .eq("workspace_id", context.workspace.id)
+      .order("created_at", { ascending: false })
+      .limit(100),
+  ]);
 
-  if (!formData) notFound();
+  if (!formResult.data) notFound();
+  const formData = formResult.data;
   const form = formData as Form;
   const fields = Array.isArray(form.fields) ? form.fields : [];
   const settings = form.settings ?? {};
 
-  const { data: submissionsData } = await supabase
-    .from("form_submissions")
-    .select("*, contacts(first_name, last_name)")
-    .eq("form_id", id)
-    .eq("workspace_id", context.workspace.id)
-    .order("created_at", { ascending: false })
-    .limit(100);
-
-  const submissions = (submissionsData ?? []) as SubmissionRow[];
+  const submissions = (submissionsResult.data ?? []) as unknown as SubmissionRow[];
+  const submissionCount = submissionsResult.count ?? submissions.length;
   const labelByKey = new Map(fields.map((field) => [field.key, field.label]));
 
   return (
@@ -57,7 +61,7 @@ export default async function FormEditorPage({
           <p className={ui.kicker}>Brand You Brain / Lead Capture</p>
           <h1 className={ui.title}>{form.name}</h1>
           <p className={ui.subtitle}>
-            Form in {context.workspace.name} · {submissions.length} submission{submissions.length === 1 ? "" : "s"}
+            Form in {context.workspace.name} · {submissionCount} submission{submissionCount === 1 ? "" : "s"}
           </p>
         </div>
         <div className={ui.headerActions}>
@@ -147,9 +151,7 @@ export default async function FormEditorPage({
           <FieldBuilder initialFields={fields} />
 
           <div>
-            <button type="submit" className={ui.btnPrimary}>
-              Save form
-            </button>
+            <SubmitButton label="Save form" pendingLabel="Saving…" />
           </div>
         </form>
       </section>
@@ -214,9 +216,7 @@ export default async function FormEditorPage({
         </p>
         <form action={deleteForm}>
           <input type="hidden" name="id" value={form.id} />
-          <button type="submit" className={ui.btnDanger}>
-            Delete form
-          </button>
+          <SubmitButton label="Delete form" pendingLabel="Deleting…" className={ui.btnDanger} />
         </form>
       </section>
     </main>

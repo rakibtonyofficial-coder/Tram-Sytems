@@ -1,25 +1,20 @@
-import Link from "next/link";
+import { ArrowUpRight, Filter, Plus, Workflow } from "lucide-react";
 import { getWorkspaceContext } from "@/lib/control/workspace";
 import { createClient } from "@/lib/supabase/server";
+import { loadWebsiteCounts } from "@/lib/control/websites";
 import { createFunnel } from "./actions";
+import FunnelList, { type FunnelListItem } from "./funnel-list";
 import SubmitButton from "../ui/submit-button";
 import ui from "../ui/ui.module.css";
+import w from "../ui/websites-ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
 export const instant = false;
 
-type FunnelRow = {
-  id: string;
-  name: string;
-  slug: string;
-  is_published: boolean;
-  created_at: string;
-};
-
 const ERROR_MESSAGES: Record<string, string> = {
-  "slug-taken":
-    "That URL slug is already in use. Slugs must be unique across every site, page and funnel, so please pick a different one.",
-  "missing-name": "Please give the funnel a name.",
+  "slug-taken": "That URL is already in use. Choose a different funnel name or slug.",
+  "missing-name": "Please enter a name for your funnel.",
+  "create-failed": "The funnel could not be created. Please try again.",
 };
 
 export default async function FunnelsPage({
@@ -27,153 +22,92 @@ export default async function FunnelsPage({
 }: {
   searchParams: Promise<{ error?: string }>;
 }) {
-  const context = await getWorkspaceContext();
+  const [context, params] = await Promise.all([getWorkspaceContext(), searchParams]);
   const supabase = await createClient();
-  const params = await searchParams;
+  const { data, error } = await supabase
+    .from("funnels")
+    .select("id, name, slug, is_published, created_at")
+    .eq("workspace_id", context.workspace.id)
+    .order("created_at", { ascending: false })
+    .limit(100);
 
-  // Funnels + step counts in ONE parallel wave (previously two
-  // sequential round trips), with the funnels select narrowed to
-  // the columns this table renders.
-  const [{ data, error }, { data: stepRows }] = await Promise.all([
-    supabase
-      .from("funnels")
-      .select("id, name, slug, is_published, created_at")
-      .eq("workspace_id", context.workspace.id)
-      .order("created_at", { ascending: false })
-      .limit(100),
-    supabase
-      .from("funnel_steps")
-      .select("funnel_id")
-      .eq("workspace_id", context.workspace.id),
-  ]);
+  const rawFunnels = data ?? [];
+  const counts = await loadWebsiteCounts(supabase, context.workspace.id, {
+    funnelIds: rawFunnels.map((funnel) => funnel.id as string),
+  });
+  const funnels: FunnelListItem[] = rawFunnels.map((funnel) => ({
+    id: funnel.id as string,
+    name: funnel.name as string,
+    slug: funnel.slug as string,
+    is_published: Boolean(funnel.is_published),
+    created_at: funnel.created_at as string,
+    stepCount: counts.funnelSteps.get(funnel.id as string) ?? 0,
+  }));
+  const publishedCount = funnels.filter((funnel) => funnel.is_published).length;
+  const stepCount = funnels.reduce((sum, funnel) => sum + funnel.stepCount, 0);
 
-  const funnels = (data ?? []) as FunnelRow[];
-
-  const counts = new Map<string, number>();
-  for (const row of stepRows ?? []) {
-    counts.set(row.funnel_id, (counts.get(row.funnel_id) ?? 0) + 1);
-  }
+  const stats = [
+    { label: "Funnels", value: funnels.length, hint: "Built in this workspace", icon: Workflow },
+    { label: "Published", value: publishedCount, hint: "Live public journeys", icon: ArrowUpRight },
+    { label: "Steps", value: stepCount, hint: "Across your funnels", icon: Filter },
+  ];
 
   return (
     <main className={ui.page}>
       <header className={ui.header}>
         <div>
           <p className={ui.kicker}>Brand You Brain / Websites</p>
-          <h1 className={ui.title}>
-            <em>Funnels</em>
-          </h1>
+          <h1 className={ui.title}>Funnels that <em>flow</em></h1>
           <p className={ui.subtitle}>
-            {`${funnels.length} funnel${funnels.length === 1 ? "" : "s"} in ${context.workspace.name}`}
+            Build connected landing, offer, and follow-up pages for {context.workspace.name}.
           </p>
+        </div>
+        <div className={ui.headerActions}>
+          <a href="#create-funnel" className={ui.btnPrimary}><Plus size={16} /> New funnel</a>
         </div>
       </header>
 
-      {error && (
-        <div className={ui.notice}>
-          The CRM tables are not live on Supabase yet. Run the CRM foundation
-          migration (supabase/migrations) in the Supabase SQL Editor, then reload
-          this page.
-        </div>
-      )}
-      {params.error && (
-        <div className={ui.error}>
-          {ERROR_MESSAGES[params.error] ??
-            "Something went wrong saving that funnel. Please check the fields and try again."}
-        </div>
-      )}
+      {error && <div className={ui.notice}>The funnels tables are not available yet. Apply the Websites and Funnels Supabase migration, then reload this page.</div>}
+      {params.error && <div className={ui.error}>{ERROR_MESSAGES[params.error] ?? "Something went wrong. Please try again."}</div>}
 
-      <section className={ui.panel}>
-        <h2 className={ui.panelTitle}>All funnels</h2>
-        <p className={ui.panelHint}>
-          Multi-step journeys — publish a funnel to get its public link.
-        </p>
-        {funnels.length === 0 && !error ? (
-          <div className={ui.empty}>
-            <p className={ui.emptyTitle}>No funnels yet</p>
-            <p className={ui.emptyText}>
-              Create the first one below — it starts with a Landing step and a
-              Thank you step, ready to customise.
-            </p>
-          </div>
-        ) : (
-          <div className={ui.tableWrap}>
-            <table className={ui.table}>
-              <thead>
-                <tr>
-                  <th>Name</th>
-                  <th>Status</th>
-                  <th>Steps</th>
-                  <th>Created</th>
-                  <th>Public link</th>
-                </tr>
-              </thead>
-              <tbody>
-                {funnels.map((funnel) => (
-                  <tr key={funnel.id}>
-                    <td>
-                      <Link href={`/control/funnels/${funnel.id}`}>
-                        {funnel.name}
-                      </Link>
-                      <div className={ui.cellMuted}>/{funnel.slug}</div>
-                    </td>
-                    <td>
-                      {funnel.is_published ? (
-                        <span className={`${ui.badge} ${ui.badgeGreen}`}>
-                          Published
-                        </span>
-                      ) : (
-                        <span className={ui.badge}>Draft</span>
-                      )}
-                    </td>
-                    <td>{counts.get(funnel.id) ?? 0}</td>
-                    <td className={ui.cellMuted}>
-                      {new Date(funnel.created_at).toLocaleDateString()}
-                    </td>
-                    <td>
-                      {funnel.is_published ? (
-                        <span className={ui.mono}>/go/{funnel.slug}</span>
-                      ) : (
-                        <span className={ui.cellMuted}>—</span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
+      <div className={ui.stats}>
+        {stats.map((stat) => {
+          const Icon = stat.icon;
+          return (
+            <article key={stat.label} className={`${ui.stat} ${w.elevate}`}>
+              <div className={w.statTop}><span className={ui.statLabel}>{stat.label}</span><Icon size={17} aria-hidden /></div>
+              <span className={ui.statValue}>{stat.value}</span>
+              <span className={ui.statHint}>{stat.hint}</span>
+            </article>
+          );
+        })}
+      </div>
 
-      <section className={ui.panel} id="create-funnel">
-        <h2 className={ui.panelTitle}>Create a funnel</h2>
-        <p className={ui.panelHint}>
-          You will land on the funnel editor to build out the steps.
-        </p>
+      <FunnelList funnels={funnels} />
+
+      <section id="create-funnel" className={`${ui.panel} ${w.createPanel}`}>
+        <div className={w.createHeading}>
+          <div className={w.createIcon}><Workflow size={19} /></div>
+          <div>
+            <h2 className={ui.panelTitle}>Create a funnel</h2>
+            <p className={ui.panelHint}>Start with two ready-to-edit steps: a landing page and a thank-you page.</p>
+          </div>
+        </div>
         <form action={createFunnel} className={ui.form}>
           <div className={ui.formRow}>
             <label className={ui.field}>
               <span className={ui.label}>Funnel name *</span>
-              <input className={ui.input} name="name" required />
+              <input className={ui.input} name="name" placeholder="e.g. Website redesign offer" required />
+            </label>
+            <label className={`${ui.field} ${ui.grow}`}>
+              <span className={ui.label}>URL slug (optional)</span>
+              <input className={ui.input} name="slug" placeholder="Auto-generated from name" />
             </label>
             <label className={ui.field}>
-              <span className={ui.label}>Slug (optional)</span>
-              <input
-                className={ui.input}
-                name="slug"
-                placeholder="auto from name"
-              />
+              <span className={ui.label}>Accent colour</span>
+              <input className={ui.input} name="primary_color" placeholder="#C93435" />
             </label>
-            <label className={ui.field}>
-              <span className={ui.label}>Primary colour</span>
-              <input
-                className={ui.input}
-                name="primary_color"
-                placeholder="#D92D20"
-              />
-            </label>
-          </div>
-          <div>
-            <SubmitButton label="Create funnel" pendingLabel="Creating…" />
+            <div className={w.createSubmit}><SubmitButton label="Create funnel" pendingLabel="Creating…" /></div>
           </div>
         </form>
       </section>

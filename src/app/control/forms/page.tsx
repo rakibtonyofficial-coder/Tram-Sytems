@@ -1,154 +1,112 @@
 import Link from "next/link";
+import { ArrowUpRight, ClipboardList, Plus, Send, Users } from "lucide-react";
 import { getWorkspaceContext } from "@/lib/control/workspace";
 import { createClient } from "@/lib/supabase/server";
-import type { Form } from "@/types/control/forms";
-import { createForm, toggleFormActive } from "./actions";
+import { loadWebsiteCounts } from "@/lib/control/websites";
+import { createForm } from "./actions";
+import FormsClient, { type FormListItem } from "./forms-client";
+import SubmitButton from "../ui/submit-button";
 import ui from "../ui/ui.module.css";
+import w from "../ui/websites-ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
 export const instant = false;
+
+const ERROR_MESSAGES: Record<string, string> = {
+  "missing-name": "Please enter a name for your form.",
+  "create-failed": "The form could not be created. Please try again.",
+  "update-failed": "The form could not be updated. Please try again.",
+};
 
 export default async function FormsPage({
   searchParams,
 }: {
   searchParams: Promise<{ error?: string }>;
 }) {
-  const context = await getWorkspaceContext();
+  const [context, params] = await Promise.all([getWorkspaceContext(), searchParams]);
   const supabase = await createClient();
-  const params = await searchParams;
-
   const { data, error } = await supabase
     .from("forms")
-    .select("*")
+    .select("id, name, description, is_active, created_at")
     .eq("workspace_id", context.workspace.id)
     .order("created_at", { ascending: false })
     .limit(200);
 
-  const forms = (data ?? []) as Form[];
+  const forms = (data ?? []) as FormListItem[];
+  const counts = await loadWebsiteCounts(supabase, context.workspace.id, {
+    formIds: forms.map((form) => form.id),
+  });
+  const submissionCounts = Object.fromEntries(counts.formSubmissions);
+  const activeCount = forms.filter((form) => form.is_active).length;
+  const totalSubmissions = [...counts.formSubmissions.values()].reduce((sum, count) => sum + count, 0);
 
-  // Submission counts per form: one query, grouped in memory.
-  const { data: submissionRows } = await supabase
-    .from("form_submissions")
-    .select("form_id")
-    .eq("workspace_id", context.workspace.id);
-
-  const counts = new Map<string, number>();
-  for (const row of submissionRows ?? []) {
-    counts.set(row.form_id, (counts.get(row.form_id) ?? 0) + 1);
-  }
+  const stats = [
+    { label: "Forms", value: forms.length, hint: "In this workspace", icon: ClipboardList },
+    { label: "Active", value: activeCount, hint: "Accepting responses", icon: Send },
+    { label: "Submissions", value: totalSubmissions, hint: "Across your forms", icon: Users },
+  ];
 
   return (
     <main className={ui.page}>
       <header className={ui.header}>
         <div>
           <p className={ui.kicker}>Brand You Brain / Lead Capture</p>
-          <h1 className={ui.title}>Forms</h1>
+          <h1 className={ui.title}>Forms that <em>convert</em></h1>
           <p className={ui.subtitle}>
-            {forms.length} form{forms.length === 1 ? "" : "s"} in {context.workspace.name}
+            Capture leads for {context.workspace.name}. Every form has a shareable public link and can create a CRM contact.
           </p>
+        </div>
+        <div className={ui.headerActions}>
+          <Link href="/control/pages" className={ui.btnGhost}>Embed in a page <ArrowUpRight size={15} /></Link>
+          <a href="#create-form" className={ui.btnPrimary}><Plus size={16} /> New form</a>
         </div>
       </header>
 
       {error && (
         <div className={ui.notice}>
-          The CRM tables are not live on Supabase yet. Run the CRM foundation
-          migration (supabase/migrations) in the Supabase SQL Editor, then reload
-          this page.
+          The forms tables are not available yet. Apply the Supabase forms migration, then reload this page.
         </div>
       )}
       {params.error && (
-        <div className={ui.error}>
-          Something went wrong saving that form. Please check the fields and try again.
-        </div>
+        <div className={ui.error}>{ERROR_MESSAGES[params.error] ?? "Something went wrong. Please try again."}</div>
       )}
 
-      {forms.length === 0 && !error ? (
-        <div className={ui.empty}>
-          <p className={ui.emptyTitle}>No forms yet</p>
-          <p className={ui.emptyText}>
-            Create the first one below — every form gets a public link that feeds submissions straight into this workspace.
-          </p>
-        </div>
-      ) : (
-        <div className={ui.tableWrap}>
-          <table className={ui.table}>
-            <thead>
-              <tr>
-                <th>Name</th>
-                <th>Status</th>
-                <th>Submissions</th>
-                <th>Created</th>
-                <th>Public link</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {forms.map((form) => (
-                <tr key={form.id}>
-                  <td>
-                    <Link href={`/control/forms/${form.id}`}>{form.name}</Link>
-                    {form.description ? (
-                      <div className={ui.cellMuted}>{form.description}</div>
-                    ) : null}
-                  </td>
-                  <td>
-                    <span className={`${ui.badge} ${form.is_active ? ui.badgeGreen : ""}`}>
-                      {form.is_active ? "Active" : "Off"}
-                    </span>
-                  </td>
-                  <td>{counts.get(form.id) ?? 0}</td>
-                  <td className={ui.cellMuted}>
-                    {new Date(form.created_at).toLocaleDateString()}
-                  </td>
-                  <td>
-                    <input
-                      className={`${ui.input} ${ui.mono}`}
-                      readOnly
-                      value={`/f/${form.id}`}
-                      style={{ width: 190 }}
-                      aria-label={`Public link for ${form.name}`}
-                    />
-                  </td>
-                  <td>
-                    <form action={toggleFormActive}>
-                      <input type="hidden" name="id" value={form.id} />
-                      <input
-                        type="hidden"
-                        name="is_active"
-                        value={form.is_active ? "false" : "true"}
-                      />
-                      <button type="submit" className={`${ui.btnGhost} ${ui.btnSmall}`}>
-                        {form.is_active ? "Turn off" : "Turn on"}
-                      </button>
-                    </form>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      <div className={ui.stats}>
+        {stats.map((stat) => {
+          const Icon = stat.icon;
+          return (
+            <article key={stat.label} className={`${ui.stat} ${w.elevate}`}>
+              <div className={w.statTop}><span className={ui.statLabel}>{stat.label}</span><Icon size={17} aria-hidden /></div>
+              <span className={ui.statValue}>{stat.value}</span>
+              <span className={ui.statHint}>{stat.hint}</span>
+            </article>
+          );
+        })}
+      </div>
 
-      <section className={ui.panel}>
-        <h2 className={ui.panelTitle}>Create a form</h2>
-        <p className={ui.panelHint}>
-          You will land on the form editor to add fields and publish the link.
-        </p>
+      <FormsClient initialForms={forms} submissionCounts={submissionCounts} />
+
+      <section id="create-form" className={`${ui.panel} ${w.createPanel}`}>
+        <div className={w.createHeading}>
+          <div className={w.createIcon}><ClipboardList size={19} /></div>
+          <div>
+            <h2 className={ui.panelTitle}>Create a form</h2>
+            <p className={ui.panelHint}>Start with a name. You can add fields and customize the success experience next.</p>
+          </div>
+        </div>
         <form action={createForm} className={ui.form}>
           <div className={ui.formRow}>
             <label className={ui.field}>
               <span className={ui.label}>Form name *</span>
-              <input className={ui.input} name="name" required />
+              <input className={ui.input} name="name" placeholder="e.g. Project inquiry" required />
             </label>
-            <label className={ui.field}>
+            <label className={`${ui.field} ${ui.grow}`}>
               <span className={ui.label}>Description</span>
-              <input className={ui.input} name="description" />
+              <input className={ui.input} name="description" placeholder="Tell visitors what this form is for" />
             </label>
-          </div>
-          <div>
-            <button type="submit" className={ui.btnPrimary}>
-              Create form
-            </button>
+            <div className={w.createSubmit}>
+              <SubmitButton label="Create form" pendingLabel="Creating…" />
+            </div>
           </div>
         </form>
       </section>
