@@ -35,32 +35,38 @@ export const getWorkspaceContext = cache(
   // ignored), and only on a cookie miss does the fallback decide.
   const preferredWorkspaceId = cookieStore.get("tc_active_workspace")?.value;
 
-  const [preferredResult, fallbackResult] = await Promise.all([
-    preferredWorkspaceId
-      ? supabase
-          .from("workspace_members")
-          .select("id, workspace_id, user_id, role, created_at")
-          .eq("user_id", user.id)
-          .eq("workspace_id", preferredWorkspaceId)
-          .maybeSingle()
-      : Promise.resolve({ data: null, error: null }),
-    supabase
+  let membership: WorkspaceMembership | null = null;
+
+  if (preferredWorkspaceId) {
+    const { data, error } = await supabase
+      .from("workspace_members")
+      .select("id, workspace_id, user_id, role, created_at")
+      .eq("user_id", user.id)
+      .eq("workspace_id", preferredWorkspaceId)
+      .maybeSingle();
+
+    if (error) {
+      throw new Error("Unable to verify workspace membership.");
+    }
+    membership = data as WorkspaceMembership | null;
+  }
+
+  // The common path uses the preferred workspace cookie and performs only
+  // one membership lookup. Query the fallback only when there is no valid
+  // preferred membership, instead of always paying for both queries.
+  if (!membership) {
+    const { data, error } = await supabase
       .from("workspace_members")
       .select("id, workspace_id, user_id, role, created_at")
       .eq("user_id", user.id)
       .order("created_at", { ascending: true })
       .limit(1)
-      .maybeSingle(),
-  ]);
+      .maybeSingle();
 
-  let membership = preferredResult.data;
-
-  if (!membership) {
-    if (fallbackResult.error) {
+    if (error) {
       throw new Error("Unable to verify workspace membership.");
     }
-
-    membership = fallbackResult.data;
+    membership = data as WorkspaceMembership | null;
   }
 
   if (!membership) {
