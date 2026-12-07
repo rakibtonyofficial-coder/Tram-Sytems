@@ -234,7 +234,7 @@ export default function PageBuilder({
 
       {/* ── Top bar: identity, status, publish, save ─────────────── */}
       <div className={styles.topbar}>
-        {sitePages.length > 1 && (
+        {sitePages.length >= 1 && (
           <label className={styles.topbarField}>
             <span className={styles.topbarLabel}>Page on this site</span>
             <select
