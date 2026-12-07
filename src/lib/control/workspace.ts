@@ -15,13 +15,16 @@ export const getWorkspaceContext = cache(
   async (): Promise<WorkspaceContext> => {
   const supabase = await createClient();
 
-  // 1. Verify authentication. The cookie read is local to the request,
-  // so it runs alongside the auth round trip instead of waiting for it.
-  const [{ data: authData, error: authError }, cookieStore] =
-    await Promise.all([supabase.auth.getUser(), cookies()]);
-  const user = authData.user;
+  // The proxy already refreshes and verifies the session JWT. Verify its
+  // claims here instead of making a second network request to Auth with
+  // getUser() on every authenticated navigation.
+  const [{ data: claimsData, error: authError }, cookieStore] =
+    await Promise.all([supabase.auth.getClaims(), cookies()]);
+  const claims = claimsData?.claims;
+  const userId = typeof claims?.sub === "string" ? claims.sub : null;
+  const email = typeof claims?.email === "string" ? claims.email : null;
 
-  if (authError || !user) {
+  if (authError || !userId) {
     redirect("/control/login");
   }
 
@@ -41,7 +44,7 @@ export const getWorkspaceContext = cache(
     const { data, error } = await supabase
       .from("workspace_members")
       .select("id, workspace_id, user_id, role, created_at")
-      .eq("user_id", user.id)
+      .eq("user_id", userId)
       .eq("workspace_id", preferredWorkspaceId)
       .maybeSingle();
 
@@ -58,7 +61,7 @@ export const getWorkspaceContext = cache(
     const { data, error } = await supabase
       .from("workspace_members")
       .select("id, workspace_id, user_id, role, created_at")
-      .eq("user_id", user.id)
+      .eq("user_id", userId)
       .order("created_at", { ascending: true })
       .limit(1)
       .maybeSingle();
@@ -90,8 +93,8 @@ export const getWorkspaceContext = cache(
 
   // 4. Return the verified workspace context
   return {
-    userId: user.id,
-    email: user.email ?? null,
+    userId,
+    email,
     workspace: workspace as Workspace,
     membership: membership as WorkspaceMembership,
     role: membership.role as WorkspaceMembership["role"],
