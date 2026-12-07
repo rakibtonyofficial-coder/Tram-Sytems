@@ -216,7 +216,7 @@ export async function convertLead(formData: FormData) {
 
   const id = text(formData, "id");
   if (!id) {
-    redirect("/control/crm/leads");
+    redirect("/control/crm/leads?error=lead-not-found");
   }
 
   const { data: lead } = await supabase

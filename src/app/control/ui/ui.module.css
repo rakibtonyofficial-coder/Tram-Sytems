@@ -17,6 +17,13 @@
   justify-content: space-between;
   gap: 20px;
   flex-wrap: wrap;
+  /* The app shell's sticky topbar is 74px tall with a higher
+     z-index. Without a scroll margin, scroll-into-view (and anchor
+     jumps) park the header directly underneath the topbar, where
+     its action links — e.g. a task's "Back to project" — are
+     covered and swallow clicks. Stop 90px early so the header and
+     its links land fully below the topbar. */
+  scroll-margin-top: 90px;
 }
 .kicker {
   font-size: 10px;

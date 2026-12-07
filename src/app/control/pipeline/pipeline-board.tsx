@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRef, useState, type DragEvent, type MouseEvent } from "react";
 import Drawer from "../ui/drawer";
+import SubmitButton from "../ui/submit-button";
 import { createDeal, moveDeal } from "./actions";
 import styles from "../ui/ui.module.css";
 
@@ -268,12 +269,10 @@ export default function PipelineBoard({
               </option>
             ))}
           </select>
-          <button
-            type="submit"
+          <SubmitButton
+            label="Add deal"
             className={`${styles.btnPrimary} ${styles.btnSmall}`}
-          >
-            Add deal
-          </button>
+          />
         </form>
       </section>
 

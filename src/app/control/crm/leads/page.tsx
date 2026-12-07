@@ -9,6 +9,7 @@ import {
   updateLeadScore,
   updateLeadStatus,
 } from "./actions";
+import SubmitButton from "../../ui/submit-button";
 import styles from "../../ui/ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
@@ -48,7 +49,7 @@ const ERROR_MESSAGES: Record<string, string> = {
     "Something went wrong saving that change. Please try again.",
   "convert-failed": "That lead could not be converted. Please try again.",
   "no-pipeline":
-    "No sales pipeline exists in this workspace yet — a lead can only convert into a deal once a pipeline with stages exists.",
+    "Set up a pipeline first (Sales → Pipelines) — a deal needs somewhere to land.",
   "lead-not-found": "That lead could not be found in this workspace.",
   "invalid-owner": "That person is not a member of this workspace.",
 };
@@ -722,9 +723,7 @@ export default async function LeadsPage({
             <textarea className={styles.textarea} name="requirements" />
           </label>
           <div>
-            <button type="submit" className={styles.btnPrimary}>
-              Add lead
-            </button>
+            <SubmitButton label="Add lead" />
           </div>
         </form>
       </section>

@@ -21,10 +21,6 @@ type PipelineRow = {
   archived_at?: string | null;
 };
 
-type StageCountRow = {
-  pipeline_id: string;
-};
-
 type OpenDealRow = {
   pipeline_id: string;
   value: number | string | null;
@@ -81,15 +77,21 @@ export default async function SalesPipelinesPage({
   const openDeals = new Map<string, { count: number; value: number; currency: string }>();
 
   if (pipelineIds.length > 0) {
-    const { data: stageData } = await supabase
-      .from("pipeline_stages")
-      .select("pipeline_id")
-      .eq("workspace_id", workspaceId)
-      .in("pipeline_id", pipelineIds);
-
-    for (const row of (stageData ?? []) as StageCountRow[]) {
-      stageCounts.set(row.pipeline_id, (stageCounts.get(row.pipeline_id) ?? 0) + 1);
-    }
+    // Count stages per pipeline with the same single-pipeline eq()
+    // lookup the pipeline detail page uses. The previous batched
+    // .in("pipeline_id", …) row count could silently come back
+    // empty and render "0 stages" for pipelines that have stages;
+    // an exact head count per pipeline cannot drift that way.
+    await Promise.all(
+      pipelineIds.map(async (pipelineId) => {
+        const { count } = await supabase
+          .from("pipeline_stages")
+          .select("id", { count: "exact", head: true })
+          .eq("workspace_id", workspaceId)
+          .eq("pipeline_id", pipelineId);
+        stageCounts.set(pipelineId, count ?? 0);
+      }),
+    );
 
     const { data: dealData } = await supabase
       .from("deals")

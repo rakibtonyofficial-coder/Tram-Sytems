@@ -3,6 +3,7 @@ import { getWorkspaceContext } from "@/lib/control/workspace";
 import { createClient } from "@/lib/supabase/server";
 import { PROJECT_STATUSES, type Project } from "@/types/control/projects";
 import { createProject } from "./actions";
+import SubmitButton from "../ui/submit-button";
 import styles from "../ui/ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
@@ -234,9 +235,7 @@ export default async function ProjectsPage({
             <textarea className={styles.textarea} name="description" />
           </label>
           <div>
-            <button type="submit" className={styles.btnPrimary}>
-              Create project
-            </button>
+            <SubmitButton label="Create project" />
           </div>
         </form>
       </section>

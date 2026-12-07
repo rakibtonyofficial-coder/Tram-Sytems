@@ -5,6 +5,7 @@ import { CrmNotReadyNotice } from "../crm-header";
 import { createContact, importContacts } from "./actions";
 import ContactsTable, { type ContactTableRow, type TagOption } from "./contacts-table";
 import type { ContactDepth, Tag } from "./types";
+import SubmitButton from "../../ui/submit-button";
 import styles from "../../ui/ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
@@ -515,9 +516,7 @@ export default async function ContactsPage({
             <textarea className={styles.textarea} name="notes" />
           </label>
           <div>
-            <button type="submit" className={styles.btnPrimary}>
-              Add contact
-            </button>
+            <SubmitButton label="Add contact" />
           </div>
         </form>
       </section>

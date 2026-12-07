@@ -1,8 +1,29 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useFormStatus } from "react-dom";
 import { quickAddTask } from "./quick-add-actions";
 import styles from "../ui/ui.module.css";
+
+/**
+ * The bar's submit button: disables itself while the quick-add
+ * action is pending so a double click / double Enter cannot create
+ * the task twice. Also stays disabled until a project exists.
+ */
+function QuickAddButton({ disabled }: { disabled: boolean }) {
+  const { pending } = useFormStatus();
+
+  return (
+    <button
+      type="submit"
+      className={styles.btnPrimary}
+      disabled={disabled || pending}
+      aria-disabled={disabled || pending}
+    >
+      {pending ? "Saving…" : "Add task"}
+    </button>
+  );
+}
 
 export type QuickAddProjectOption = {
   id: string;
@@ -69,13 +90,7 @@ export default function QuickAddTask({
           style={{ width: "auto" }}
           aria-label="Due date"
         />
-        <button
-          type="submit"
-          className={styles.btnPrimary}
-          disabled={!hasProjects}
-        >
-          Add task
-        </button>
+        <QuickAddButton disabled={!hasProjects} />
       </form>
     </section>
   );

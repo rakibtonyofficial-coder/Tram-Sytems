@@ -10,6 +10,7 @@ import {
   type InvoiceTotals,
 } from "@/types/control/invoicing";
 import { createInvoice } from "./actions";
+import SubmitButton from "../ui/submit-button";
 import ui from "../ui/ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
@@ -308,9 +309,7 @@ export default async function InvoicesPage({
             <textarea className={ui.textarea} name="notes" placeholder="Payment terms, thank-you note..." />
           </label>
           <div>
-            <button type="submit" className={ui.btnPrimary}>
-              Create draft invoice
-            </button>
+            <SubmitButton label="Create draft invoice" />
           </div>
         </form>
       </section>

@@ -2,6 +2,11 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import {
+  activateWorkspaceCookie,
+  findWorkspaceIdBySlug,
+  seedDefaultPipeline,
+} from "@/lib/control/default-pipeline";
 import { createClient } from "@/lib/supabase/server";
 
 export async function createWorkspace(formData: FormData) {
@@ -35,6 +40,20 @@ export async function createWorkspace(formData: FormData) {
   if (error) {
     console.error("Workspace creation failed:", error.message);
     redirect("/control/setup?error=creation-failed");
+  }
+
+  // Same post-creation steps as onboarding: seed the default sales
+  // pipeline and make the new workspace the active one. Both are
+  // best-effort and must never fail the creation that succeeded.
+  const workspaceId = await findWorkspaceIdBySlug(supabase, slug);
+  if (workspaceId) {
+    await seedDefaultPipeline(supabase, workspaceId, user.id);
+    try {
+      await activateWorkspaceCookie(workspaceId);
+    } catch {
+      // Cookie failed to set — the dashboard still loads with the
+      // fallback workspace resolution.
+    }
   }
 
   redirect("/control/dashboard");
