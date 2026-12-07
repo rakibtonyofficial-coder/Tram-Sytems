@@ -249,7 +249,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-weight: 550;
-  cursor: text;
+  cursor: pointer;
   padding: 3px 5px;
   margin-left: -5px;
   border-radius: 6px;

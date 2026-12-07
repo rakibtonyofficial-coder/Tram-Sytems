@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { formatMinutes } from "@/lib/control/people";
@@ -340,11 +341,13 @@ export default function TaskDetailClient({
                 >
                   ✓
                 </button>
-                <span
+                <Link
+                  href={`/control/projects/${task.projectId}/tasks/${subtask.id}`}
                   className={`${styles.modalSubTitle} ${subtask.status === "done" ? styles.modalSubTitleDone : ""}`}
+                  title={`Open ${subtask.title}`}
                 >
                   {subtask.title}
-                </span>
+                </Link>
                 {subtask.assignedTo && (
                   <Avatar
                     userId={subtask.assignedTo}
@@ -427,6 +430,14 @@ export default function TaskDetailClient({
                 />
               </Menu>
             </span>
+            {task.assignedTo && (
+              <Link
+                href={`/control/team/people/${task.assignedTo}`}
+                className={styles.modalLink}
+              >
+                View team profile ↗
+              </Link>
+            )}
           </div>
 
           <div>

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   useCallback,
   useEffect,
@@ -407,23 +408,10 @@ function TaskRow({
   onToggleSelect: () => void;
 }) {
   const [menu, setMenu] = useState<CellMenu>(null);
-  const [editingTitle, setEditingTitle] = useState(false);
-  const [titleDraft, setTitleDraft] = useState(task.title);
   const today = todayStr();
   const done = task.status === "done";
   const overdue = isOverdue(task.dueDate, task.status, today);
   const subtaskDone = task.subtasks.filter((s) => s.status === "done").length;
-
-  async function commitTitle() {
-    setEditingTitle(false);
-    const trimmed = titleDraft.trim();
-    if (!trimmed || trimmed === task.title) {
-      setTitleDraft(task.title);
-      return;
-    }
-    const ok = await applyPatch(task.id, { title: trimmed });
-    if (!ok) setTitleDraft(task.title);
-  }
 
   // Completing from the round checkbox asks first when blockers are
   // still open (inline confirm popover — never a silent block).
@@ -484,38 +472,14 @@ function TaskRow({
       </span>
 
       <div className={styles.titleCell}>
-        {editingTitle ? (
-          <input
-            className={styles.titleInput}
-            value={titleDraft}
-            autoFocus
-            onChange={(event) => setTitleDraft(event.target.value)}
-            onBlur={() => void commitTitle()}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") {
-                event.preventDefault();
-                (event.target as HTMLInputElement).blur();
-              }
-              if (event.key === "Escape") {
-                setTitleDraft(task.title);
-                setEditingTitle(false);
-              }
-            }}
-            aria-label="Task title"
-          />
-        ) : (
-          <span
-            className={styles.titleText}
-            onClick={() => {
-              setTitleDraft(task.title);
-              setEditingTitle(true);
-            }}
-            onDoubleClick={onOpen}
-            title={task.title}
-          >
-            {task.title}
-          </span>
-        )}
+        <Link
+          className={styles.titleText}
+          href={`/control/projects/${task.projectId}/tasks/${task.id}`}
+          title={`Open ${task.title}`}
+          prefetch
+        >
+          {task.title}
+        </Link>
         <BlockedBadge count={task.openBlockerCount} />
       </div>
 
@@ -1106,6 +1070,7 @@ export function TaskListView({
   defaultScope = "all",
   hideToolbar = false,
 }: TaskListViewProps) {
+  const router = useRouter();
   const { tasks, applyPatch } = state;
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
@@ -1323,7 +1288,7 @@ export function TaskListView({
                               showProject={showProject}
                               expanded={isExpanded}
                               onToggleExpand={() => toggleExpand(task.id)}
-                              onOpen={() => setModalTaskId(task.id)}
+                              onOpen={() => router.push(`/control/projects/${task.projectId}/tasks/${task.id}`)}
                               applyPatch={applyPatch}
                               selected={selectedIds.has(task.id)}
                               selectionActive={selectionActive}

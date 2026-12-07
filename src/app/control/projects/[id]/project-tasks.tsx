@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type {
   TaskViewMember,
@@ -45,6 +46,7 @@ export default function ProjectTasks({
   /** Overview widgets (server-computed); rows open this store's modal. */
   widgetsData?: OverviewWidgetsData;
 }) {
+  const router = useRouter();
   const state = useTaskState(initialTasks);
   const [view, setView] = useState<"list" | "board">("list");
   const [modalTaskId, setModalTaskId] = useState<string | null>(null);
@@ -66,7 +68,12 @@ export default function ProjectTasks({
   return (
     <section>
       {widgetsData && (
-        <OverviewWidgets data={widgetsData} onOpenTask={setModalTaskId} />
+        <OverviewWidgets
+          data={widgetsData}
+          onOpenTask={(taskId) =>
+            router.push(`/control/projects/${projectId}/tasks/${taskId}`)
+          }
+        />
       )}
       <div
         className={styles.linkRow}
@@ -124,7 +131,9 @@ export default function ProjectTasks({
             onMove={(taskId, status) =>
               void state.applyPatch(taskId, { status })
             }
-            onOpen={setModalTaskId}
+            onOpen={(taskId) =>
+              router.push(`/control/projects/${projectId}/tasks/${taskId}`)
+            }
             projectId={projectId}
             onQuickAddTask={state.applyOptimisticAdd}
             onConfirmQuickAdd={state.applyConfirmAdd}

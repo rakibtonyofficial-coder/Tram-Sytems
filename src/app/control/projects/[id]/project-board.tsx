@@ -249,6 +249,7 @@ export default function ProjectBoard({
         key={task.id}
         className={styles.boardCard}
         draggable
+        onMouseEnter={() => router.prefetch(`/control/projects/${projectId ?? task.projectId}/tasks/${task.id}`)}
         onDragStart={(event) => handleDragStart(event, task.id)}
         onDragEnd={handleDragEnd}
         onClick={() => handleCardClick(task.id)}
