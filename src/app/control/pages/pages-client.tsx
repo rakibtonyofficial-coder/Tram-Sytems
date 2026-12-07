@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { LoaderCircle } from "lucide-react";
 import { deletePageInline, togglePagePublished } from "./inline-actions";
 import ListToast from "./list-toast";
 import StatusPill, { pageStatus } from "./status-pill";
@@ -40,26 +41,37 @@ export default function PagesClient({
 }) {
   const [pages, setPages] = useState(initialPages);
   const [confirmId, setConfirmId] = useState<string | null>(null);
+  const [pendingIds, setPendingIds] = useState<Set<string>>(() => new Set());
   const [note, setNote] = useState<{
     text: string;
     error?: boolean;
   } | null>(null);
 
   async function toggle(page: PageListRow) {
+    if (pendingIds.has(page.id)) return;
     const next = !page.is_published;
+    setPendingIds((current) => new Set(current).add(page.id));
     setPages((current) =>
       current.map((entry) =>
         entry.id === page.id ? { ...entry, is_published: next } : entry
       )
     );
-    const result = await togglePagePublished(page.id, next);
-    if (!result.ok) {
-      setPages((current) =>
-        current.map((entry) =>
-          entry.id === page.id ? { ...entry, is_published: !next } : entry
-        )
-      );
-      setNote({ text: result.error, error: true });
+    try {
+      const result = await togglePagePublished(page.id, next);
+      if (!result.ok) {
+        setPages((current) =>
+          current.map((entry) =>
+            entry.id === page.id ? { ...entry, is_published: !next } : entry
+          )
+        );
+        setNote({ text: result.error, error: true });
+      }
+    } finally {
+      setPendingIds((current) => {
+        const nextIds = new Set(current);
+        nextIds.delete(page.id);
+        return nextIds;
+      });
     }
   }
 
@@ -152,7 +164,10 @@ export default function PagesClient({
                       className={`${ui.btnGhost} ${ui.btnSmall}`}
                       onClick={() => toggle(page)}
                       aria-pressed={page.is_published}
+                      disabled={pendingIds.has(page.id)}
+                      aria-busy={pendingIds.has(page.id)}
                     >
+                      {pendingIds.has(page.id) && <LoaderCircle size={13} className={w.spin} aria-hidden />}
                       {page.is_published ? "Unpublish" : "Publish"}
                     </button>
                     {confirmId === page.id ? (

@@ -40,16 +40,12 @@ export default async function ProjectsPage({
       ? params.status
       : "";
 
-  let query = supabase
+  const query = supabase
     .from("projects")
     .select("*, companies(name)")
     .eq("workspace_id", context.workspace.id)
     .order("created_at", { ascending: false })
     .limit(200);
-
-  if (statusFilter) {
-    query = query.eq("status", statusFilter);
-  }
 
   // These three datasets do not depend on each other. Fetch them in one
   // parallel wave so the page pays the latency of one database round trip,
@@ -151,67 +147,6 @@ export default async function ProjectsPage({
           try again.
         </div>
       )}
-
-      <section className={styles.panel}>
-        <div className={styles.toolbar}>
-          <form method="get" className={styles.toolbar}>
-            <input type="hidden" name="view" value={view} />
-            <select
-              className={styles.select}
-              name="status"
-              defaultValue={statusFilter}
-            >
-              <option value="">All statuses</option>
-              {PROJECT_STATUSES_WIDE.map((status) => (
-                <option key={status} value={status}>
-                  {status}
-                </option>
-              ))}
-            </select>
-            <button
-              type="submit"
-              className={`${styles.btnGhost} ${styles.btnSmall}`}
-            >
-              Filter
-            </button>
-          </form>
-          <Link
-            href={`/control/projects?view=${view}&status=archived`}
-            className={
-              statusFilter === "archived"
-                ? `${styles.btnPrimary} ${styles.btnSmall}`
-                : `${styles.btnGhost} ${styles.btnSmall}`
-            }
-          >
-            Archived
-          </Link>
-          <span className={styles.grow} />
-          <Link
-            href={`/control/projects?view=list${
-              statusFilter ? `&status=${statusFilter}` : ""
-            }`}
-            className={
-              view === "list"
-                ? `${styles.btnPrimary} ${styles.btnSmall}`
-                : `${styles.btnGhost} ${styles.btnSmall}`
-            }
-          >
-            List
-          </Link>
-          <Link
-            href={`/control/projects?view=board${
-              statusFilter ? `&status=${statusFilter}` : ""
-            }`}
-            className={
-              view === "board"
-                ? `${styles.btnPrimary} ${styles.btnSmall}`
-                : `${styles.btnGhost} ${styles.btnSmall}`
-            }
-          >
-            Board
-          </Link>
-        </div>
-      </section>
 
       {!error && (
         <ProjectsIndexClient

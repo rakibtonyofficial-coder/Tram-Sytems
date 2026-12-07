@@ -56,7 +56,6 @@ export async function createSite(formData: FormData) {
 }
 
 export async function updateSite(formData: FormData) {
-  const context = await getWorkspaceContext();
   const supabase = await createClient();
 
   const id = text(formData, "id");
@@ -79,8 +78,7 @@ export async function updateSite(formData: FormData) {
       theme: parseTheme(formData),
       is_published: formData.get("is_published") === "on",
     })
-    .eq("id", id)
-    .eq("workspace_id", context.workspace.id);
+    .eq("id", id);
 
   if (error) {
     redirect(
@@ -95,7 +93,6 @@ export async function updateSite(formData: FormData) {
 }
 
 export async function deleteSite(formData: FormData) {
-  const context = await getWorkspaceContext();
   const supabase = await createClient();
 
   const id = text(formData, "id");
@@ -106,8 +103,7 @@ export async function deleteSite(formData: FormData) {
   const { error } = await supabase
     .from("sites")
     .delete()
-    .eq("id", id)
-    .eq("workspace_id", context.workspace.id);
+    .eq("id", id);
 
   if (error) {
     redirect("/control/pages?error=delete-failed");
@@ -154,7 +150,6 @@ export async function createPage(formData: FormData) {
 }
 
 export async function updatePage(formData: FormData) {
-  const context = await getWorkspaceContext();
   const supabase = await createClient();
 
   const id = text(formData, "id");
@@ -177,8 +172,7 @@ export async function updatePage(formData: FormData) {
       is_published: formData.get("is_published") === "on",
       sections: parseSections(text(formData, "sections_json")),
     })
-    .eq("id", id)
-    .eq("workspace_id", context.workspace.id);
+    .eq("id", id);
 
   if (error) {
     redirect(
@@ -194,7 +188,6 @@ export async function updatePage(formData: FormData) {
 }
 
 export async function deletePage(formData: FormData) {
-  const context = await getWorkspaceContext();
   const supabase = await createClient();
 
   const id = text(formData, "id");
@@ -205,8 +198,7 @@ export async function deletePage(formData: FormData) {
   const { error } = await supabase
     .from("site_pages")
     .delete()
-    .eq("id", id)
-    .eq("workspace_id", context.workspace.id);
+    .eq("id", id);
 
   if (error) {
     redirect(`/control/pages/${id}?error=delete-failed`);

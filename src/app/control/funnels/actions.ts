@@ -100,7 +100,6 @@ export async function createFunnel(formData: FormData) {
 }
 
 export async function updateFunnel(formData: FormData) {
-  const context = await getWorkspaceContext();
   const supabase = await createClient();
 
   const id = text(formData, "id");
@@ -123,8 +122,7 @@ export async function updateFunnel(formData: FormData) {
       theme: parseTheme(formData),
       is_published: formData.get("is_published") === "on",
     })
-    .eq("id", id)
-    .eq("workspace_id", context.workspace.id);
+    .eq("id", id);
 
   if (error) {
     redirect(
@@ -140,7 +138,6 @@ export async function updateFunnel(formData: FormData) {
 }
 
 export async function deleteFunnel(formData: FormData) {
-  const context = await getWorkspaceContext();
   const supabase = await createClient();
 
   const id = text(formData, "id");
@@ -151,8 +148,7 @@ export async function deleteFunnel(formData: FormData) {
   const { error } = await supabase
     .from("funnels")
     .delete()
-    .eq("id", id)
-    .eq("workspace_id", context.workspace.id);
+    .eq("id", id);
 
   if (error) {
     redirect(`/control/funnels/${id}?error=delete-failed`);
@@ -198,7 +194,6 @@ export async function addStep(formData: FormData) {
 }
 
 export async function renameStep(formData: FormData) {
-  const context = await getWorkspaceContext();
   const supabase = await createClient();
 
   const stepId = text(formData, "step_id");
@@ -211,8 +206,7 @@ export async function renameStep(formData: FormData) {
   const { error } = await supabase
     .from("funnel_steps")
     .update({ name })
-    .eq("id", stepId)
-    .eq("workspace_id", context.workspace.id);
+    .eq("id", stepId);
 
   if (error) {
     redirect(`/control/funnels/${funnelId}?error=update-failed`);
@@ -223,7 +217,6 @@ export async function renameStep(formData: FormData) {
 }
 
 export async function deleteStep(formData: FormData) {
-  const context = await getWorkspaceContext();
   const supabase = await createClient();
 
   const stepId = text(formData, "step_id");
@@ -235,8 +228,7 @@ export async function deleteStep(formData: FormData) {
   const { error } = await supabase
     .from("funnel_steps")
     .delete()
-    .eq("id", stepId)
-    .eq("workspace_id", context.workspace.id);
+    .eq("id", stepId);
 
   if (error) {
     redirect(`/control/funnels/${funnelId}?error=delete-failed`);
@@ -247,7 +239,6 @@ export async function deleteStep(formData: FormData) {
 }
 
 export async function moveStep(formData: FormData) {
-  const context = await getWorkspaceContext();
   const supabase = await createClient();
 
   const stepId = text(formData, "step_id");
@@ -261,7 +252,6 @@ export async function moveStep(formData: FormData) {
     .from("funnel_steps")
     .select("id, sort_order")
     .eq("funnel_id", funnelId)
-    .eq("workspace_id", context.workspace.id)
     .order("sort_order", { ascending: true })
     .order("created_at", { ascending: true });
 
@@ -275,13 +265,11 @@ export async function moveStep(formData: FormData) {
       supabase
         .from("funnel_steps")
         .update({ sort_order: neighbour.sort_order })
-        .eq("id", current.id)
-        .eq("workspace_id", context.workspace.id),
+        .eq("id", current.id),
       supabase
         .from("funnel_steps")
         .update({ sort_order: current.sort_order })
-        .eq("id", neighbour.id)
-        .eq("workspace_id", context.workspace.id),
+        .eq("id", neighbour.id),
     ]);
     if (currentUpdate.error || neighbourUpdate.error) {
       redirect(`/control/funnels/${funnelId}?error=update-failed`);
@@ -293,7 +281,6 @@ export async function moveStep(formData: FormData) {
 }
 
 export async function updateStepSections(formData: FormData) {
-  const context = await getWorkspaceContext();
   const supabase = await createClient();
 
   const stepId = text(formData, "step_id");
@@ -305,8 +292,7 @@ export async function updateStepSections(formData: FormData) {
   const { error } = await supabase
     .from("funnel_steps")
     .update({ sections: parseSections(text(formData, "sections_json")) })
-    .eq("id", stepId)
-    .eq("workspace_id", context.workspace.id);
+    .eq("id", stepId);
 
   if (error) {
     redirect(`/control/funnels/${funnelId}?error=update-failed`);

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ChevronDown, ChevronRight, Globe } from "lucide-react";
+import { ChevronDown, ChevronRight, Globe, LoaderCircle } from "lucide-react";
 import type { SiteTheme } from "@/types/control/pages";
 import { deleteSite, updateSite } from "./actions";
 import { toggleSitePublished } from "./inline-actions";
@@ -94,17 +94,24 @@ function SiteRow({
   onError: (text: string) => void;
 }) {
   const [published, setPublished] = useState(site.is_published);
+  const [publishing, setPublishing] = useState(false);
 
   const firstPage = pages[0];
   const firstLivePage = pages.find((page) => page.is_published);
 
   async function togglePublish() {
+    if (publishing) return;
     const next = !published;
     setPublished(next);
-    const result = await toggleSitePublished(site.id, next);
-    if (!result.ok) {
-      setPublished(!next);
-      onError(result.error);
+    setPublishing(true);
+    try {
+      const result = await toggleSitePublished(site.id, next);
+      if (!result.ok) {
+        setPublished(!next);
+        onError(result.error);
+      }
+    } finally {
+      setPublishing(false);
     }
   }
 
@@ -148,8 +155,11 @@ function SiteRow({
             aria-pressed={published}
             title={published ? "Unpublish this site" : "Publish this site"}
             className={`${w.pill} ${published ? w.pillLive : ""}`}
+            disabled={publishing}
+            aria-busy={publishing}
           >
             <span className={w.pillDot} aria-hidden />
+            {publishing && <LoaderCircle size={13} className={w.spin} aria-hidden />}
             {published ? "Published" : "Draft"}
           </button>
           {firstPage ? (

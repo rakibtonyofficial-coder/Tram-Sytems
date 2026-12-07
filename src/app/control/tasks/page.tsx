@@ -130,6 +130,7 @@ export default async function MyWorkPage() {
           projects={projects}
           groupByOptions={["status", "assignee", "project", "priority"]}
           showScope
+          defaultScope="mine"
         />
       )}
     </div>

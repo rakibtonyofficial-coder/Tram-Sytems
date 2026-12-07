@@ -102,7 +102,6 @@ export async function createForm(formData: FormData) {
 }
 
 export async function updateForm(formData: FormData) {
-  const context = await getWorkspaceContext();
   const supabase = await createClient();
 
   const id = text(formData, "id");
@@ -132,8 +131,7 @@ export async function updateForm(formData: FormData) {
       fields: parseFields(text(formData, "fields_json")),
       settings,
     })
-    .eq("id", id)
-    .eq("workspace_id", context.workspace.id);
+    .eq("id", id);
 
   if (error) {
     redirect(`/control/forms/${id}?error=update-failed`);
@@ -145,7 +143,6 @@ export async function updateForm(formData: FormData) {
 }
 
 export async function toggleFormActive(formData: FormData) {
-  const context = await getWorkspaceContext();
   const supabase = await createClient();
 
   const id = text(formData, "id");
@@ -156,8 +153,7 @@ export async function toggleFormActive(formData: FormData) {
   const { error } = await supabase
     .from("forms")
     .update({ is_active: formData.get("is_active") === "true" })
-    .eq("id", id)
-    .eq("workspace_id", context.workspace.id);
+    .eq("id", id);
 
   if (error) {
     redirect("/control/forms?error=update-failed");
@@ -174,25 +170,20 @@ export async function setFormActiveInline(
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   if (!id) return { ok: false, error: "That form could not be found." };
 
-  const context = await getWorkspaceContext();
   const supabase = await createClient();
   const { error } = await supabase
     .from("forms")
     .update({ is_active: isActive })
-    .eq("id", id)
-    .eq("workspace_id", context.workspace.id);
+    .eq("id", id);
 
   if (error) {
     return { ok: false, error: "Could not update the form. Your change was undone." };
   }
 
-  revalidatePath("/control/forms");
-  revalidatePath(`/control/forms/${id}`);
   return { ok: true };
 }
 
 export async function deleteForm(formData: FormData) {
-  const context = await getWorkspaceContext();
   const supabase = await createClient();
 
   const id = text(formData, "id");
@@ -203,8 +194,7 @@ export async function deleteForm(formData: FormData) {
   const { error } = await supabase
     .from("forms")
     .delete()
-    .eq("id", id)
-    .eq("workspace_id", context.workspace.id);
+    .eq("id", id);
 
   if (error) {
     redirect(`/control/forms/${id}?error=delete-failed`);

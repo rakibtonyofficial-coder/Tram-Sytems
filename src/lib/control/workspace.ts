@@ -32,31 +32,44 @@ export const getWorkspaceContext = cache(
   // workspace via the profile-menu switcher, a cookie names it — honour
   // it only when a membership for THIS user exists (never trust the
   // cookie alone); otherwise fall back to their first membership.
-  // The two lookups are independent, so they run in parallel; the
-  // selection below applies the original precedence exactly: a cookie
-  // hit wins outright (the fallback result, including any error, is
-  // ignored), and only on a cookie miss does the fallback decide.
+  // The preferred membership and workspace lookups run in parallel;
+  // the cookie is accepted only when the membership query confirms it.
   const preferredWorkspaceId = cookieStore.get("tc_active_workspace")?.value;
 
   let membership: WorkspaceMembership | null = null;
+  let selectedWorkspace: Workspace | null = null;
 
   if (preferredWorkspaceId) {
-    const { data, error } = await supabase
-      .from("workspace_members")
-      .select("id, workspace_id, user_id, role, created_at")
-      .eq("user_id", userId)
-      .eq("workspace_id", preferredWorkspaceId)
-      .maybeSingle();
+    // The preferred workspace ID is a cookie, so it cannot establish
+    // access by itself. Resolve both records together, then use them
+    // only when the membership query confirms this user belongs to it.
+    const [membershipResult, workspaceResult] = await Promise.all([
+      supabase
+        .from("workspace_members")
+        .select("id, workspace_id, user_id, role, created_at")
+        .eq("user_id", userId)
+        .eq("workspace_id", preferredWorkspaceId)
+        .maybeSingle(),
+      supabase
+        .from("workspaces")
+        .select("id, name, slug, created_by, created_at, updated_at")
+        .eq("id", preferredWorkspaceId)
+        .maybeSingle(),
+    ]);
 
-    if (error) {
+    if (membershipResult.error) {
       throw new Error("Unable to verify workspace membership.");
     }
-    membership = data as WorkspaceMembership | null;
+    membership = membershipResult.data as WorkspaceMembership | null;
+    if (membership) {
+      if (workspaceResult.error || !workspaceResult.data) {
+        throw new Error("Unable to load the active workspace.");
+      }
+      selectedWorkspace = workspaceResult.data as Workspace;
+    }
   }
 
-  // The common path uses the preferred workspace cookie and performs only
-  // one membership lookup. Query the fallback only when there is no valid
-  // preferred membership, instead of always paying for both queries.
+  // Query the first membership only when there is no valid preferred one.
   if (!membership) {
     const { data, error } = await supabase
       .from("workspace_members")
@@ -76,26 +89,27 @@ export const getWorkspaceContext = cache(
     redirect("/control/onboarding");
   }
 
-  // 3. Load the workspace belonging to that membership. This depends on
-  // step 2's result, so it stays sequential.
-  const {
-    data: workspace,
-    error: workspaceError,
-  } = await supabase
-    .from("workspaces")
-    .select("id, name, slug, created_by, created_at, updated_at")
-    .eq("id", membership.workspace_id)
-    .maybeSingle();
+  // A valid preferred workspace was already fetched in parallel with its
+  // membership. The fallback path still loads the workspace by the verified
+  // membership ID.
+  if (!selectedWorkspace) {
+    const { data: workspace, error: workspaceError } = await supabase
+      .from("workspaces")
+      .select("id, name, slug, created_by, created_at, updated_at")
+      .eq("id", membership.workspace_id)
+      .maybeSingle();
 
-  if (workspaceError || !workspace) {
-    throw new Error("Unable to load the active workspace.");
+    if (workspaceError || !workspace) {
+      throw new Error("Unable to load the active workspace.");
+    }
+    selectedWorkspace = workspace as Workspace;
   }
 
   // 4. Return the verified workspace context
   return {
     userId,
     email,
-    workspace: workspace as Workspace,
+    workspace: selectedWorkspace,
     membership: membership as WorkspaceMembership,
     role: membership.role as WorkspaceMembership["role"],
   };

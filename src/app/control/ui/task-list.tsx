@@ -46,6 +46,7 @@ import {
   hasActiveFilters,
   sortTaskList,
   type TaskGroupBy,
+  type TaskScope,
   type TaskViewControls,
 } from "./task-toolbar";
 import styles from "./task-list.module.css";
@@ -1056,6 +1057,7 @@ export type TaskListProps = {
   /** My Work scope tabs (Assigned to me / Created by me / All). */
   showScope?: boolean;
   defaultGroupBy?: TaskGroupBy;
+  defaultScope?: TaskScope;
 };
 
 export type TaskListViewProps = {
@@ -1075,6 +1077,7 @@ export type TaskListViewProps = {
   groupByOptions?: TaskGroupBy[];
   showScope?: boolean;
   defaultGroupBy?: TaskGroupBy;
+  defaultScope?: TaskScope;
   /** Hide the toolbar (e.g. when the caller renders its own). */
   hideToolbar?: boolean;
 };
@@ -1100,13 +1103,14 @@ export function TaskListView({
   groupByOptions = ["status"],
   showScope = false,
   defaultGroupBy = "status",
+  defaultScope = "all",
   hideToolbar = false,
 }: TaskListViewProps) {
   const { tasks, applyPatch } = state;
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [internalControls, setInternalControls] = useState<TaskViewControls>(
-    () => createTaskViewControls({ groupBy: defaultGroupBy })
+    () => createTaskViewControls({ groupBy: defaultGroupBy, scope: defaultScope })
   );
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [bulkMenu, setBulkMenu] = useState<
@@ -1523,6 +1527,7 @@ export default function TaskList({
   groupByOptions,
   showScope,
   defaultGroupBy,
+  defaultScope,
 }: TaskListProps) {
   const state = useTaskState(initialTasks);
   const [modalTaskId, setModalTaskId] = useState<string | null>(null);
@@ -1538,6 +1543,7 @@ export default function TaskList({
       groupByOptions={groupByOptions}
       showScope={showScope}
       defaultGroupBy={defaultGroupBy}
+      defaultScope={defaultScope}
     />
   );
 }

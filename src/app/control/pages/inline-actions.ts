@@ -10,8 +10,8 @@ import { slugifySlug } from "@/types/control/pages";
  * Inline (no-navigation) actions for the Websites section lists.
  * Unlike the form actions in ./actions these never redirect: the
  * client flips its state optimistically and rolls back when
- * { ok: false } comes back. Every action re-verifies the row
- * belongs to the caller's active workspace before touching it.
+ * { ok: false } comes back. Existing-row changes use the caller's
+ * authenticated Supabase session and rely on row-level security.
  */
 export type InlineResult = { ok: true } | { ok: false; error: string };
 
@@ -21,18 +21,18 @@ export async function toggleSitePublished(
   id: string,
   published: boolean
 ): Promise<InlineResult> {
-  const context = await getWorkspaceContext();
   const supabase = await createClient();
 
+  // The signed-in Supabase client enforces workspace access through RLS.
+  // Filtering by the row ID is sufficient and avoids extra auth/membership
+  // reads before this single-row update.
   const { error } = await supabase
     .from("sites")
     .update({ is_published: published })
-    .eq("id", id)
-    .eq("workspace_id", context.workspace.id);
+    .eq("id", id);
 
   if (error) return { ok: false, error: SAVE_ERROR };
 
-  revalidatePath("/control/pages");
   revalidatePath("/control/websites");
   return { ok: true };
 }
@@ -41,20 +41,16 @@ export async function togglePagePublished(
   id: string,
   published: boolean
 ): Promise<InlineResult> {
-  const context = await getWorkspaceContext();
   const supabase = await createClient();
 
   const { error } = await supabase
     .from("site_pages")
     .update({ is_published: published })
-    .eq("id", id)
-    .eq("workspace_id", context.workspace.id);
+    .eq("id", id);
 
   if (error) return { ok: false, error: SAVE_ERROR };
 
-  revalidatePath("/control/pages");
   revalidatePath("/control/websites");
-  revalidatePath(`/control/pages/${id}`);
   return { ok: true };
 }
 
@@ -90,6 +86,8 @@ export async function createPageFromTemplateInline(
     return { ok: false, error: "Choose a site and a template first." };
   }
 
+  // Creation needs the verified workspace ID. Existing-row actions above
+  // can rely on the session's RLS policies and stay to one database call.
   const context = await getWorkspaceContext();
   const supabase = await createClient();
 
@@ -163,18 +161,15 @@ export async function getFormsInline(): Promise<FormsResult> {
 }
 
 export async function deletePageInline(id: string): Promise<InlineResult> {
-  const context = await getWorkspaceContext();
   const supabase = await createClient();
 
   const { error } = await supabase
     .from("site_pages")
     .delete()
-    .eq("id", id)
-    .eq("workspace_id", context.workspace.id);
+    .eq("id", id);
 
   if (error) return { ok: false, error: SAVE_ERROR };
 
-  revalidatePath("/control/pages");
   revalidatePath("/control/websites");
   return { ok: true };
 }
