@@ -332,7 +332,7 @@ export default function ControlShell({
         }`}
       >
         <div className="tc-brand">
-          <div className="tc-brand-mark" aria-label="Brand You logo"><span>B</span><i /></div>
+          <div className="tc-brand-mark" aria-label="Brand You logo">B</div>
           {!collapsed && (
             <div className="tc-brand-copy">
               <strong>
