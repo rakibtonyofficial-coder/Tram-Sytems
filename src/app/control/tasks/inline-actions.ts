@@ -61,6 +61,7 @@ const SAVE_ERROR = "Could not save. Your change was undone.";
 
 export async function getTaskFieldConfigInline(): Promise<{
   ok: boolean;
+  canManage: boolean;
   taskTypes: TaskTypeOption[];
   customFields: TaskCustomFieldDefinition[];
 }> {
@@ -84,6 +85,7 @@ export async function getTaskFieldConfigInline(): Promise<{
     ]);
   return {
     ok: !typeError && !fieldError,
+    canManage: ["owner", "admin", "manager"].includes(context.role),
     taskTypes: (typeRows ?? []).map((row) => ({
       id: row.id as string,
       name: row.name as string,
@@ -113,15 +115,17 @@ export async function createTaskCustomFieldInline(input: {
     return { ok: false, error: "Only workspace managers can add task properties." };
   }
   const name = input.name.trim().slice(0, 80);
-  const supportedTypes: TaskCustomFieldDefinition["fieldType"][] = ["text", "number", "date", "checkbox", "dropdown", "url", "email", "phone"];
+  const supportedTypes: TaskCustomFieldDefinition["fieldType"][] = ["text", "number", "date", "checkbox", "dropdown", "multi_select", "url", "email", "phone"];
   if (!name || !supportedTypes.includes(input.fieldType)) {
     return { ok: false, error: "Enter a property name and choose a supported type." };
   }
-  const options = input.fieldType === "dropdown"
+  const needsOptions =
+    input.fieldType === "dropdown" || input.fieldType === "multi_select";
+  const options = needsOptions
     ? (input.options ?? []).map((option) => option.trim().slice(0, 80)).filter(Boolean).slice(0, 50)
     : [];
-  if (input.fieldType === "dropdown" && options.length === 0) {
-    return { ok: false, error: "Add at least one option for a dropdown property." };
+  if (needsOptions && options.length === 0) {
+    return { ok: false, error: "Add at least one option for a select property." };
   }
   const { data, error } = await (await createClient())
     .from("task_custom_field_definitions")
@@ -136,6 +140,41 @@ export async function createTaskCustomFieldInline(input: {
     .single();
   if (error || !data) return { ok: false, error: "Could not add this property. Please try again." };
   return { ok: true, fieldId: data.id as string };
+}
+
+export async function renameTaskCustomFieldInline(input: {
+  fieldId: string;
+  name: string;
+}): Promise<InlineResult> {
+  const context = await getWorkspaceContext();
+  if (!["owner", "admin", "manager"].includes(context.role)) {
+    return { ok: false, error: "Only workspace managers can rename task properties." };
+  }
+  const name = input.name.trim().slice(0, 80);
+  if (!name) return { ok: false, error: "Enter a property name." };
+  const { error } = await (await createClient())
+    .from("task_custom_field_definitions")
+    .update({ name })
+    .eq("id", input.fieldId)
+    .eq("workspace_id", context.workspace.id);
+  if (error) return { ok: false, error: "Could not rename this property. Please try again." };
+  return { ok: true };
+}
+
+export async function deleteTaskCustomFieldInline(
+  fieldId: string
+): Promise<InlineResult> {
+  const context = await getWorkspaceContext();
+  if (!["owner", "admin", "manager"].includes(context.role)) {
+    return { ok: false, error: "Only workspace managers can delete task properties." };
+  }
+  const { error } = await (await createClient())
+    .from("task_custom_field_definitions")
+    .delete()
+    .eq("id", fieldId)
+    .eq("workspace_id", context.workspace.id);
+  if (error) return { ok: false, error: "Could not delete this property. Please try again." };
+  return { ok: true };
 }
 
 function isDateOrNull(value: string | null | undefined): boolean {
@@ -274,7 +313,11 @@ export async function updateTaskInline(
         ? (update.task_type_id as string | null)
         : existing.task_type_id;
       if (definition.task_type_id && definition.task_type_id !== targetTypeId) {
-        if (existing.custom_field_values?.[fieldId] === value) {
+        const existingValue = existing.custom_field_values?.[fieldId];
+        const unchanged = Array.isArray(existingValue) || Array.isArray(value)
+          ? JSON.stringify(existingValue ?? null) === JSON.stringify(value ?? null)
+          : existingValue === value;
+        if (unchanged) {
           cleanValues[fieldId] = value;
           continue;
         }
@@ -294,7 +337,14 @@ export async function updateTaskInline(
         (fieldType === "number" && typeof value === "number" && Number.isFinite(value)) ||
         (fieldType === "date" && typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)) ||
         (fieldType === "checkbox" && typeof value === "boolean") ||
-        (fieldType === "dropdown" && typeof value === "string" && options.includes(value));
+        (fieldType === "dropdown" && typeof value === "string" && options.includes(value)) ||
+        (fieldType === "multi_select" &&
+          Array.isArray(value) &&
+          value.length <= 50 &&
+          value.every(
+            (item) => typeof item === "string" && options.includes(item)
+          ) &&
+          new Set(value).size === value.length);
       if (!valid) {
         return { ok: false, error: "One of the custom field values is invalid." };
       }

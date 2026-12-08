@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { formatMinutes } from "@/lib/control/people";
-import { EstimatePickerMenu, Menu } from "./task-bits";
+import { CustomFieldTypeIcon, EstimatePickerMenu, Menu, MultiSelectMenu } from "./task-bits";
 import { PRIORITY_META, TASK_STATUS_META, type TaskCustomFieldValue, type TaskCustomFieldValues, type TaskViewMember, type TaskViewTask } from "@/types/control/task-view";
 import { createTaskCustomFieldInline, getTaskFieldConfigInline } from "../tasks/inline-actions";
 import type { TaskPatch } from "@/types/control/task-view";
@@ -14,6 +14,7 @@ const PROPERTY_TYPES: { type: TaskCustomFieldType; name: string; hint: string }[
   { type: "text", name: "Text", hint: "Short notes and labels" },
   { type: "number", name: "Number", hint: "Counts, scores, or amounts" },
   { type: "dropdown", name: "Select", hint: "Choose one option" },
+  { type: "multi_select", name: "Multi-select", hint: "Choose several options" },
   { type: "date", name: "Date", hint: "A custom date" },
   { type: "checkbox", name: "Checkbox", hint: "A simple yes or no" },
   { type: "url", name: "URL", hint: "A link to a page or file" },
@@ -47,6 +48,7 @@ export default function TaskCustomFields({
   const [propertyError, setPropertyError] = useState<string | null>(null);
   const [creatingProperty, setCreatingProperty] = useState(false);
   const [estimateMenuOpen, setEstimateMenuOpen] = useState(false);
+  const [multiMenuFieldId, setMultiMenuFieldId] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -73,7 +75,7 @@ export default function TaskCustomFields({
       result = await createTaskCustomFieldInline({
         name: propertyName,
         fieldType: propertyType,
-        options: propertyType === "dropdown" ? propertyOptions.split(/\r?\n/) : [],
+        options: propertyType === "dropdown" || propertyType === "multi_select" ? propertyOptions.split(/\r?\n/) : [],
         taskTypeId,
       });
     } catch {
@@ -115,7 +117,7 @@ export default function TaskCustomFields({
         <div className={styles.propertyTypePicker} aria-label="Choose a property type">
           {PROPERTY_TYPES.map((item) => (
             <button type="button" key={item.type} onClick={() => { setPropertyType(item.type); setPropertyMenuOpen(false); setPropertyError(null); }}>
-              <span className={styles.propertyTypeIcon}>{item.type === "number" ? "#" : item.type === "date" ? "▦" : item.type === "checkbox" ? "☑" : item.type === "dropdown" ? "◉" : "≡"}</span>
+              <span className={styles.propertyTypeIcon}><CustomFieldTypeIcon type={item.type} size={15} /></span>
               <span><strong>{item.name}</strong><small>{item.hint}</small></span>
             </button>
           ))}
@@ -125,9 +127,9 @@ export default function TaskCustomFields({
         <div className={styles.propertyCreateForm}>
           <div className={styles.propertyCreateTop}><strong>New {PROPERTY_TYPES.find((item) => item.type === propertyType)?.name} property</strong><button type="button" aria-label="Close property form" onClick={() => setPropertyType(null)}>×</button></div>
           <label>Property name<input autoFocus maxLength={80} value={propertyName} onChange={(event) => setPropertyName(event.target.value)} placeholder="e.g. Thumbnail URL" /></label>
-          {propertyType === "dropdown" && <label>Options <small>One option per line</small><textarea value={propertyOptions} onChange={(event) => setPropertyOptions(event.target.value)} placeholder={"Not started\nIn progress\nDone"} /></label>}
+          {(propertyType === "dropdown" || propertyType === "multi_select") && <label>Options <small>One option per line</small><textarea value={propertyOptions} onChange={(event) => setPropertyOptions(event.target.value)} placeholder={"Not started\nIn progress\nDone"} /></label>}
           {propertyError && <p className={styles.propertyError} role="alert">{propertyError}</p>}
-          <div className={styles.propertyCreateActions}><button type="button" onClick={() => setPropertyType(null)}>Cancel</button><button type="button" disabled={creatingProperty || !propertyName.trim() || (propertyType === "dropdown" && !propertyOptions.trim())} onClick={() => void addProperty()}>{creatingProperty ? "Adding…" : "Add property"}</button></div>
+          <div className={styles.propertyCreateActions}><button type="button" onClick={() => setPropertyType(null)}>Cancel</button><button type="button" disabled={creatingProperty || !propertyName.trim() || ((propertyType === "dropdown" || propertyType === "multi_select") && !propertyOptions.trim())} onClick={() => void addProperty()}>{creatingProperty ? "Adding…" : "Add property"}</button></div>
         </div>
       )}
       {showCoreProperties && <>
@@ -210,6 +212,43 @@ export default function TaskCustomFields({
         <div className={styles.taskCustomFieldGrid}>
           {visibleFields.map((field) => {
             const value = values[field.id];
+            if (field.fieldType === "multi_select") {
+              const selected = Array.isArray(value)
+                ? value.filter((item): item is string => typeof item === "string")
+                : [];
+              return (
+                <div key={field.id} className={styles.taskPropertyRow}>
+                  <span className={styles.railLabel}>{field.name}</span>
+                  <span className={styles.menuWrap}>
+                    <button
+                      type="button"
+                      className={styles.railBtn}
+                      onClick={() =>
+                        setMultiMenuFieldId(
+                          multiMenuFieldId === field.id ? null : field.id
+                        )
+                      }
+                      aria-expanded={multiMenuFieldId === field.id}
+                    >
+                      {selected.length > 0 ? selected.join(", ") : "Choose…"}
+                    </button>
+                    <Menu
+                      open={multiMenuFieldId === field.id}
+                      onClose={() => setMultiMenuFieldId(null)}
+                    >
+                      <MultiSelectMenu
+                        label={field.name}
+                        options={field.options}
+                        values={selected}
+                        onChange={(next) =>
+                          void saveValue(field.id, next.length > 0 ? next : null)
+                        }
+                      />
+                    </Menu>
+                  </span>
+                </div>
+              );
+            }
             return (
               <label key={field.id} className={styles.taskPropertyRow}>
                 <span className={styles.railLabel}>{field.name}</span>

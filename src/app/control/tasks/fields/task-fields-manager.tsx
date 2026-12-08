@@ -83,6 +83,7 @@ export default function TaskFieldsManager({
                 <option value="date">Date</option>
                 <option value="checkbox">Checkbox</option>
                 <option value="dropdown">Dropdown</option>
+                <option value="multi_select">Multi-select</option>
                 <option value="url">URL</option>
                 <option value="email">Email</option>
                 <option value="phone">Phone</option>
@@ -92,7 +93,7 @@ export default function TaskFieldsManager({
                 {taskTypes.map((type) => <option key={type.id} value={type.id}>{type.name}</option>)}
               </select>
             </div>
-            {fieldType === "dropdown" && (
+            {(fieldType === "dropdown" || fieldType === "multi_select") && (
               <textarea className={ui.textarea} name="options" required placeholder={"One choice per line\nNew\nIn progress\nApproved"} aria-label="Dropdown choices" />
             )}
             <div><button type="submit" className={ui.btnPrimary}>Add field</button></div>

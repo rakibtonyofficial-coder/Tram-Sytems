@@ -1,6 +1,17 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
+import {
+  AlignLeft,
+  AtSign,
+  CalendarDays,
+  CircleDot,
+  Hash,
+  Link2,
+  ListChecks,
+  Phone,
+  SquareCheck,
+} from "lucide-react";
 import { formatMinutes } from "@/lib/control/people";
 import type { TaskPriority } from "@/types/control/projects";
 import {
@@ -10,6 +21,7 @@ import {
   initialsOf,
   priorityMeta,
   statusMeta,
+  type TaskCustomFieldType,
   type TaskStatusValue,
   type TaskViewMember,
 } from "@/types/control/task-view";
@@ -447,5 +459,98 @@ export function EstimatePickerMenu({
         )}
       </div>
     </div>
+  );
+}
+
+/* ============================================================
+   Custom-field helpers — the small type glyph shown in table
+   headers and property pickers (Notion-style), and the shared
+   multi-select menu content used by the list cell editor and
+   the task page property editor.
+   ============================================================ */
+
+export function CustomFieldTypeIcon({
+  type,
+  size = 13,
+}: {
+  type: TaskCustomFieldType;
+  size?: number;
+}) {
+  const props = { size, "aria-hidden": true as const };
+  switch (type) {
+    case "number":
+      return <Hash {...props} />;
+    case "date":
+      return <CalendarDays {...props} />;
+    case "checkbox":
+      return <SquareCheck {...props} />;
+    case "dropdown":
+      return <CircleDot {...props} />;
+    case "multi_select":
+      return <ListChecks {...props} />;
+    case "url":
+      return <Link2 {...props} />;
+    case "email":
+      return <AtSign {...props} />;
+    case "phone":
+      return <Phone {...props} />;
+    default:
+      return <AlignLeft {...props} />;
+  }
+}
+
+/**
+ * Menu content for editing a multi-select value: one checkable
+ * row per option. Toggling calls onChange with the full next
+ * array (callers persist it through the normal patch path).
+ */
+export function MultiSelectMenu({
+  label,
+  options,
+  values,
+  onChange,
+}: {
+  label: string;
+  options: string[];
+  values: string[];
+  onChange: (next: string[]) => void;
+}) {
+  return (
+    <>
+      <p className={styles.menuLabel}>{label}</p>
+      {options.length === 0 && (
+        <p className={styles.menuConfirmText}>No options defined.</p>
+      )}
+      {options.map((option) => {
+        const checked = values.includes(option);
+        return (
+          <button
+            key={option}
+            type="button"
+            className={`${styles.menuItem} ${checked ? styles.menuItemCurrent : ""}`}
+            aria-pressed={checked}
+            onClick={() =>
+              onChange(
+                checked
+                  ? values.filter((item) => item !== option)
+                  : [...values, option]
+              )
+            }
+          >
+            <span className={styles.filterCheck}>{checked ? "✓" : ""}</span>
+            {option}
+          </button>
+        );
+      })}
+      {values.length > 0 && (
+        <button
+          type="button"
+          className={styles.filterClear}
+          onClick={() => onChange([])}
+        >
+          Clear selection
+        </button>
+      )}
+    </>
   );
 }

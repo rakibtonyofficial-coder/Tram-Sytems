@@ -13,6 +13,7 @@ const FIELD_TYPES: TaskCustomFieldType[] = [
   "date",
   "checkbox",
   "dropdown",
+  "multi_select",
   "url",
   "email",
   "phone",
@@ -74,14 +75,14 @@ export async function createTaskCustomField(formData: FormData) {
   const type = value(formData, "field_type") as TaskCustomFieldType;
   const taskTypeId = value(formData, "task_type_id") || null;
   if (!name || !FIELD_TYPES.includes(type)) return;
-  const options = type === "dropdown"
+  const options = type === "dropdown" || type === "multi_select"
     ? value(formData, "options")
         .split(/\r?\n/)
         .map((item) => item.trim().slice(0, 80))
         .filter(Boolean)
         .slice(0, 50)
     : [];
-  if (type === "dropdown" && options.length === 0) return;
+  if ((type === "dropdown" || type === "multi_select") && options.length === 0) return;
   const { error } = await (await createClient()).from("task_custom_field_definitions").insert({
     workspace_id: context.workspace.id,
     name,

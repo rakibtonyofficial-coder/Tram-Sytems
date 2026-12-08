@@ -263,7 +263,7 @@ export default function ProjectsIndexClient({
         <>
           <div className={styles.tableWrap}>
             <table className={styles.table}>
-              <thead><tr><th>Project</th><th>Client</th><th>Status</th><th>Task progress</th><th>Owner</th><th>Due date</th><th aria-label="Actions" /></tr></thead>
+              <thead><tr><th>Project</th><th>Client</th><th>Status</th><th>Task progress</th><th>Manager</th><th>Due date</th><th aria-label="Actions" /></tr></thead>
               <tbody>{visibleProjects.map((project) => {
                 const pct = progressOf(project);
                 const overdue = isOverdue(project.dueDate, project.status);

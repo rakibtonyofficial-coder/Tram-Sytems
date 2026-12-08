@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   useCallback,
   useEffect,
@@ -8,15 +9,39 @@ import {
   useState,
   type CSSProperties,
 } from "react";
+import {
+  CalendarDays,
+  CaseSensitive,
+  ChevronDown,
+  CircleDot,
+  Clock,
+  Clock3,
+  Expand,
+  Eye,
+  EyeOff,
+  Flag,
+  FolderKanban,
+  History,
+  LayoutGrid,
+  Pencil,
+  Plus,
+  Table2,
+  Trash2,
+  Users,
+} from "lucide-react";
 import { formatMinutes } from "@/lib/control/people";
 import {
   addSubtaskInline,
+  createTaskCustomFieldInline,
+  deleteTaskCustomFieldInline,
   deleteTaskInline,
   getTaskFieldConfigInline,
   quickAddTaskInline,
+  renameTaskCustomFieldInline,
   updateTaskInline,
 } from "../tasks/inline-actions";
 import {
+  type TaskCustomFieldType,
   type TaskPatch,
   type TaskRunningEntry,
   type TaskStatusValue,
@@ -29,9 +54,11 @@ import {
   AssigneePickerMenu,
   Avatar,
   BlockedBadge,
+  CustomFieldTypeIcon,
   DatePickerMenu,
   EstimatePickerMenu,
   Menu,
+  MultiSelectMenu,
   PriorityFlag,
   PriorityPickerMenu,
   StatusPickerMenu,
@@ -391,10 +418,55 @@ function memberNameOf(
   return members.find((member) => member.id === userId)?.name ?? "Team member";
 }
 
+/* ============================================================
+   Notion-style table columns. The built-in columns can be
+   shown/hidden per viewer (persisted in localStorage); custom
+   field columns follow the workspace's field definitions.
+   ============================================================ */
+
+export type TaskBuiltinColumn =
+  | "status"
+  | "assignee"
+  | "due"
+  | "priority"
+  | "project"
+  | "estimate"
+  | "created"
+  | "updated";
+
+export type TaskColumnVisibility = Record<TaskBuiltinColumn, boolean>;
+
+export const BUILTIN_COLUMN_LABELS: Record<TaskBuiltinColumn, string> = {
+  status: "Status",
+  assignee: "Assign",
+  due: "Due date",
+  priority: "Priority",
+  project: "Project",
+  estimate: "Estimate",
+  created: "Created time",
+  updated: "Last edited time",
+};
+
+const STAMP_FORMAT = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+});
+
+export function formatStamp(iso: string): string {
+  const parsed = new Date(iso);
+  return Number.isNaN(parsed.getTime()) ? "" : STAMP_FORMAT.format(parsed);
+}
+
+/** The task's own full page (Notion-style document view). */
+export function taskPageHref(task: { projectId: string; id: string }): string {
+  return `/control/projects/${task.projectId}/tasks/${task.id}`;
+}
+
 function TaskRow({
   task,
   members,
-  showProject,
+  cols,
   expanded,
   onToggleExpand,
   onOpen,
@@ -407,7 +479,7 @@ function TaskRow({
 }: {
   task: TaskViewTask;
   members: TaskViewMember[];
-  showProject: boolean;
+  cols: TaskColumnVisibility;
   expanded: boolean;
   onToggleExpand: () => void;
   onOpen: () => void;
@@ -435,7 +507,7 @@ function TaskRow({
   }
 
   return (
-    <div style={gridStyle} className={`${styles.row} ${done ? styles.rowDone : ""} ${showProject ? styles.withProject : ""} ${selected ? styles.rowSelected : ""} ${selectionActive ? styles.selectionActive : ""}`}>
+    <div style={gridStyle} className={`${styles.row} ${done ? styles.rowDone : ""} ${selected ? styles.rowSelected : ""} ${selectionActive ? styles.selectionActive : ""}`}>
       <span className={styles.checkCell}>
         <input
           type="checkbox"
@@ -488,31 +560,17 @@ function TaskRow({
             {task.icon}
           </span>
         )}
-        <button
-          type="button"
+        <Link
+          href={taskPageHref(task)}
           className={styles.titleText}
-          onClick={onOpen}
-          title={`Open ${task.title}`}
+          title={task.title}
         >
           {task.title}
-        </button>
-        <BlockedBadge count={task.openBlockerCount} />
-      </div>
-
-      {showProject && (
-        <Link
-          href={`/control/projects/${task.projectId}`}
-          className={styles.projectCell}
-          title={task.projectName ?? undefined}
-        >
-          {task.projectName ?? "—"}
         </Link>
-      )}
-
-      <span>
+        <BlockedBadge count={task.openBlockerCount} />
         <button
           type="button"
-          className={styles.subChip}
+          className={`${styles.subChip} ${task.subtasks.length === 0 ? styles.subChipGhost : ""}`}
           onClick={onToggleExpand}
           aria-expanded={expanded}
           title={task.subtasks.length > 0 ? "Toggle subtasks" : "Add a subtask"}
@@ -526,129 +584,164 @@ function TaskRow({
             ? `${subtaskDone}/${task.subtasks.length}`
             : "+ Sub"}
         </button>
-      </span>
-
-      <span className={styles.menuWrap}>
-        <StatusPill
-          status={task.status}
-          onClick={() => setMenu(menu === "status" ? null : "status")}
-        />
-        <Menu open={menu === "status"} onClose={() => setMenu(null)}>
-          <StatusPickerMenu
-            current={task.status}
-            openBlockerCount={task.openBlockerCount}
-            onPick={(status) => {
-              setMenu(null);
-              void applyPatch(task.id, { status });
-            }}
-          />
-        </Menu>
-      </span>
-
-      <span className={styles.menuWrap}>
-        <button
-          type="button"
-          className={styles.flagBtn}
-          onClick={() => setMenu(menu === "priority" ? null : "priority")}
-          aria-label={`Priority ${task.priority}`}
-          title={`Priority: ${task.priority}`}
+        <Link
+          href={taskPageHref(task)}
+          className={styles.peekBtn}
+          aria-label={`Open ${task.title} as a page`}
         >
-          <PriorityFlag priority={task.priority} size={16} />
-        </button>
-        <Menu open={menu === "priority"} onClose={() => setMenu(null)}>
-          <PriorityPickerMenu
-            current={task.priority}
-            onPick={(priority) => {
-              setMenu(null);
-              void applyPatch(task.id, { priority });
-            }}
-          />
-        </Menu>
-      </span>
+          OPEN
+          <Expand size={11} aria-hidden />
+        </Link>
+      </div>
 
-      <span className={styles.menuWrap}>
-        <button
-          type="button"
-          className={styles.avatarBtn}
-          onClick={() => setMenu(menu === "assignee" ? null : "assignee")}
-          aria-label={`Assignee: ${memberNameOf(members, task.assignedTo)}`}
-          title={memberNameOf(members, task.assignedTo)}
-        >
-          {task.assignedTo ? (
-            <Avatar
-              userId={task.assignedTo}
-              name={memberNameOf(members, task.assignedTo)}
-              size={24}
+      {cols.status && (
+        <span className={styles.menuWrap}>
+          <StatusPill
+            status={task.status}
+            onClick={() => setMenu(menu === "status" ? null : "status")}
+          />
+          <Menu open={menu === "status"} onClose={() => setMenu(null)}>
+            <StatusPickerMenu
+              current={task.status}
+              openBlockerCount={task.openBlockerCount}
+              onPick={(status) => {
+                setMenu(null);
+                void applyPatch(task.id, { status });
+              }}
             />
-          ) : (
-            <span className={styles.avatarEmpty}>?</span>
-          )}
-        </button>
-        <Menu open={menu === "assignee"} onClose={() => setMenu(null)}>
-          <AssigneePickerMenu
-            current={task.assignedTo}
-            members={members}
-            onPick={(userId) => {
-              setMenu(null);
-              void applyPatch(task.id, { assigned_to: userId });
-            }}
-          />
-        </Menu>
-      </span>
+          </Menu>
+        </span>
+      )}
 
-      <span className={styles.menuWrap}>
-        <button
-          type="button"
-          className={`${styles.cellBtn} ${!task.dueDate ? styles.cellBtnEmpty : ""}`}
-          onClick={() => setMenu(menu === "due" ? null : "due")}
-        >
-          {task.dueDate ? (
-            <span
-              className={`${styles.mono} ${overdue ? styles.dueOverdue : task.dueDate === today ? styles.dueToday : ""}`}
-            >
-              {dueLabel(task.dueDate, today)}
-            </span>
-          ) : (
-            "Set date"
-          )}
-        </button>
-        <Menu open={menu === "due"} onClose={() => setMenu(null)} align="right">
-          <DatePickerMenu
-            label="Due date"
-            value={task.dueDate}
-            onPick={(date) => {
-              setMenu(null);
-              void applyPatch(task.id, { due_date: date });
-            }}
-          />
-        </Menu>
-      </span>
+      {cols.assignee && (
+        <span className={styles.menuWrap}>
+          <button
+            type="button"
+            className={styles.avatarBtn}
+            onClick={() => setMenu(menu === "assignee" ? null : "assignee")}
+            aria-label={`Assignee: ${memberNameOf(members, task.assignedTo)}`}
+            title={memberNameOf(members, task.assignedTo)}
+          >
+            {task.assignedTo ? (
+              <Avatar
+                userId={task.assignedTo}
+                name={memberNameOf(members, task.assignedTo)}
+                size={24}
+              />
+            ) : (
+              <span className={styles.avatarEmpty}>?</span>
+            )}
+          </button>
+          <Menu open={menu === "assignee"} onClose={() => setMenu(null)}>
+            <AssigneePickerMenu
+              current={task.assignedTo}
+              members={members}
+              onPick={(userId) => {
+                setMenu(null);
+                void applyPatch(task.id, { assigned_to: userId });
+              }}
+            />
+          </Menu>
+        </span>
+      )}
 
-      <span className={styles.menuWrap}>
-        <button
-          type="button"
-          className={`${styles.cellBtn} ${task.estimateMinutes == null ? styles.cellBtnEmpty : ""}`}
-          onClick={() => setMenu(menu === "estimate" ? null : "estimate")}
-          title="Time estimate"
+      {cols.due && (
+        <span className={styles.menuWrap}>
+          <button
+            type="button"
+            className={`${styles.cellBtn} ${!task.dueDate ? styles.cellBtnEmpty : ""}`}
+            onClick={() => setMenu(menu === "due" ? null : "due")}
+          >
+            {task.dueDate ? (
+              <span
+                className={`${styles.mono} ${overdue ? styles.dueOverdue : task.dueDate === today ? styles.dueToday : ""}`}
+              >
+                {dueLabel(task.dueDate, today)}
+              </span>
+            ) : (
+              "Set date"
+            )}
+          </button>
+          <Menu open={menu === "due"} onClose={() => setMenu(null)} align="right">
+            <DatePickerMenu
+              label="Due date"
+              value={task.dueDate}
+              onPick={(date) => {
+                setMenu(null);
+                void applyPatch(task.id, { due_date: date });
+              }}
+            />
+          </Menu>
+        </span>
+      )}
+
+      {cols.priority && (
+        <span className={styles.menuWrap}>
+          <button
+            type="button"
+            className={styles.flagBtn}
+            onClick={() => setMenu(menu === "priority" ? null : "priority")}
+            aria-label={`Priority ${task.priority}`}
+            title={`Priority: ${task.priority}`}
+          >
+            <PriorityFlag priority={task.priority} size={16} />
+          </button>
+          <Menu open={menu === "priority"} onClose={() => setMenu(null)}>
+            <PriorityPickerMenu
+              current={task.priority}
+              onPick={(priority) => {
+                setMenu(null);
+                void applyPatch(task.id, { priority });
+              }}
+            />
+          </Menu>
+        </span>
+      )}
+
+      {cols.project && (
+        <Link
+          href={`/control/projects/${task.projectId}`}
+          className={styles.projectCell}
+          title={task.projectName ?? undefined}
         >
-          {task.estimateMinutes != null && task.estimateMinutes > 0
-            ? formatMinutes(task.estimateMinutes)
-            : "Estimate"}
-        </button>
-        <Menu
-          open={menu === "estimate"}
-          onClose={() => setMenu(null)}
-          align="right"
-        >
-          <EstimatePickerMenu
-            current={task.estimateMinutes}
-            onCommit={(minutes) => {
-              setMenu(null);
-              void applyPatch(task.id, { estimate_minutes: minutes });
-            }}
-          />
-        </Menu>
-      </span>
+          {task.projectName ?? "—"}
+        </Link>
+      )}
+
+      {cols.estimate && (
+        <span className={styles.menuWrap}>
+          <button
+            type="button"
+            className={`${styles.cellBtn} ${task.estimateMinutes == null ? styles.cellBtnEmpty : ""}`}
+            onClick={() => setMenu(menu === "estimate" ? null : "estimate")}
+            title="Time estimate"
+          >
+            {task.estimateMinutes != null && task.estimateMinutes > 0
+              ? formatMinutes(task.estimateMinutes)
+              : "Estimate"}
+          </button>
+          <Menu
+            open={menu === "estimate"}
+            onClose={() => setMenu(null)}
+            align="right"
+          >
+            <EstimatePickerMenu
+              current={task.estimateMinutes}
+              onCommit={(minutes) => {
+                setMenu(null);
+                void applyPatch(task.id, { estimate_minutes: minutes });
+              }}
+            />
+          </Menu>
+        </span>
+      )}
+
+      {cols.created && (
+        <span className={styles.dateCell}>{formatStamp(task.createdAt)}</span>
+      )}
+      {cols.updated && (
+        <span className={styles.dateCell}>{formatStamp(task.updatedAt)}</span>
+      )}
 
       {customFields.map((field) => (
         <CustomFieldCell key={field.id} field={field} task={task} applyPatch={applyPatch} />
@@ -658,10 +751,10 @@ function TaskRow({
         type="button"
         className={styles.openBtn}
         onClick={onOpen}
-        aria-label={`Open ${task.title}`}
-        title="Open task details"
+        aria-label={`Quick view of ${task.title}`}
+        title="Quick view"
       >
-        ›
+        <Expand size={13} aria-hidden />
       </button>
     </div>
   );
@@ -674,14 +767,49 @@ function CustomFieldCell({ field, task, applyPatch }: {
 }) {
   const value = task.customFieldValues[field.id] ?? null;
   const [draft, setDraft] = useState<{ source: typeof value; value: string } | null>(null);
+  const [multiOpen, setMultiOpen] = useState(false);
   const visibleDraft = draft && Object.is(draft.source, value)
     ? draft.value
-    : value == null ? "" : String(value);
-  const save = (next: string | number | boolean | null) => {
+    : value == null || Array.isArray(value) ? "" : String(value);
+  const save = (next: string | number | boolean | string[] | null) => {
     void applyPatch(task.id, { custom_field_values: { ...task.customFieldValues, [field.id]: next } });
   };
   if (field.fieldType === "checkbox") return <span className={styles.customFieldCell}><input aria-label={field.name} type="checkbox" checked={value === true} onChange={(event) => save(event.target.checked)} /></span>;
   if (field.fieldType === "dropdown") return <span className={styles.customFieldCell}><select aria-label={field.name} value={typeof value === "string" ? value : ""} onChange={(event) => save(event.target.value || null)}><option value="">—</option>{field.options.map((option) => <option key={option} value={option}>{option}</option>)}</select></span>;
+  if (field.fieldType === "multi_select") {
+    const selected = Array.isArray(value)
+      ? value.filter((item): item is string => typeof item === "string")
+      : [];
+    return (
+      <span className={`${styles.customFieldCell} ${styles.menuWrap}`}>
+        <button
+          type="button"
+          className={styles.multiCellBtn}
+          onClick={() => setMultiOpen((open) => !open)}
+          aria-label={field.name}
+          aria-expanded={multiOpen}
+        >
+          {selected.length > 0 ? (
+            <span className={styles.chips}>
+              {selected.map((item) => (
+                <span key={item} className={styles.chip}>{item}</span>
+              ))}
+            </span>
+          ) : (
+            <span className={styles.cellEmptyText}>—</span>
+          )}
+        </button>
+        <Menu open={multiOpen} onClose={() => setMultiOpen(false)}>
+          <MultiSelectMenu
+            label={field.name}
+            options={field.options}
+            values={selected}
+            onChange={(next) => save(next.length > 0 ? next : null)}
+          />
+        </Menu>
+      </span>
+    );
+  }
   return <span className={styles.customFieldCell}><input aria-label={field.name} type={field.fieldType === "number" ? "number" : field.fieldType === "date" ? "date" : field.fieldType === "url" ? "url" : field.fieldType === "email" ? "email" : field.fieldType === "phone" ? "tel" : "text"} value={visibleDraft} placeholder="—" onChange={(event) => setDraft({ source: value, value: event.target.value })} onBlur={() => save(visibleDraft === "" ? null : field.fieldType === "number" ? Number(visibleDraft) : visibleDraft)} onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} /></span>;
 }
 
@@ -694,14 +822,14 @@ function CustomFieldCell({ field, task, applyPatch }: {
 function SubtaskRow({
   subtask,
   members,
-  showProject,
+  cols,
   applyPatch,
   gridStyle,
   customColumnCount,
 }: {
   subtask: TaskViewSubtask;
   members: TaskViewMember[];
-  showProject: boolean;
+  cols: TaskColumnVisibility;
   applyPatch: (taskId: string, patch: TaskPatch) => Promise<boolean>;
   gridStyle: CSSProperties;
   customColumnCount: number;
@@ -727,7 +855,7 @@ function SubtaskRow({
   return (
     <div
       style={gridStyle}
-      className={`${styles.row} ${styles.subRow} ${done ? styles.rowDone : ""} ${showProject ? styles.withProject : ""}`}
+      className={`${styles.row} ${styles.subRow} ${done ? styles.rowDone : ""}`}
     >
       <span className={styles.checkCell}>
         <button
@@ -774,124 +902,137 @@ function SubtaskRow({
           </span>
         )}
       </div>
-      {showProject && <span />}
-      <span />
-      <span className={styles.menuWrap}>
-        <StatusPill
-          status={subtask.status}
-          onClick={() => setMenu(menu === "status" ? null : "status")}
-        />
-        <Menu open={menu === "status"} onClose={() => setMenu(null)}>
-          <StatusPickerMenu
-            current={subtask.status}
-            onPick={(status) => {
-              setMenu(null);
-              void applyPatch(subtask.id, { status });
-            }}
+      {cols.status && (
+        <span className={styles.menuWrap}>
+          <StatusPill
+            status={subtask.status}
+            onClick={() => setMenu(menu === "status" ? null : "status")}
           />
-        </Menu>
-      </span>
-      <span className={styles.menuWrap}>
-        <button
-          type="button"
-          className={styles.flagBtn}
-          onClick={() => setMenu(menu === "priority" ? null : "priority")}
-          aria-label={`Priority ${subtask.priority}`}
-          title={`Priority: ${subtask.priority}`}
-        >
-          <PriorityFlag priority={subtask.priority} size={14} />
-        </button>
-        <Menu open={menu === "priority"} onClose={() => setMenu(null)}>
-          <PriorityPickerMenu
-            current={subtask.priority}
-            onPick={(priority) => {
-              setMenu(null);
-              void applyPatch(subtask.id, { priority });
-            }}
-          />
-        </Menu>
-      </span>
-      <span className={styles.menuWrap}>
-        <button
-          type="button"
-          className={styles.avatarBtn}
-          onClick={() => setMenu(menu === "assignee" ? null : "assignee")}
-          aria-label={`Assignee: ${memberNameOf(members, subtask.assignedTo)}`}
-          title={memberNameOf(members, subtask.assignedTo)}
-        >
-          {subtask.assignedTo ? (
-            <Avatar
-              userId={subtask.assignedTo}
-              name={memberNameOf(members, subtask.assignedTo)}
-              size={22}
+          <Menu open={menu === "status"} onClose={() => setMenu(null)}>
+            <StatusPickerMenu
+              current={subtask.status}
+              onPick={(status) => {
+                setMenu(null);
+                void applyPatch(subtask.id, { status });
+              }}
             />
-          ) : (
-            <span className={styles.avatarEmpty}>?</span>
-          )}
-        </button>
-        <Menu open={menu === "assignee"} onClose={() => setMenu(null)}>
-          <AssigneePickerMenu
-            current={subtask.assignedTo}
-            members={members}
-            onPick={(userId) => {
-              setMenu(null);
-              void applyPatch(subtask.id, { assigned_to: userId });
-            }}
-          />
-        </Menu>
-      </span>
-      <span className={styles.menuWrap}>
-        <button
-          type="button"
-          className={`${styles.cellBtn} ${!subtask.dueDate ? styles.cellBtnEmpty : ""}`}
-          onClick={() => setMenu(menu === "due" ? null : "due")}
-        >
-          {subtask.dueDate ? (
-            <span
-              className={`${styles.mono} ${overdue ? styles.dueOverdue : subtask.dueDate === today ? styles.dueToday : ""}`}
-            >
-              {dueLabel(subtask.dueDate, today)}
-            </span>
-          ) : (
-            "Set date"
-          )}
-        </button>
-        <Menu open={menu === "due"} onClose={() => setMenu(null)} align="right">
-          <DatePickerMenu
-            label="Due date"
-            value={subtask.dueDate}
-            onPick={(date) => {
-              setMenu(null);
-              void applyPatch(subtask.id, { due_date: date });
-            }}
-          />
-        </Menu>
-      </span>
-      <span className={styles.menuWrap}>
-        <button
-          type="button"
-          className={`${styles.cellBtn} ${subtask.estimateMinutes == null ? styles.cellBtnEmpty : ""}`}
-          onClick={() => setMenu(menu === "estimate" ? null : "estimate")}
-          title="Time estimate"
-        >
-          {subtask.estimateMinutes != null && subtask.estimateMinutes > 0
-            ? formatMinutes(subtask.estimateMinutes)
-            : "Estimate"}
-        </button>
-        <Menu
-          open={menu === "estimate"}
-          onClose={() => setMenu(null)}
-          align="right"
-        >
-          <EstimatePickerMenu
-            current={subtask.estimateMinutes}
-            onCommit={(minutes) => {
-              setMenu(null);
-              void applyPatch(subtask.id, { estimate_minutes: minutes });
-            }}
-          />
-        </Menu>
-      </span>
+          </Menu>
+        </span>
+      )}
+      {cols.assignee && (
+        <span className={styles.menuWrap}>
+          <button
+            type="button"
+            className={styles.avatarBtn}
+            onClick={() => setMenu(menu === "assignee" ? null : "assignee")}
+            aria-label={`Assignee: ${memberNameOf(members, subtask.assignedTo)}`}
+            title={memberNameOf(members, subtask.assignedTo)}
+          >
+            {subtask.assignedTo ? (
+              <Avatar
+                userId={subtask.assignedTo}
+                name={memberNameOf(members, subtask.assignedTo)}
+                size={22}
+              />
+            ) : (
+              <span className={styles.avatarEmpty}>?</span>
+            )}
+          </button>
+          <Menu open={menu === "assignee"} onClose={() => setMenu(null)}>
+            <AssigneePickerMenu
+              current={subtask.assignedTo}
+              members={members}
+              onPick={(userId) => {
+                setMenu(null);
+                void applyPatch(subtask.id, { assigned_to: userId });
+              }}
+            />
+          </Menu>
+        </span>
+      )}
+      {cols.due && (
+        <span className={styles.menuWrap}>
+          <button
+            type="button"
+            className={`${styles.cellBtn} ${!subtask.dueDate ? styles.cellBtnEmpty : ""}`}
+            onClick={() => setMenu(menu === "due" ? null : "due")}
+          >
+            {subtask.dueDate ? (
+              <span
+                className={`${styles.mono} ${overdue ? styles.dueOverdue : subtask.dueDate === today ? styles.dueToday : ""}`}
+              >
+                {dueLabel(subtask.dueDate, today)}
+              </span>
+            ) : (
+              "Set date"
+            )}
+          </button>
+          <Menu open={menu === "due"} onClose={() => setMenu(null)} align="right">
+            <DatePickerMenu
+              label="Due date"
+              value={subtask.dueDate}
+              onPick={(date) => {
+                setMenu(null);
+                void applyPatch(subtask.id, { due_date: date });
+              }}
+            />
+          </Menu>
+        </span>
+      )}
+      {cols.priority && (
+        <span className={styles.menuWrap}>
+          <button
+            type="button"
+            className={styles.flagBtn}
+            onClick={() => setMenu(menu === "priority" ? null : "priority")}
+            aria-label={`Priority ${subtask.priority}`}
+            title={`Priority: ${subtask.priority}`}
+          >
+            <PriorityFlag priority={subtask.priority} size={14} />
+          </button>
+          <Menu open={menu === "priority"} onClose={() => setMenu(null)}>
+            <PriorityPickerMenu
+              current={subtask.priority}
+              onPick={(priority) => {
+                setMenu(null);
+                void applyPatch(subtask.id, { priority });
+              }}
+            />
+          </Menu>
+        </span>
+      )}
+      {cols.project && <span />}
+      {cols.estimate && (
+        <span className={styles.menuWrap}>
+          <button
+            type="button"
+            className={`${styles.cellBtn} ${subtask.estimateMinutes == null ? styles.cellBtnEmpty : ""}`}
+            onClick={() => setMenu(menu === "estimate" ? null : "estimate")}
+            title="Time estimate"
+          >
+            {subtask.estimateMinutes != null && subtask.estimateMinutes > 0
+              ? formatMinutes(subtask.estimateMinutes)
+              : "Estimate"}
+          </button>
+          <Menu
+            open={menu === "estimate"}
+            onClose={() => setMenu(null)}
+            align="right"
+          >
+            <EstimatePickerMenu
+              current={subtask.estimateMinutes}
+              onCommit={(minutes) => {
+                setMenu(null);
+                void applyPatch(subtask.id, { estimate_minutes: minutes });
+              }}
+            />
+          </Menu>
+        </span>
+      )}
+      {cols.created && (
+        <span className={styles.dateCell}>{formatStamp(subtask.createdAt)}</span>
+      )}
+      {cols.updated && <span />}
       {Array.from({ length: customColumnCount }, (_, index) => <span key={index} />)}
       <span />
     </div>
@@ -1041,7 +1182,7 @@ function QuickAddRow({
         ref={titleInputRef}
         className={styles.quickAddInput}
         value={title}
-        placeholder={subtaskOf ? "Add a subtask…" : "Add task…"}
+        placeholder={subtaskOf ? "Add a subtask…" : "New task"}
         onChange={(event) => setTitle(event.target.value)}
         onKeyDown={(event) => {
           if (event.key === "Enter") {
@@ -1052,6 +1193,444 @@ function QuickAddRow({
         aria-label={subtaskOf ? "New subtask title" : "New task title"}
       />
     </div>
+  );
+}
+
+/* ============================================================
+   Column header helpers — Notion-style: a custom field's header
+   opens a small menu (rename / hide / delete), the trailing "+"
+   opens the property-type picker, and the toolbar Properties
+   menu toggles any column's visibility.
+   ============================================================ */
+
+const PROPERTY_TYPE_ITEMS: { type: TaskCustomFieldType; label: string }[] = [
+  { type: "text", label: "Text" },
+  { type: "number", label: "Number" },
+  { type: "dropdown", label: "Select" },
+  { type: "multi_select", label: "Multi-select" },
+  { type: "date", label: "Date" },
+  { type: "checkbox", label: "Checkbox" },
+  { type: "url", label: "URL" },
+  { type: "email", label: "Email" },
+  { type: "phone", label: "Phone" },
+];
+
+function CustomFieldHeader({
+  field,
+  canManage,
+  onHide,
+  onChanged,
+  onError,
+}: {
+  field: TaskCustomFieldDefinition;
+  canManage: boolean;
+  onHide: () => void;
+  onChanged: () => void;
+  onError: (message: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [renaming, setRenaming] = useState(false);
+  const [nameDraft, setNameDraft] = useState(field.name);
+  const [busy, setBusy] = useState(false);
+
+  async function saveRename() {
+    const name = nameDraft.trim();
+    if (!name || name === field.name) {
+      setRenaming(false);
+      return;
+    }
+    setBusy(true);
+    const result = await renameTaskCustomFieldInline({ fieldId: field.id, name });
+    setBusy(false);
+    if (!result.ok) {
+      onError(result.error);
+      return;
+    }
+    setOpen(false);
+    setRenaming(false);
+    onChanged();
+  }
+
+  async function handleDelete() {
+    if (
+      !window.confirm(
+        `Delete the “${field.name}” property? It will stop appearing on tasks (stored values are kept).`
+      )
+    ) {
+      return;
+    }
+    setBusy(true);
+    const result = await deleteTaskCustomFieldInline(field.id);
+    setBusy(false);
+    if (!result.ok) {
+      onError(result.error);
+      return;
+    }
+    setOpen(false);
+    onChanged();
+  }
+
+  return (
+    <span className={styles.menuWrap}>
+      <button
+        type="button"
+        className={styles.colHeadBtn}
+        onClick={() => setOpen((value) => !value)}
+        aria-expanded={open}
+        title={field.name}
+      >
+        <CustomFieldTypeIcon type={field.fieldType} />
+        <span className={styles.colHeadName}>{field.name}</span>
+        <ChevronDown size={12} aria-hidden />
+      </button>
+      <Menu
+        open={open}
+        onClose={() => {
+          setOpen(false);
+          setRenaming(false);
+        }}
+      >
+        {renaming ? (
+          <div className={styles.menuPad}>
+            <p className={styles.menuLabel}>Rename property</p>
+            <input
+              className={styles.menuInput}
+              value={nameDraft}
+              autoFocus
+              maxLength={80}
+              onChange={(event) => setNameDraft(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  void saveRename();
+                }
+              }}
+              aria-label="Property name"
+            />
+            <div className={styles.menuRow}>
+              <button
+                type="button"
+                className={styles.chipBtn}
+                disabled={busy}
+                onClick={() => void saveRename()}
+              >
+                Save
+              </button>
+              <button
+                type="button"
+                className={styles.chipBtn}
+                onClick={() => setRenaming(false)}
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        ) : (
+          <>
+            {canManage && (
+              <button
+                type="button"
+                className={styles.menuItem}
+                onClick={() => {
+                  setNameDraft(field.name);
+                  setRenaming(true);
+                }}
+              >
+                <Pencil size={13} aria-hidden /> Rename
+              </button>
+            )}
+            <button
+              type="button"
+              className={styles.menuItem}
+              onClick={() => {
+                setOpen(false);
+                onHide();
+              }}
+            >
+              <EyeOff size={13} aria-hidden /> Hide column
+            </button>
+            {canManage && (
+              <button
+                type="button"
+                className={`${styles.menuItem} ${styles.menuItemDanger}`}
+                disabled={busy}
+                onClick={() => void handleDelete()}
+              >
+                <Trash2 size={13} aria-hidden /> Delete field
+              </button>
+            )}
+          </>
+        )}
+      </Menu>
+    </span>
+  );
+}
+
+function AddPropertyButton({
+  canManage,
+  cols,
+  onToggleSystemColumn,
+  onCreated,
+}: {
+  canManage: boolean;
+  cols: TaskColumnVisibility;
+  onToggleSystemColumn: (column: TaskBuiltinColumn) => void;
+  onCreated: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [pickedType, setPickedType] = useState<TaskCustomFieldType | null>(null);
+  const [name, setName] = useState("");
+  const [optionsText, setOptionsText] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  function close() {
+    setOpen(false);
+    setPickedType(null);
+    setName("");
+    setOptionsText("");
+    setError(null);
+  }
+
+  async function create() {
+    if (!pickedType || !name.trim()) return;
+    setBusy(true);
+    setError(null);
+    const result = await createTaskCustomFieldInline({
+      name,
+      fieldType: pickedType,
+      options:
+        pickedType === "dropdown" || pickedType === "multi_select"
+          ? optionsText.split(/\r?\n/)
+          : [],
+    });
+    setBusy(false);
+    if (!result.ok) {
+      setError(result.error);
+      return;
+    }
+    close();
+    onCreated();
+  }
+
+  const needsOptions = pickedType === "dropdown" || pickedType === "multi_select";
+
+  return (
+    <span className={styles.menuWrap}>
+      <button
+        type="button"
+        className={styles.addColumnButton}
+        aria-label="Add a property"
+        title="Add a property"
+        aria-expanded={open}
+        onClick={() => (open ? close() : setOpen(true))}
+      >
+        <Plus size={15} aria-hidden />
+      </button>
+      <Menu open={open} onClose={close} align="right">
+        <div className={styles.propPicker}>
+          {pickedType === null ? (
+            <>
+              <p className={styles.menuLabel}>Add a property</p>
+              <div className={styles.pickerGrid}>
+                {PROPERTY_TYPE_ITEMS.map((item) => (
+                  <button
+                    key={item.type}
+                    type="button"
+                    className={styles.pickerItem}
+                    disabled={!canManage}
+                    onClick={() => {
+                      setPickedType(item.type);
+                      setError(null);
+                    }}
+                  >
+                    <CustomFieldTypeIcon type={item.type} size={14} />
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+              {!canManage && (
+                <p className={styles.pickerNote}>
+                  Only workspace managers can add properties.
+                </p>
+              )}
+              <div className={styles.pickerDivider} />
+              <p className={styles.menuLabel}>System</p>
+              <div className={styles.pickerGrid}>
+                <button
+                  type="button"
+                  className={styles.pickerItem}
+                  onClick={() => onToggleSystemColumn("created")}
+                  aria-pressed={cols.created}
+                >
+                  <Clock size={14} aria-hidden />
+                  Created time
+                  {cols.created && (
+                    <span className={styles.menuCheck}>✓</span>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  className={styles.pickerItem}
+                  onClick={() => onToggleSystemColumn("updated")}
+                  aria-pressed={cols.updated}
+                >
+                  <History size={14} aria-hidden />
+                  Last edited time
+                  {cols.updated && (
+                    <span className={styles.menuCheck}>✓</span>
+                  )}
+                </button>
+              </div>
+            </>
+          ) : (
+            <div className={styles.pickerForm}>
+              <p className={styles.menuLabel}>
+                New{" "}
+                {PROPERTY_TYPE_ITEMS.find((item) => item.type === pickedType)
+                  ?.label ?? "property"}
+              </p>
+              <input
+                className={styles.menuInput}
+                value={name}
+                autoFocus
+                maxLength={80}
+                placeholder="Property name"
+                onChange={(event) => setName(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") {
+                    event.preventDefault();
+                    void create();
+                  }
+                }}
+                aria-label="Property name"
+              />
+              {needsOptions && (
+                <textarea
+                  className={styles.menuTextarea}
+                  value={optionsText}
+                  placeholder={"Options — one per line"}
+                  onChange={(event) => setOptionsText(event.target.value)}
+                  aria-label="Property options"
+                  rows={4}
+                />
+              )}
+              {error && (
+                <p className={styles.pickerError} role="alert">
+                  {error}
+                </p>
+              )}
+              <div className={styles.menuRow}>
+                <button
+                  type="button"
+                  className={`${styles.chipBtn} ${styles.chipBtnPrimary}`}
+                  disabled={
+                    busy ||
+                    !name.trim() ||
+                    (needsOptions && !optionsText.trim())
+                  }
+                  onClick={() => void create()}
+                >
+                  {busy ? "Adding…" : "Add property"}
+                </button>
+                <button
+                  type="button"
+                  className={styles.chipBtn}
+                  onClick={() => setPickedType(null)}
+                >
+                  Back
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      </Menu>
+    </span>
+  );
+}
+
+function ColumnPropertiesMenu({
+  cols,
+  showProject,
+  customFields,
+  hiddenFieldIds,
+  onToggleBuiltin,
+  onToggleField,
+}: {
+  cols: TaskColumnVisibility;
+  showProject: boolean;
+  customFields: TaskCustomFieldDefinition[];
+  hiddenFieldIds: string[];
+  onToggleBuiltin: (column: TaskBuiltinColumn) => void;
+  onToggleField: (fieldId: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const builtinKeys: TaskBuiltinColumn[] = [
+    "status",
+    "assignee",
+    "due",
+    "priority",
+    ...(showProject ? (["project"] as TaskBuiltinColumn[]) : []),
+    "estimate",
+    "created",
+    "updated",
+  ];
+  return (
+    <span className={styles.menuWrap}>
+      <button
+        type="button"
+        className={styles.toolbarBtn}
+        onClick={() => setOpen((value) => !value)}
+        aria-expanded={open}
+      >
+        <Eye size={14} aria-hidden /> Properties
+      </button>
+      <Menu open={open} onClose={() => setOpen(false)} align="right">
+        <p className={styles.menuLabel}>Toggle columns</p>
+        {builtinKeys.map((key) => (
+          <button
+            key={key}
+            type="button"
+            className={styles.menuItem}
+            onClick={() => onToggleBuiltin(key)}
+            aria-pressed={cols[key]}
+          >
+            <span className={styles.filterCheck}>{cols[key] ? "✓" : ""}</span>
+            {BUILTIN_COLUMN_LABELS[key]}
+          </button>
+        ))}
+        {customFields.length > 0 && (
+          <>
+            <p className={styles.menuLabel}>Custom fields</p>
+            {customFields.map((field) => {
+              const visible = !hiddenFieldIds.includes(field.id);
+              return (
+                <button
+                  key={field.id}
+                  type="button"
+                  className={styles.menuItem}
+                  onClick={() => onToggleField(field.id)}
+                  aria-pressed={visible}
+                >
+                  <span className={styles.filterCheck}>
+                    {visible ? "✓" : ""}
+                  </span>
+                  <CustomFieldTypeIcon type={field.fieldType} />
+                  {field.name}
+                </button>
+              );
+            })}
+          </>
+        )}
+        <Link
+          href="/control/tasks/fields"
+          className={styles.menuItem}
+          onClick={() => setOpen(false)}
+        >
+          Manage fields
+        </Link>
+      </Menu>
+    </span>
   );
 }
 
@@ -1133,29 +1712,82 @@ export function TaskListView({
   >(null);
   const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
   const [customFields, setCustomFields] = useState<TaskCustomFieldDefinition[]>([]);
-  const [visibleFieldIds, setVisibleFieldIds] = useState<string[]>([]);
-  const [fieldMenuOpen, setFieldMenuOpen] = useState(false);
-  const fieldStorageKey = `tram-task-columns-v1:${fixedProjectId ?? "workspace"}`;
+  const [canManageFields, setCanManageFields] = useState(false);
+  const [hiddenFieldIds, setHiddenFieldIds] = useState<string[]>([]);
+  const [hiddenBuiltins, setHiddenBuiltins] = useState<TaskBuiltinColumn[]>([
+    "created",
+    "updated",
+  ]);
+  const fieldStorageKey = `tram-task-columns-v2:${fixedProjectId ?? "workspace"}`;
+
+  const persistColumns = useCallback(
+    (hiddenFields: string[], hiddenCols: TaskBuiltinColumn[]) => {
+      try {
+        window.localStorage.setItem(
+          fieldStorageKey,
+          JSON.stringify({ hiddenFields, hiddenBuiltins: hiddenCols })
+        );
+      } catch { /* Browser preferences are best-effort. */ }
+    },
+    [fieldStorageKey]
+  );
+
+  const refreshFieldConfig = useCallback(async () => {
+    const result = await getTaskFieldConfigInline();
+    if (!result.ok) return;
+    setCustomFields(result.customFields);
+    setCanManageFields(result.canManage);
+  }, []);
 
   useEffect(() => {
     let active = true;
     void getTaskFieldConfigInline().then((result) => {
       if (!active || !result.ok) return;
       setCustomFields(result.customFields);
+      setCanManageFields(result.canManage);
       try {
         const stored = window.localStorage.getItem(fieldStorageKey);
-        if (stored) setVisibleFieldIds(JSON.parse(stored).filter((id: unknown) => typeof id === "string"));
+        if (stored) {
+          const parsed = JSON.parse(stored) as {
+            hiddenFields?: unknown;
+            hiddenBuiltins?: unknown;
+          };
+          if (Array.isArray(parsed.hiddenFields)) {
+            setHiddenFieldIds(
+              parsed.hiddenFields.filter(
+                (id): id is string => typeof id === "string"
+              )
+            );
+          }
+          if (Array.isArray(parsed.hiddenBuiltins)) {
+            setHiddenBuiltins(
+              parsed.hiddenBuiltins.filter(
+                (col): col is TaskBuiltinColumn =>
+                  typeof col === "string" &&
+                  col in BUILTIN_COLUMN_LABELS
+              )
+            );
+          }
+        }
       } catch { /* Ignore stale browser preferences. */ }
     }).catch(() => undefined);
     return () => { active = false; };
   }, [fieldStorageKey]);
 
   function toggleCustomField(fieldId: string) {
-    setVisibleFieldIds((current) => {
-      const next = current.includes(fieldId) ? current.filter((id) => id !== fieldId) : [...current, fieldId];
-      window.localStorage.setItem(fieldStorageKey, JSON.stringify(next));
-      return next;
-    });
+    const next = hiddenFieldIds.includes(fieldId)
+      ? hiddenFieldIds.filter((id) => id !== fieldId)
+      : [...hiddenFieldIds, fieldId];
+    setHiddenFieldIds(next);
+    persistColumns(next, hiddenBuiltins);
+  }
+
+  function toggleBuiltinColumn(column: TaskBuiltinColumn) {
+    const next = hiddenBuiltins.includes(column)
+      ? hiddenBuiltins.filter((col) => col !== column)
+      : [...hiddenBuiltins, column];
+    setHiddenBuiltins(next);
+    persistColumns(hiddenFieldIds, next);
   }
 
   const controls = controlsProp ?? internalControls;
@@ -1165,8 +1797,40 @@ export function TaskListView({
   };
 
   const showProject = !fixedProjectId;
-  const visibleFields = visibleFieldIds.map((id) => customFields.find((field) => field.id === id)).filter((field): field is TaskCustomFieldDefinition => Boolean(field));
-  const gridStyle: CSSProperties = { gridTemplateColumns: `${showProject ? "34px minmax(200px,1fr) minmax(110px,170px) 84px 132px 36px 36px 112px 84px" : "34px minmax(200px,1fr) 84px 132px 36px 36px 112px 84px"} repeat(${visibleFields.length}, minmax(120px, 160px)) 30px` };
+  const cols: TaskColumnVisibility = {
+    status: !hiddenBuiltins.includes("status"),
+    assignee: !hiddenBuiltins.includes("assignee"),
+    due: !hiddenBuiltins.includes("due"),
+    priority: !hiddenBuiltins.includes("priority"),
+    project: showProject && !hiddenBuiltins.includes("project"),
+    estimate: !hiddenBuiltins.includes("estimate"),
+    created: !hiddenBuiltins.includes("created"),
+    updated: !hiddenBuiltins.includes("updated"),
+  };
+  const visibleFields = customFields.filter(
+    (field) => !hiddenFieldIds.includes(field.id)
+  );
+  const columnWidths: string[] = ["36px", "minmax(230px, 1.6fr)"];
+  if (cols.status) columnWidths.push("138px");
+  if (cols.assignee) columnWidths.push("52px");
+  if (cols.due) columnWidths.push("120px");
+  if (cols.priority) columnWidths.push("46px");
+  if (cols.project) columnWidths.push("minmax(110px, 170px)");
+  if (cols.estimate) columnWidths.push("90px");
+  if (cols.created) columnWidths.push("126px");
+  if (cols.updated) columnWidths.push("126px");
+  for (let i = 0; i < visibleFields.length; i += 1) {
+    columnWidths.push("minmax(132px, 180px)");
+  }
+  columnWidths.push("44px");
+  const gridStyle: CSSProperties = {
+    gridTemplateColumns: columnWidths.join(" "),
+  };
+  const listMinWidth =
+    columnWidths.reduce((sum, width) => {
+      const match = /(\d+)px/.exec(width);
+      return sum + (match ? Number(match[1]) : 0);
+    }, 0) + 120;
   const setModalTaskId = onModalChange;
   const modalTask = modalTaskId
     ? (tasks.find((task) => task.id === modalTaskId) ?? null)
@@ -1271,33 +1935,82 @@ export function TaskListView({
           members={members}
           groupByOptions={groupByOptions}
           showScope={showScope}
+          extraControls={
+            <ColumnPropertiesMenu
+              cols={cols}
+              showProject={showProject}
+              customFields={customFields}
+              hiddenFieldIds={hiddenFieldIds}
+              onToggleBuiltin={toggleBuiltinColumn}
+              onToggleField={toggleCustomField}
+            />
+          }
         />
       )}
       <div className={styles.list}>
         <div className={styles.listScroll}>
-          <div className={styles.listInner}>
-            <div
-              className={`${styles.colHead} ${showProject ? styles.withProject : ""}`}
-              style={gridStyle}
-            >
+          <div className={styles.listInner} style={{ minWidth: listMinWidth }}>
+            <div className={styles.colHead} style={gridStyle}>
               <span />
-              <span>Task</span>
-              {showProject && <span>Project</span>}
-              <span>Subtasks</span>
-              <span>Status</span>
-              <span />
-              <span />
-              <span>Due date</span>
-              <span>Estimate</span>
-              {visibleFields.map((field) => <span key={field.id} title={field.name}>{field.name}</span>)}
-              <span className={styles.columnMenuWrap}>
-                <button type="button" className={styles.addColumnButton} aria-label="Add a custom field column" title="Customize columns" onClick={() => setFieldMenuOpen((open) => !open)}>+</button>
-                {fieldMenuOpen && <div className={styles.columnMenu} role="dialog" aria-label="Customize task columns">
-                  <strong>Custom fields</strong>
-                  {customFields.length === 0 ? <p>No fields yet</p> : customFields.map((field) => <label key={field.id}><input type="checkbox" checked={visibleFieldIds.includes(field.id)} onChange={() => toggleCustomField(field.id)} />{field.name}</label>)}
-                  <Link href="/control/tasks/fields">Manage fields</Link>
-                </div>}
+              <span className={styles.colLabel}>
+                <CaseSensitive size={13} aria-hidden /> Name
               </span>
+              {cols.status && (
+                <span className={styles.colLabel}>
+                  <CircleDot size={13} aria-hidden /> Status
+                </span>
+              )}
+              {cols.assignee && (
+                <span className={styles.colLabel}>
+                  <Users size={13} aria-hidden /> Assign
+                </span>
+              )}
+              {cols.due && (
+                <span className={styles.colLabel}>
+                  <CalendarDays size={13} aria-hidden /> Due date
+                </span>
+              )}
+              {cols.priority && (
+                <span className={styles.colLabel}>
+                  <Flag size={13} aria-hidden /> Priority
+                </span>
+              )}
+              {cols.project && (
+                <span className={styles.colLabel}>
+                  <FolderKanban size={13} aria-hidden /> Project
+                </span>
+              )}
+              {cols.estimate && (
+                <span className={styles.colLabel}>
+                  <Clock3 size={13} aria-hidden /> Estimate
+                </span>
+              )}
+              {cols.created && (
+                <span className={styles.colLabel}>
+                  <Clock size={13} aria-hidden /> Created time
+                </span>
+              )}
+              {cols.updated && (
+                <span className={styles.colLabel}>
+                  <History size={13} aria-hidden /> Last edited time
+                </span>
+              )}
+              {visibleFields.map((field) => (
+                <CustomFieldHeader
+                  key={field.id}
+                  field={field}
+                  canManage={canManageFields}
+                  onHide={() => toggleCustomField(field.id)}
+                  onChanged={() => void refreshFieldConfig()}
+                  onError={state.showToast}
+                />
+              ))}
+              <AddPropertyButton
+                canManage={canManageFields}
+                cols={cols}
+                onToggleSystemColumn={toggleBuiltinColumn}
+                onCreated={() => void refreshFieldConfig()}
+              />
             </div>
 
             {groups.map((group) => {
@@ -1372,7 +2085,7 @@ export function TaskListView({
                               customFields={visibleFields}
                               gridStyle={gridStyle}
                               members={members}
-                              showProject={showProject}
+                              cols={cols}
                               expanded={isExpanded}
                               onToggleExpand={() => toggleExpand(task.id)}
                               onOpen={() => setModalTaskId(task.id)}
@@ -1388,7 +2101,7 @@ export function TaskListView({
                                     key={subtask.id}
                                     subtask={subtask}
                                     members={members}
-                                    showProject={showProject}
+                                    cols={cols}
                                     applyPatch={applyPatch}
                                     gridStyle={gridStyle}
                                     customColumnCount={visibleFields.length}
@@ -1423,6 +2136,16 @@ export function TaskListView({
                 </div>
               );
             })}
+
+            {controls.groupBy !== "status" && !filtersActive && tasks.length > 0 && (
+              <QuickAddRow
+                status="todo"
+                fixedProjectId={fixedProjectId}
+                projects={projects}
+                currentUserId={currentUserId}
+                state={state}
+              />
+            )}
 
             {tasks.length === 0 && (
               <p className={styles.listEmpty}>
@@ -1585,19 +2308,122 @@ export default function TaskList({
 }: TaskListProps) {
   const state = useTaskState(initialTasks);
   const [modalTaskId, setModalTaskId] = useState<string | null>(null);
+  const router = useRouter();
+  const [creating, setCreating] = useState(false);
+  const firstProject = projects?.[0];
+
+  // The Notion-style "New" button: create an untitled task through
+  // the same optimistic quick-add path as the inline rows, then
+  // open the new task's own page so its title can be written there.
+  async function createNewTask() {
+    if (creating) return;
+    const targetProject = fixedProjectId ?? firstProject?.id;
+    if (!targetProject) {
+      state.showToast("Create a project first — tasks live inside projects.");
+      return;
+    }
+    setCreating(true);
+    const tempId = makeTempId("task");
+    const now = new Date().toISOString();
+    const assignToMe = !fixedProjectId;
+    const temp: TaskViewTask = {
+      id: tempId,
+      projectId: targetProject,
+      projectName:
+        projects?.find((project) => project.id === targetProject)?.name ?? null,
+      taskTypeId: null,
+      customFieldValues: {},
+      icon: null,
+      blocks: [],
+      title: "Untitled task",
+      description: null,
+      status: "todo",
+      priority: "medium",
+      assignedTo: assignToMe ? currentUserId : null,
+      createdBy: currentUserId,
+      startDate: null,
+      dueDate: null,
+      estimateMinutes: null,
+      position: 0,
+      createdAt: now,
+      updatedAt: now,
+      completedAt: null,
+      openBlockerCount: 0,
+      loggedMinutes: 0,
+      runningEntry: null,
+      subtasks: [],
+    };
+    state.applyOptimisticAdd(temp);
+    try {
+      const result = await quickAddTaskInline(targetProject, "Untitled task", "todo", {
+        assignToMe,
+      });
+      if (result.ok) {
+        state.applyConfirmAdd(tempId, result.task);
+        router.push(taskPageHref(result.task));
+      } else {
+        state.applyRollbackAdd(tempId);
+        state.showToast(result.error);
+      }
+    } catch {
+      state.applyRollbackAdd(tempId);
+      state.showToast("Could not save. Your change was undone.");
+    } finally {
+      setCreating(false);
+    }
+  }
+
   return (
-    <TaskListView
-      state={state}
-      members={members}
-      currentUserId={currentUserId}
-      fixedProjectId={fixedProjectId}
-      projects={projects}
-      modalTaskId={modalTaskId}
-      onModalChange={setModalTaskId}
-      groupByOptions={groupByOptions}
-      showScope={showScope}
-      defaultGroupBy={defaultGroupBy}
-      defaultScope={defaultScope}
-    />
+    <>
+      <div className={styles.viewBar}>
+        <div className={styles.viewTabs} role="tablist" aria-label="Task views">
+          <span
+            className={`${styles.viewTab} ${styles.viewTabActive}`}
+            role="tab"
+            aria-selected="true"
+          >
+            <Table2 size={14} aria-hidden /> Table
+          </span>
+          <Link
+            href="/control/tasks/board"
+            className={styles.viewTab}
+            role="tab"
+            aria-selected="false"
+          >
+            <LayoutGrid size={14} aria-hidden /> Board
+          </Link>
+          <Link
+            href="/control/tasks/calendar"
+            className={styles.viewTab}
+            role="tab"
+            aria-selected="false"
+          >
+            <CalendarDays size={14} aria-hidden /> Calendar
+          </Link>
+        </div>
+        <button
+          type="button"
+          className={styles.newBtn}
+          onClick={() => void createNewTask()}
+          disabled={creating}
+        >
+          <Plus size={15} aria-hidden />
+          {creating ? "Creating…" : "New"}
+        </button>
+      </div>
+      <TaskListView
+        state={state}
+        members={members}
+        currentUserId={currentUserId}
+        fixedProjectId={fixedProjectId}
+        projects={projects}
+        modalTaskId={modalTaskId}
+        onModalChange={setModalTaskId}
+        groupByOptions={groupByOptions}
+        showScope={showScope}
+        defaultGroupBy={defaultGroupBy}
+        defaultScope={defaultScope}
+      />
+    </>
   );
 }

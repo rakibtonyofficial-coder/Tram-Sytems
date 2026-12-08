@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { ListFilter, Search } from "lucide-react";
 import { addDays } from "@/lib/control/people";
 import type { TaskPriority } from "@/types/control/projects";
 import {
@@ -302,6 +303,7 @@ export function TaskToolbar({
   groupByOptions,
   showScope = false,
   variant = "list",
+  extraControls,
 }: {
   controls: TaskViewControls;
   onChange: (next: TaskViewControls) => void;
@@ -309,6 +311,9 @@ export function TaskToolbar({
   groupByOptions?: TaskGroupBy[];
   showScope?: boolean;
   variant?: "list" | "board";
+  /** Extra controls rendered at the toolbar's right edge (the
+   *  list passes its column Properties menu here). */
+  extraControls?: ReactNode;
 }) {
   const [filterOpen, setFilterOpen] = useState(false);
   const activeFilters = countActiveFilters(controls);
@@ -340,13 +345,16 @@ export function TaskToolbar({
         </div>
       )}
 
-      <input
-        className={styles.toolbarSearch}
-        value={controls.search}
-        onChange={(event) => set({ search: event.target.value })}
-        placeholder="Search tasks…"
-        aria-label="Search tasks by title"
-      />
+      <span className={styles.searchWrap}>
+        <Search size={14} aria-hidden className={styles.searchIcon} />
+        <input
+          className={styles.toolbarSearch}
+          value={controls.search}
+          onChange={(event) => set({ search: event.target.value })}
+          placeholder="Search tasks…"
+          aria-label="Search tasks by title"
+        />
+      </span>
 
       <span className={styles.menuWrap}>
         <button
@@ -355,6 +363,7 @@ export function TaskToolbar({
           onClick={() => setFilterOpen((open) => !open)}
           aria-expanded={filterOpen}
         >
+          <ListFilter size={14} aria-hidden />
           Filter
           {activeFilters > 0 && (
             <span className={styles.filterCount}>{activeFilters}</span>
@@ -496,6 +505,8 @@ export function TaskToolbar({
           </select>
         </label>
       )}
+
+      {extraControls}
     </div>
   );
 }

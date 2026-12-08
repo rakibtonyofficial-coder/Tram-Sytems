@@ -29,7 +29,10 @@ export type TaskDataRow = {
   due_date: string | null;
   estimate_minutes: number | null;
   task_type_id?: string | null;
-  custom_field_values?: Record<string, string | number | boolean | null> | null;
+  custom_field_values?: Record<
+    string,
+    string | number | boolean | string[] | null
+  > | null;
   icon?: string | null;
   blocks?: unknown;
   position: number;
