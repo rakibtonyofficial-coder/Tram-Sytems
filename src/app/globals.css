@@ -1392,11 +1392,6 @@ button {
   border-color: transparent;
 }
 
-.tc-nav-group-active > .tc-nav-item {
-  color: var(--tc-text);
-  background: rgba(33, 29, 25, .045);
-}
-
 .tc-nav-active {
   color: var(--tc-text);
   background: rgba(33, 29, 25, .07);
@@ -1406,69 +1401,6 @@ button {
 }
 
 .tc-nav-item > span { flex: 1; }
-
-/* Section header: the label area is a real link (one click = expand +
-   navigate to the section's first page); the chevron is its own small
-   button that only toggles expansion. */
-.tc-nav-main {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  align-self: stretch;
-  color: inherit;
-  text-decoration: none;
-  min-width: 0;
-}
-
-.tc-nav-main > svg {
-  width: 16px;
-  height: 16px;
-  flex: none;
-}
-
-/* Sidebar group headers read as Notion section labels: small,
-   muted, uppercase, with the chevron toggle at the right edge.
-   (The link variant wraps .tc-nav-main; the all-Soon variant is a
-   plain button row.) */
-.tc-sidebar .tc-nav-item:has(> .tc-nav-main),
-.tc-sidebar button.tc-nav-item {
-  font-size: 11.5px;
-  font-weight: 600;
-  letter-spacing: .06em;
-  text-transform: uppercase;
-  color: var(--tc-subtle);
-  min-height: 30px;
-}
-
-.tc-sidebar .tc-nav-item:has(> .tc-nav-main):hover,
-.tc-sidebar button.tc-nav-item:hover {
-  color: var(--tc-text);
-}
-
-.tc-sidebar .tc-nav-item:has(> .tc-nav-main) .tc-nav-main > svg,
-.tc-sidebar button.tc-nav-item > svg {
-  width: 14px;
-  height: 14px;
-}
-
-.tc-nav-toggle {
-  flex: 0 0 auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  margin-right: -4px;
-  padding: 0;
-  border: none;
-  border-radius: 6px;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-}
-
-.tc-nav-toggle:hover { background: rgba(33, 29, 25, .07); }
 
 .tc-nav-item small {
   flex: 0 0 auto;

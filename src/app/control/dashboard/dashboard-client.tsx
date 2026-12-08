@@ -13,7 +13,6 @@ import {
   CalendarDays,
   Check,
   CheckCircle2,
-  ChevronDown,
   ChevronRight,
   ChevronsUpDown,
   CreditCard,
@@ -55,132 +54,31 @@ export type DashboardStats = {
 
 type IconType = typeof LayoutDashboard;
 
-type NavChild = {
-  name: string;
-  href?: string;
-};
-
 type NavEntry = {
   name: string;
   icon: IconType;
   href?: string;
   soon?: boolean;
-  children?: NavChild[];
 };
 
-// Module navigation per the advanced spec (Part 1) — same model as the
-// app shell. Entries without an href and without children are modules
-// that do not exist yet: disabled "Soon" placeholders, never fake links.
+// Flat sidebar (navigation merge) — same model as the app shell:
+// one entry per main feature, no children or expanders; a
+// section's sub-features live in the section's own in-page view
+// bar. Entries without an href are modules that do not exist
+// yet: disabled "Soon" placeholders, never fake links.
 const navigation: NavEntry[] = [
   { name: "Overview", icon: LayoutDashboard, href: "/control/dashboard" },
-  {
-    name: "CRM",
-    icon: Users,
-    children: [
-      { name: "Contacts", href: "/control/crm/contacts" },
-      { name: "Companies", href: "/control/crm/companies" },
-      { name: "Leads", href: "/control/crm/leads" },
-      { name: "Segments", href: "/control/crm/segments" },
-    ],
-  },
-  {
-    name: "Sales",
-    icon: TrendingUp,
-    children: [
-      { name: "Opportunities", href: "/control/sales/opportunities" },
-      { name: "Pipelines", href: "/control/sales/pipelines" },
-      { name: "Activities", href: "/control/follow-ups" },
-      { name: "Proposals", href: "/control/sales/proposals" },
-      { name: "Products & Services", href: "/control/products" },
-      { name: "Forecasting", href: "/control/sales/forecasting" },
-      { name: "Board", href: "/control/pipeline" },
-    ],
-  },
-  {
-    name: "Projects",
-    icon: FolderKanban,
-    children: [
-      { name: "All Projects", href: "/control/projects" },
-      { name: "Templates", href: "/control/projects/templates" },
-      { name: "Milestones", href: "/control/projects/milestones" },
-      { name: "Time Tracking", href: "/control/projects/time" },
-    ],
-  },
-  {
-    name: "Tasks",
-    icon: CheckCircle2,
-    children: [
-      { name: "My Tasks", href: "/control/tasks" },
-      { name: "Team Tasks", href: "/control/tasks/team" },
-      { name: "Board", href: "/control/tasks/board" },
-      { name: "Calendar", href: "/control/tasks/calendar" },
-    ],
-  },
+  { name: "CRM", icon: Users, href: "/control/crm/contacts" },
+  { name: "Pipeline", icon: TrendingUp, href: "/control/pipeline" },
+  { name: "Projects", icon: FolderKanban, href: "/control/projects" },
+  { name: "Tasks", icon: CheckCircle2, href: "/control/tasks" },
   { name: "Conversations", icon: MessageSquare, soon: true },
-  {
-    name: "Websites",
-    icon: Globe,
-    children: [
-      { name: "Hub", href: "/control/websites" },
-      { name: "Pages", href: "/control/pages" },
-      { name: "Funnels", href: "/control/funnels" },
-      { name: "Templates", href: "/control/pages/templates" },
-    ],
-  },
-  {
-    name: "Marketing",
-    icon: Sparkles,
-    children: [
-      { name: "Forms", href: "/control/forms" },
-      { name: "Pages", href: "/control/pages" },
-      { name: "Funnels", href: "/control/funnels" },
-      { name: "Campaigns" },
-      { name: "Content Calendar" },
-      { name: "Social Accounts" },
-    ],
-  },
-  {
-    name: "Automation",
-    icon: Zap,
-    children: [
-      { name: "Overview", href: "/control/automation" },
-      { name: "Workflows", href: "/control/automation/workflows" },
-      { name: "Templates", href: "/control/automation/templates" },
-      { name: "Execution Logs", href: "/control/automation/logs" },
-    ],
-  },
-  {
-    name: "Finance",
-    icon: Receipt,
-    children: [
-      { name: "Overview", href: "/control/finance" },
-      { name: "Invoices", href: "/control/invoices" },
-      { name: "Payments", href: "/control/finance/payments" },
-      { name: "Expenses", href: "/control/finance/expenses" },
-      { name: "Recurring Billing", href: "/control/finance/recurring" },
-      { name: "Reports", href: "/control/finance/reports" },
-    ],
-  },
-  {
-    name: "Analytics",
-    icon: Activity,
-    children: [
-      { name: "Overview", href: "/control/analytics" },
-      { name: "Custom Reports", href: "/control/analytics/reports" },
-      { name: "Scheduled Reports", href: "/control/analytics/scheduled" },
-    ],
-  },
+  { name: "Websites", icon: Globe, href: "/control/websites" },
+  { name: "Automation", icon: Zap, href: "/control/automation" },
+  { name: "Finance", icon: Receipt, href: "/control/finance" },
+  { name: "Analytics", icon: Activity, href: "/control/analytics" },
   { name: "AI Assistant", icon: Sparkles, soon: true },
-  {
-    name: "Team",
-    icon: UsersRound,
-    children: [
-      { name: "Members", href: "/control/team" },
-      { name: "People", href: "/control/team/people" },
-      { name: "Roles & Permissions" },
-      { name: "Departments", href: "/control/team/departments" },
-    ],
-  },
+  { name: "Team", icon: UsersRound, href: "/control/team" },
   { name: "Client Portal", icon: Globe, href: "/control/portal" },
   { name: "Integrations", icon: Blocks, soon: true },
   { name: "Settings", icon: Settings2, href: "/control/settings" },
@@ -204,20 +102,12 @@ export type ShellWorkspace = {
   role: string;
 };
 
-// The dashboard is always the Overview route, so its own href is the
-// active one and no module group contains it.
+// The dashboard is always the Overview route, so the Overview
+// entry is the active one and nothing else lights up.
 const ACTIVE_HREF = "/control/dashboard";
 
-function isChildActive(href: string) {
-  return href === ACTIVE_HREF;
-}
-
-function groupsContainingActive() {
-  return navigation
-    .filter((entry) =>
-      entry.children?.some((child) => child.href && isChildActive(child.href)),
-    )
-    .map((entry) => entry.name);
+function isEntryActive(entry: NavEntry) {
+  return entry.href === ACTIVE_HREF;
 }
 
 // Close-on-outside-click behaviour for the topbar dropdown menus.
@@ -432,7 +322,6 @@ function Sidebar({
   collapsed,
   mobileOpen,
   onClose,
-  onExpandSidebar,
   workspaceName,
   userName,
   userRole,
@@ -444,7 +333,6 @@ function Sidebar({
   collapsed: boolean;
   mobileOpen: boolean;
   onClose: () => void;
-  onExpandSidebar: () => void;
   workspaceName: string;
   userName: string;
   userRole: string;
@@ -453,37 +341,6 @@ function Sidebar({
   workspaceButtonRef: React.RefObject<HTMLButtonElement | null>;
   onWorkspaceClick: () => void;
 }) {
-  const [openGroups, setOpenGroups] = useState<string[]>(() =>
-    groupsContainingActive(),
-  );
-
-  function toggleGroup(name: string) {
-    if (collapsed) {
-      onExpandSidebar();
-      setOpenGroups((previous) =>
-        previous.includes(name) ? previous : [...previous, name],
-      );
-      return;
-    }
-    setOpenGroups((previous) =>
-      previous.includes(name)
-        ? previous.filter((group) => group !== name)
-        : [...previous, name],
-    );
-  }
-
-  // Header click: navigate to the section's first page AND open the
-  // group in the same click (the chevron alone toggles without
-  // navigating — see toggleGroup).
-  function openGroup(name: string) {
-    if (collapsed) {
-      onExpandSidebar();
-    }
-    setOpenGroups((previous) =>
-      previous.includes(name) ? previous : [...previous, name],
-    );
-  }
-
   return (
     <>
       {mobileOpen && (
@@ -556,111 +413,6 @@ function Sidebar({
             {navigation.map((entry) => {
               const Icon = entry.icon;
 
-              if (entry.children) {
-                const expanded = openGroups.includes(entry.name);
-                return (
-                  <div key={entry.name}>
-                    {(() => {
-                      const firstHref = entry.children.find(
-                        (child) => child.href,
-                      )?.href;
-                      if (!firstHref) {
-                        return (
-                          <button
-                            className="tc-nav-item"
-                            title={collapsed ? entry.name : undefined}
-                            onClick={() => toggleGroup(entry.name)}
-                            aria-expanded={!collapsed && expanded}
-                          >
-                            <Icon size={18} strokeWidth={1.8} />
-                            {!collapsed && <span>{entry.name}</span>}
-                            {!collapsed && (
-                              <ChevronDown
-                                size={15}
-                                style={{
-                                  transform: expanded
-                                    ? "rotate(0deg)"
-                                    : "rotate(-90deg)",
-                                  transition: ".2s ease",
-                                }}
-                              />
-                            )}
-                          </button>
-                        );
-                      }
-                      return (
-                        <div
-                          className="tc-nav-item"
-                          title={collapsed ? entry.name : undefined}
-                        >
-                          <Link
-                            href={firstHref}
-                            className="tc-nav-main"
-                            style={{ textDecoration: "none" }}
-                            onClick={() => openGroup(entry.name)}
-                          >
-                            <Icon size={18} strokeWidth={1.8} />
-                            {!collapsed && <span>{entry.name}</span>}
-                          </Link>
-                          {!collapsed && (
-                            <button
-                              type="button"
-                              className="tc-nav-toggle"
-                              onClick={() => toggleGroup(entry.name)}
-                              aria-expanded={expanded}
-                              aria-label={`Toggle ${entry.name} submenu`}
-                            >
-                              <ChevronDown
-                                size={15}
-                                style={{
-                                  transform: expanded
-                                    ? "rotate(0deg)"
-                                    : "rotate(-90deg)",
-                                  transition: ".2s ease",
-                                }}
-                              />
-                            </button>
-                          )}
-                        </div>
-                      );
-                    })()}
-                    {!collapsed &&
-                      expanded &&
-                      entry.children.map((child) =>
-                        child.href ? (
-                          <Link
-                            key={child.name}
-                            href={child.href}
-                            className={`tc-nav-item ${
-                              isChildActive(child.href) ? "tc-nav-active" : ""
-                            }`}
-                            style={{
-                              textDecoration: "none",
-                              paddingLeft: 38,
-                              height: 34,
-                            }}
-                          >
-                            <span>{child.name}</span>
-                          </Link>
-                        ) : (
-                          <span
-                            key={child.name}
-                            className="tc-nav-item tc-nav-disabled"
-                            aria-disabled="true"
-                            style={{
-                              paddingLeft: 38,
-                              height: 34,
-                            }}
-                          >
-                            <span>{child.name}</span>
-                            <small>Soon</small>
-                          </span>
-                        ),
-                      )}
-                  </div>
-                );
-              }
-
               if (entry.soon || !entry.href) {
                 return (
                   <span
@@ -676,7 +428,7 @@ function Sidebar({
                 );
               }
 
-              const active = isChildActive(entry.href);
+              const active = isEntryActive(entry);
               return (
                 <Link
                   key={entry.name}
@@ -910,7 +662,6 @@ export default function ControlDashboard({
         collapsed={collapsed}
         mobileOpen={mobileOpen}
         onClose={() => setMobileOpen(false)}
-        onExpandSidebar={() => setCollapsed(false)}
         workspaceName={workspaceName}
         userName={userName}
         userRole={userRole}
