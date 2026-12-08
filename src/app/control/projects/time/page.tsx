@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ChevronLeft, ChevronRight, Clock3, Plus } from "lucide-react";
 import { getWorkspaceContext } from "@/lib/control/workspace";
 import { createClient } from "@/lib/supabase/server";
 import ManualEntryForm from "./manual-entry-form";
@@ -285,38 +286,41 @@ export default async function TimeTrackingPage({
 
   return (
     <div className={styles.page}>
-      <header className={styles.header}>
-        <div>
-          <p className={styles.kicker}>Brand You Brain / Delivery</p>
-          <h1 className={styles.title}>
-            Time <em>Tracking</em>
-          </h1>
-          <p className={styles.subtitle}>
-            Week of {formatDate(weekStart)} – {formatDate(weekEnd)} ·{" "}
-            {context.workspace.name}
-          </p>
+      <header className={styles.pageHead}>
+        <div className={styles.pageHeadMain}>
+          <span className={styles.pageHeadIcon}>
+            <Clock3 size={19} aria-hidden />
+          </span>
+          <h1 className={styles.pageHeadTitle}>Time tracking</h1>
         </div>
         <div className={styles.headerActions}>
-          <Link
-            href={`/control/projects/time?week=${addDays(weekStart, -7)}`}
-            className={`${styles.btnGhost} ${styles.btnSmall}`}
-          >
-            ← Prev week
-          </Link>
-          <Link
-            href="/control/projects/time"
-            className={`${styles.btnGhost} ${styles.btnSmall}`}
-          >
-            This week
-          </Link>
-          <Link
-            href={`/control/projects/time?week=${addDays(weekStart, 7)}`}
-            className={`${styles.btnGhost} ${styles.btnSmall}`}
-          >
-            Next week →
-          </Link>
+          <a href="#log-time" className={styles.btnPrimary}>
+            <Plus size={15} aria-hidden /> Log time
+          </a>
         </div>
       </header>
+
+      <div className={styles.toolbar}>
+        <Link
+          href={`/control/projects/time?week=${addDays(weekStart, -7)}`}
+          className={styles.btnQuiet}
+        >
+          <ChevronLeft size={14} aria-hidden /> Prev week
+        </Link>
+        <Link href="/control/projects/time" className={styles.btnQuiet}>
+          This week
+        </Link>
+        <Link
+          href={`/control/projects/time?week=${addDays(weekStart, 7)}`}
+          className={styles.btnQuiet}
+        >
+          Next week <ChevronRight size={14} aria-hidden />
+        </Link>
+        <span className={styles.cellMuted}>
+          {formatDate(weekStart)} – {formatDate(weekEnd)} ·{" "}
+          {context.workspace.name}
+        </span>
+      </div>
 
       {params.notice && NOTICE_MESSAGES[params.notice] && (
         <div className={styles.notice}>{NOTICE_MESSAGES[params.notice]}</div>
@@ -325,38 +329,17 @@ export default async function TimeTrackingPage({
         <div className={styles.error}>{ERROR_MESSAGES[params.error]}</div>
       )}
 
-      <div className={styles.stats}>
-        <div className={styles.stat}>
-          <p className={styles.statLabel}>My hours this week</p>
-          <p className={styles.statValue}>{formatMinutes(myMinutes)}</p>
-          <p className={styles.statHint}>logged by you, Mon–Sun</p>
-        </div>
-        <div className={styles.stat}>
-          <p className={styles.statLabel}>Team hours this week</p>
-          <p className={styles.statValue}>{formatMinutes(teamMinutes)}</p>
-          <p className={styles.statHint}>
-            {weekEntries.length} entr{weekEntries.length === 1 ? "y" : "ies"}{" "}
-            across the workspace
-          </p>
-        </div>
-        <div className={styles.stat}>
-          <p className={styles.statLabel}>Billable hours</p>
-          <p className={styles.statValue}>{formatMinutes(billableMinutes)}</p>
-          <p className={styles.statHint}>of team hours this week</p>
-        </div>
-        <div className={styles.stat}>
-          <p className={styles.statLabel}>Running now</p>
-          <p className={styles.statValue}>{runningEntries.length}</p>
-          <p className={styles.statHint}>
-            {runningEntries.length > 0
-              ? runningNames +
-                (runningEntries.length > 3
-                  ? ` +${runningEntries.length - 3} more`
-                  : "")
-              : "no timers running"}
-          </p>
-        </div>
-      </div>
+      <p className={styles.summaryLine}>
+        You <strong>{formatMinutes(myMinutes)}</strong> · Team{" "}
+        <strong>{formatMinutes(teamMinutes)}</strong> ({weekEntries.length}{" "}
+        entr{weekEntries.length === 1 ? "y" : "ies"}) · Billable{" "}
+        <strong>{formatMinutes(billableMinutes)}</strong> ·{" "}
+        <strong>{runningEntries.length}</strong> timer
+        {runningEntries.length === 1 ? "" : "s"} running
+        {runningEntries.length > 0
+          ? ` (${runningNames}${runningEntries.length > 3 ? ` +${runningEntries.length - 3} more` : ""})`
+          : ""}
+      </p>
 
       <div className={styles.grid2}>
         <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
@@ -366,8 +349,8 @@ export default async function TimeTrackingPage({
             timerReady={timerReady}
           />
           {runningEntries.length > 0 && (
-            <section className={styles.panel}>
-              <h2 className={styles.panelTitle}>Running now</h2>
+            <section className={styles.plainSection}>
+              <h2 className={styles.plainSectionTitle}>Running now</h2>
               <div>
                 {runningEntries.map((entry) => (
                   <div key={entry.id} className={styles.listRow}>

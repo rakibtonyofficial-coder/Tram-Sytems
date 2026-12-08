@@ -129,8 +129,8 @@ export default function TimerPanel({
   }
 
   return (
-    <section className={styles.panel}>
-      <h2 className={styles.panelTitle}>Timer</h2>
+    <section className={styles.plainSection}>
+      <h2 className={styles.plainSectionTitle}>Timer</h2>
       {!timerReady ? (
         <p className={styles.panelHint}>
           The live timer arrives with the Projects depth migration
@@ -207,12 +207,9 @@ export default function TimerPanel({
                     role="option"
                     aria-selected={selected}
                     onClick={() => setSelectedTaskId(task.id)}
-                    className={selected ? styles.btnPrimary : styles.btnGhost}
-                    style={{
-                      justifyContent: "flex-start",
-                      padding: "9px 12px",
-                      fontSize: 12,
-                    }}
+                    className={
+                      selected ? styles.optionRowActive : styles.optionRow
+                    }
                   >
                     {task.title} · {task.projectName}
                     {task.mine ? " · assigned to me" : ""}

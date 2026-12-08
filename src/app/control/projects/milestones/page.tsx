@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Milestone } from "lucide-react";
 import { getWorkspaceContext } from "@/lib/control/workspace";
 import { createClient } from "@/lib/supabase/server";
 import styles from "../../ui/ui.module.css";
@@ -138,16 +139,12 @@ export default async function ProjectMilestonesPage({
 
   return (
     <div className={styles.page}>
-      <header className={styles.header}>
-        <div>
-          <p className={styles.kicker}>Brand You Brain / Delivery</p>
-          <h1 className={styles.title}>
-            Milestones, <em>hit the marks.</em>
-          </h1>
-          <p className={styles.subtitle}>
-            Every milestone across {context.workspace.name}&apos;s projects,
-            soonest due first.
-          </p>
+      <header className={styles.pageHead}>
+        <div className={styles.pageHeadMain}>
+          <span className={styles.pageHeadIcon}>
+            <Milestone size={19} aria-hidden />
+          </span>
+          <h1 className={styles.pageHeadTitle}>Milestones</h1>
         </div>
         <div className={styles.headerActions}>
           <Link href="/control/projects" className={styles.btnGhost}>
@@ -169,58 +166,50 @@ export default async function ProjectMilestonesPage({
         </div>
       )}
 
-      <div className={styles.stats}>
-        <div className={styles.stat}>
-          <p className={styles.statLabel}>Total milestones</p>
-          <p className={styles.statValue}>{stats.total}</p>
-        </div>
-        <div className={styles.stat}>
-          <p className={styles.statLabel}>Completed</p>
-          <p className={styles.statValue}>{stats.completed}</p>
-        </div>
-        <div className={styles.stat}>
-          <p className={styles.statLabel}>Overdue</p>
-          <p className={styles.statValue}>{stats.overdue}</p>
-          <p className={styles.statHint}>Open and past their due date</p>
-        </div>
-        <div className={styles.stat}>
-          <p className={styles.statLabel}>Due this week</p>
-          <p className={styles.statValue}>{stats.dueThisWeek}</p>
-          <p className={styles.statHint}>Due in the next 7 days</p>
-        </div>
-      </div>
+      {!error && (
+        <p className={styles.summaryLine}>
+          <strong>{stats.total}</strong> milestone
+          {stats.total === 1 ? "" : "s"} across {context.workspace.name}
+          &apos;s projects · <strong>{stats.completed}</strong> completed ·{" "}
+          <strong>{stats.overdue}</strong> overdue ·{" "}
+          <strong>{stats.dueThisWeek}</strong> due this week — soonest due
+          first.
+        </p>
+      )}
 
-      <section className={styles.panel}>
-        <form method="get" className={styles.toolbar}>
-          <select
-            className={styles.select}
-            name="filter"
-            defaultValue={activeFilter}
-          >
-            {FILTERS.map((filter) => (
-              <option key={filter.value} value={filter.value}>
-                {filter.label}
-              </option>
-            ))}
-          </select>
-          <button
-            type="submit"
-            className={`${styles.btnGhost} ${styles.btnSmall}`}
-          >
-            Filter
-          </button>
-        </form>
-      </section>
+      <form method="get" className={styles.toolbar}>
+        <select
+          className={styles.select}
+          name="filter"
+          defaultValue={activeFilter}
+          aria-label="Filter milestones"
+        >
+          {FILTERS.map((filter) => (
+            <option key={filter.value} value={filter.value}>
+              {filter.label}
+            </option>
+          ))}
+        </select>
+        <button
+          type="submit"
+          className={`${styles.btnGhost} ${styles.btnSmall}`}
+        >
+          Filter
+        </button>
+      </form>
 
       {visible.length === 0 && !error ? (
-        <div className={styles.empty}>
-          <p className={styles.emptyTitle}>
+        <div className={styles.emptyPlain}>
+          <p className={styles.emptyPlainTitle}>
             {activeFilter ? "No milestones match this filter" : "No milestones yet"}
           </p>
-          <p className={styles.emptyText}>
+          <p className={styles.emptyPlainText}>
             Milestones appear here as projects gain them — create a project
             from a template with milestones, or add them from a project.
           </p>
+          <Link href="/control/projects" className={styles.btnGhost}>
+            Browse projects
+          </Link>
         </div>
       ) : (
         <div className={styles.tableWrap}>
@@ -301,10 +290,7 @@ export default async function ProjectMilestonesPage({
                             name="id"
                             value={milestone.id}
                           />
-                          <button
-                            type="submit"
-                            className={`${styles.btnGhost} ${styles.btnSmall}`}
-                          >
+                          <button type="submit" className={styles.btnQuiet}>
                             {milestone.completed_at ? "Reopen" : "Complete"}
                           </button>
                         </form>
@@ -316,7 +302,7 @@ export default async function ProjectMilestonesPage({
                           />
                           <button
                             type="submit"
-                            className={`${styles.btnDanger} ${styles.btnSmall}`}
+                            className={styles.btnQuietDanger}
                           >
                             Delete
                           </button>

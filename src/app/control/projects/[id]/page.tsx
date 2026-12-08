@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { File, FileText, Plus } from "lucide-react";
 import {
   assembleTaskViewTasks,
   loadOpenBlockerCounts,
@@ -98,6 +99,15 @@ function formatMinutes(total: number): string {
   return minutes > 0
     ? `${hours}h ${String(minutes).padStart(2, "0")}m`
     : `${hours}h`;
+}
+
+function initialsOf(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("");
 }
 
 function formatBytes(bytes: number | null): string {
@@ -761,7 +771,7 @@ export default async function ProjectDetailPage({
                           ? `in ${daysUntil}d`
                           : `${Math.abs(daysUntil)}d overdue`;
                   return (
-                  <div key={milestone.id} className={styles.listRow}>
+                  <div key={milestone.id} className={detail.nRow}>
                     <div className={styles.grow}>
                       <MilestoneNameEditor
                         milestoneId={milestone.id}
@@ -797,7 +807,7 @@ export default async function ProjectDetailPage({
                         name="complete"
                         value={milestone.completed_at ? "0" : "1"}
                       />
-                      <button type="submit" className={styles.btnSmall}>
+                      <button type="submit" className={styles.btnQuiet}>
                         {milestone.completed_at ? "Reopen" : "Complete"}
                       </button>
                     </form>
@@ -808,7 +818,7 @@ export default async function ProjectDetailPage({
                         name="milestone_id"
                         value={milestone.id}
                       />
-                      <button type="submit" className={styles.btnSmall}>
+                      <button type="submit" className={styles.btnQuietDanger}>
                         Delete
                       </button>
                     </form>
@@ -854,7 +864,10 @@ export default async function ProjectDetailPage({
         ) : (
           <div>
             {teamEntries.map((entry) => (
-              <div key={entry.id} className={styles.listRow}>
+              <div key={entry.id} className={detail.nRow}>
+                <span className={detail.avatarChip} aria-hidden>
+                  {initialsOf(memberName.get(entry.id) ?? "Team member")}
+                </span>
                 <div className={styles.grow}>
                   <span className={styles.cellStrong}>
                     {memberName.get(entry.id) ?? "Team member"}
@@ -873,7 +886,7 @@ export default async function ProjectDetailPage({
                       value={project.id}
                     />
                     <input type="hidden" name="user_id" value={entry.id} />
-                    <button type="submit" className={styles.btnSmall}>
+                    <button type="submit" className={styles.btnQuietDanger}>
                       Remove
                     </button>
                   </form>
@@ -935,26 +948,26 @@ export default async function ProjectDetailPage({
             ) : (
               <div>
                 {projectFiles.map((file) => (
-                  <div key={file.id} className={styles.listRow}>
+                  <div key={file.id} className={detail.nRow}>
+                    <File size={16} className={detail.nRowIcon} aria-hidden />
                     <div className={styles.grow}>
-                      {file.downloadUrl ? (
-                        <a
-                          href={file.downloadUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className={styles.cellStrong}
-                        >
-                          {file.name}
-                        </a>
-                      ) : (
-                        <span className={styles.cellStrong}>{file.name}</span>
-                      )}{" "}
+                      <span className={styles.cellStrong}>{file.name}</span>{" "}
                       <span className={styles.cellMuted}>
                         {formatBytes(file.size_bytes)} ·{" "}
                         {memberName.get(file.uploaded_by) ?? "Team member"} ·{" "}
                         {file.created_at.slice(0, 10)}
                       </span>
                     </div>
+                    {file.downloadUrl && (
+                      <a
+                        href={file.downloadUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className={styles.btnQuiet}
+                      >
+                        Download
+                      </a>
+                    )}
                     <form action={deleteProjectFile}>
                       <input
                         type="hidden"
@@ -962,7 +975,7 @@ export default async function ProjectDetailPage({
                         value={project.id}
                       />
                       <input type="hidden" name="file_id" value={file.id} />
-                      <button type="submit" className={styles.btnSmall}>
+                      <button type="submit" className={styles.btnQuietDanger}>
                         Delete
                       </button>
                     </form>
@@ -1051,10 +1064,16 @@ export default async function ProjectDetailPage({
                 ) : (
                   <div>
                     {docs.map((doc) => (
-                      <div key={doc.id} className={styles.listRow}>
+                      <div key={doc.id} className={detail.nRow}>
+                        <FileText
+                          size={16}
+                          className={detail.nRowIcon}
+                          aria-hidden
+                        />
                         <div className={styles.grow}>
                           <Link
                             href={`/control/projects/${project.id}?tab=docs&doc=${doc.id}`}
+                            className={detail.nRowTitle}
                           >
                             {doc.title}
                           </Link>{" "}
@@ -1074,32 +1093,23 @@ export default async function ProjectDetailPage({
                     ))}
                   </div>
                 )}
-                <form
-                  action={createDoc}
-                  className={styles.form}
-                  style={{ marginTop: 16 }}
-                >
+                <form action={createDoc} className={detail.ghostForm}>
                   <input
                     type="hidden"
                     name="project_id"
                     value={project.id}
                   />
-                  <div className={styles.formRow}>
-                    <label className={styles.field}>
-                      <span className={styles.label}>New doc title *</span>
-                      <input
-                        className={styles.input}
-                        name="title"
-                        required
-                        placeholder="Kickoff notes"
-                      />
-                    </label>
-                  </div>
-                  <div>
-                    <button type="submit" className={styles.btnPrimary}>
-                      Create doc
-                    </button>
-                  </div>
+                  <Plus size={15} aria-hidden />
+                  <input
+                    className={detail.ghostInput}
+                    name="title"
+                    required
+                    placeholder="New doc — type a title and press Create"
+                    aria-label="New doc title"
+                  />
+                  <button type="submit" className={styles.btnQuiet}>
+                    Create
+                  </button>
                 </form>
               </>
             )}

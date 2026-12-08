@@ -245,10 +245,8 @@ export default function ProjectTimeline({
   return (
     <div>
       <p className={styles.panelHint}>
-        Bars run from each task&apos;s start date (or the day it was
-        created) to its due date — drag a bar to reschedule. Arrows run
-        from a blocking task to the task it blocks. Milestones are
-        diamonds; the pale line is today.
+        Drag a bar to reschedule — arrows show dependencies, diamonds
+        are milestones, the pale line is today.
       </p>
       {error && (
         <p style={{ color: "#B42318", fontSize: 12 }} role="alert">

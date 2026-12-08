@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { PanelsTopLeft } from "lucide-react";
 import { getWorkspaceContext } from "@/lib/control/workspace";
 import { createClient } from "@/lib/supabase/server";
 import styles from "../../../ui/ui.module.css";
@@ -106,26 +107,30 @@ export default async function ProjectTemplateDetailPage({
 
   return (
     <div className={styles.page}>
-      <header className={styles.header}>
-        <div>
-          <p className={styles.kicker}>Brand You Brain / Templates</p>
-          <h1 className={styles.title}>
-            {template.name}
-          </h1>
-          <p className={styles.subtitle}>
-            {blueprint.tasks.length} blueprint task
-            {blueprint.tasks.length === 1 ? "" : "s"} ·{" "}
-            {blueprint.milestones.length} milestone
-            {blueprint.milestones.length === 1 ? "" : "s"} — dates are day
-            offsets from a new project&apos;s start date.
-          </p>
+      <header className={styles.pageHead}>
+        <div className={styles.pageHeadMain}>
+          <span className={styles.pageHeadIcon}>
+            <PanelsTopLeft size={19} aria-hidden />
+          </span>
+          <h1 className={styles.pageHeadTitle}>{template.name}</h1>
         </div>
         <div className={styles.headerActions}>
           <Link href="/control/projects/templates" className={styles.btnGhost}>
             ← All templates
           </Link>
+          <a href="#use-template" className={styles.btnPrimary}>
+            Use template
+          </a>
         </div>
       </header>
+
+      <p className={styles.summaryLine}>
+        {blueprint.tasks.length} blueprint task
+        {blueprint.tasks.length === 1 ? "" : "s"} ·{" "}
+        {blueprint.milestones.length} milestone
+        {blueprint.milestones.length === 1 ? "" : "s"} — dates are day
+        offsets from a new project&apos;s start date.
+      </p>
 
       {query.error && (
         <div className={styles.error}>
@@ -134,8 +139,8 @@ export default async function ProjectTemplateDetailPage({
         </div>
       )}
 
-      <section className={styles.panel}>
-        <h2 className={styles.panelTitle}>Template details</h2>
+      <section className={styles.plainSection}>
+        <h2 className={styles.plainSectionTitle}>Template details</h2>
         <p className={styles.panelHint}>
           The description is carried into every project created from this
           template.
@@ -167,8 +172,8 @@ export default async function ProjectTemplateDetailPage({
         </form>
       </section>
 
-      <section className={styles.panel}>
-        <h2 className={styles.panelTitle}>Task blueprint</h2>
+      <section className={styles.plainSection}>
+        <h2 className={styles.plainSectionTitle}>Task blueprint</h2>
         <p className={styles.panelHint}>
           Tasks every new project starts with, in order. Offset days count
           from the project&apos;s start date to the task&apos;s due date.
@@ -200,7 +205,7 @@ export default async function ProjectTemplateDetailPage({
                       <input type="hidden" name="index" value={index} />
                       <button
                         type="submit"
-                        className={`${styles.btnDanger} ${styles.btnSmall}`}
+                        className={styles.btnQuietDanger}
                       >
                         Remove
                       </button>
@@ -231,7 +236,7 @@ export default async function ProjectTemplateDetailPage({
                         />
                         <button
                           type="submit"
-                          className={`${styles.btnDanger} ${styles.btnSmall}`}
+                          className={styles.btnQuietDanger}
                         >
                           Remove
                         </button>
@@ -326,8 +331,8 @@ export default async function ProjectTemplateDetailPage({
         </form>
       </section>
 
-      <section className={styles.panel}>
-        <h2 className={styles.panelTitle}>Milestone blueprint</h2>
+      <section className={styles.plainSection}>
+        <h2 className={styles.plainSectionTitle}>Milestone blueprint</h2>
         <p className={styles.panelHint}>
           Milestones every new project starts with. Offset days count from the
           project&apos;s start date to the milestone&apos;s due date.
@@ -348,7 +353,7 @@ export default async function ProjectTemplateDetailPage({
                   <input type="hidden" name="index" value={index} />
                   <button
                     type="submit"
-                    className={`${styles.btnDanger} ${styles.btnSmall}`}
+                    className={styles.btnQuietDanger}
                   >
                     Remove
                   </button>
@@ -385,8 +390,12 @@ export default async function ProjectTemplateDetailPage({
         </form>
       </section>
 
-      <section className={styles.panel}>
-        <h2 className={styles.panelTitle}>Create a project from this template</h2>
+      <section
+        id="use-template"
+        className={styles.plainSection}
+        style={{ scrollMarginTop: 90 }}
+      >
+        <h2 className={styles.plainSectionTitle}>Create a project from this template</h2>
         <p className={styles.panelHint}>
           The project starts in Planning with every blueprint task and
           milestone. Pick a start date to give them due dates — without one,

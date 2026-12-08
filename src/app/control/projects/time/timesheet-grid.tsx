@@ -232,13 +232,13 @@ export default function TimesheetGrid({
 
   if (members.length === 0) {
     return (
-      <section className={styles.panel}>
-        <h2 className={styles.panelTitle}>
+      <section className={styles.plainSection}>
+        <h2 className={styles.plainSectionTitle}>
           Timesheet · {formatDayHeading(weekStart)} – {formatDayHeading(weekEnd)}
         </h2>
-        <div className={styles.empty}>
-          <p className={styles.emptyTitle}>No time logged this week</p>
-          <p className={styles.emptyText}>
+        <div className={styles.emptyPlain}>
+          <p className={styles.emptyPlainTitle}>No time logged this week</p>
+          <p className={styles.emptyPlainText}>
             Start a timer above or log time manually — entries land here.
           </p>
         </div>
@@ -247,8 +247,8 @@ export default function TimesheetGrid({
   }
 
   return (
-    <section className={styles.panel}>
-      <h2 className={styles.panelTitle}>
+    <section className={styles.plainSection}>
+      <h2 className={styles.plainSectionTitle}>
         Timesheet · {formatDayHeading(weekStart)} – {formatDayHeading(weekEnd)}
       </h2>
       <p className={styles.panelHint}>
@@ -261,7 +261,7 @@ export default function TimesheetGrid({
         </div>
       )}
       <div className={styles.tableWrap}>
-        <table className={styles.table}>
+        <table className={`${styles.table} ${styles.tableSheet}`}>
           <thead>
             <tr>
               <th>Member</th>
@@ -290,14 +290,9 @@ export default function TimesheetGrid({
                           type="button"
                           onClick={() => toggleCell(member.id, date)}
                           aria-expanded={isActive}
-                          className={isActive ? styles.btnPrimary : styles.btnGhost}
-                          style={{
-                            padding: "6px 10px",
-                            fontSize: 12,
-                            borderRadius: 10,
-                            minWidth: 58,
-                            justifyContent: "center",
-                          }}
+                          className={
+                            isActive ? styles.sheetCellActive : styles.sheetCell
+                          }
                         >
                           {value > 0 ? formatMinutes(value) : "—"}
                         </button>
@@ -335,14 +330,7 @@ export default function TimesheetGrid({
                           const manageable = canManage(entry);
                           const isEditing = editingId === entry.id && draft;
                           return (
-                            <div
-                              key={entry.id}
-                              style={{
-                                border: "1px solid var(--tc-border)",
-                                borderRadius: 12,
-                                padding: "10px 12px",
-                              }}
-                            >
+                            <div key={entry.id} className={styles.sheetEntry}>
                               <div
                                 style={{
                                   display: "flex",
@@ -401,14 +389,14 @@ export default function TimesheetGrid({
                                     <>
                                       <button
                                         type="button"
-                                        className={`${styles.btnGhost} ${styles.btnSmall}`}
+                                        className={styles.btnQuiet}
                                         onClick={() => startEdit(entry)}
                                       >
                                         Edit
                                       </button>
                                       <button
                                         type="button"
-                                        className={`${styles.btnDanger} ${styles.btnSmall}`}
+                                        className={styles.btnQuietDanger}
                                         disabled={busyId === entry.id}
                                         onClick={() => void removeEntry(entry)}
                                       >

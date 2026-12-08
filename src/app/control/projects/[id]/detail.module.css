@@ -71,6 +71,10 @@
   gap: 8px;
   align-items: center;
   padding: 5px 0;
+  border-bottom: 1px solid rgba(87, 70, 44, 0.05);
+}
+.timelineRow:last-child {
+  border-bottom: none;
 }
 .timelineLabel {
   font-size: 12px;
@@ -97,7 +101,7 @@
   position: relative;
   height: 18px;
   border-radius: 6px;
-  background: rgba(87, 70, 44, 0.03);
+  background: rgba(87, 70, 44, 0.018);
 }
 .timelineToday {
   position: absolute;
@@ -302,6 +306,100 @@
 }
 .widgetLink:hover {
   text-decoration: underline;
+}
+
+/* ---------- Notion rows (Docs / Files / Team / Milestones) ----------
+   One row pattern for the detail page's inner lists: a small
+   muted icon or avatar, the title + muted meta, quiet actions on
+   the right, and a warm wash on hover — no borders, no cards. */
+.nRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 8px;
+  margin-left: -8px;
+  margin-right: -8px;
+  border-radius: 8px;
+}
+.nRow:hover {
+  background: rgba(87, 70, 44, 0.045);
+}
+.nRowIcon {
+  color: var(--tc-subtle);
+  flex: none;
+}
+.nRowTitle {
+  color: var(--tc-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+.nRowTitle:hover {
+  text-decoration: underline;
+}
+.avatarChip {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 50%;
+  background: rgba(87, 70, 44, 0.09);
+  color: var(--tc-muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+/* "+ New doc" ghost row: a borderless input that reads as a
+   list row until you type in it. */
+.ghostForm {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 8px;
+  margin: 4px -8px 0;
+  border-radius: 8px;
+  color: var(--tc-subtle);
+}
+.ghostForm:hover,
+.ghostForm:focus-within {
+  background: rgba(87, 70, 44, 0.045);
+  color: var(--tc-muted);
+}
+.ghostInput {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  color: var(--tc-text);
+  outline: none;
+  padding: 2px 0;
+}
+.ghostInput::placeholder {
+  color: var(--tc-subtle);
+}
+
+/* ---------- Doc editor header ---------- */
+.docEditorTitle {
+  font-family: var(--font-display), Fraunces, Georgia, serif;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--tc-text);
+  margin: 0;
+}
+.docTitleInput {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  font-family: var(--font-display), Fraunces, Georgia, serif;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--tc-text);
+  outline: none;
+  padding: 0;
 }
 
 /* ---------- Docs ---------- */

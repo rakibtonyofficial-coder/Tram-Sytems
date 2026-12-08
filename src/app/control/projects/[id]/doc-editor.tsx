@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { Markdown } from "@/lib/control/markdown";
 import type { ProjectDoc } from "@/types/control/projects";
 import { deleteDoc, updateDocInline } from "./docs-actions";
@@ -92,24 +93,31 @@ export default function DocEditor({
             : null;
 
   return (
-    <section className={styles.panel}>
+    <section className={detail.section}>
+      <div className={detail.backRow}>
+        <Link
+          className={detail.backLink}
+          href={`/control/projects/${projectId}?tab=docs`}
+        >
+          ← All docs
+        </Link>
+      </div>
       <div
         className={styles.linkRow}
         style={{ justifyContent: "space-between" }}
       >
         {editing ? (
           <input
-            className={styles.input}
+            className={detail.docTitleInput}
             value={title}
             onChange={(event) => {
               setTitle(event.target.value);
               scheduleSave();
             }}
             aria-label="Doc title"
-            style={{ maxWidth: 420 }}
           />
         ) : (
-          <h2 className={styles.panelTitle}>{title}</h2>
+          <h2 className={detail.docEditorTitle}>{title}</h2>
         )}
         <div className={styles.linkRow}>
           {editing && saveLabel && (
@@ -125,7 +133,7 @@ export default function DocEditor({
           )}
           <button
             type="button"
-            className={styles.btnSmall}
+            className={styles.btnQuiet}
             onClick={() => setEditing((value) => !value)}
           >
             {editing ? "Done" : "Edit doc"}
@@ -133,10 +141,7 @@ export default function DocEditor({
           <form action={deleteDoc}>
             <input type="hidden" name="project_id" value={projectId} />
             <input type="hidden" name="doc_id" value={doc.id} />
-            <button
-              type="submit"
-              className={`${styles.btnDanger} ${styles.btnSmall}`}
-            >
+            <button type="submit" className={styles.btnQuietDanger}>
               Delete doc
             </button>
           </form>

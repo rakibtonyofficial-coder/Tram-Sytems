@@ -80,8 +80,12 @@ export default function ManualEntryForm({
   );
 
   return (
-    <section className={styles.panel}>
-      <h2 className={styles.panelTitle}>Log time manually</h2>
+    <section
+      id="log-time"
+      className={styles.plainSection}
+      style={{ scrollMarginTop: 90 }}
+    >
+      <h2 className={styles.plainSectionTitle}>Log time manually</h2>
       <p className={styles.panelHint}>
         For work already done — same entries the task pages create.
       </p>

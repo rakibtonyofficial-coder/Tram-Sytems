@@ -565,3 +565,145 @@
 .listRow:last-child {
   border-bottom: none;
 }
+
+/* ---------- Notion document sections & quiet controls ----------
+   The Projects-section pass: plain hairline-separated sections
+   instead of card panels, quiet text buttons instead of filled
+   ones, stats as an inline summary line, and card-free empty
+   states. */
+.plainSection {
+  padding: 20px 0;
+  border-top: 1px solid var(--tc-border);
+}
+.plainSectionTitle {
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--tc-text);
+  margin: 0 0 4px;
+}
+.btnQuiet,
+.btnQuietDanger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 550;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+.btnQuiet {
+  color: var(--tc-muted);
+}
+.btnQuiet:hover {
+  color: var(--tc-text);
+  background: rgba(87, 70, 44, 0.06);
+}
+.btnQuietDanger {
+  color: #B42318;
+}
+.btnQuietDanger:hover {
+  background: rgba(217, 45, 32, 0.08);
+}
+.summaryLine {
+  font-size: 13px;
+  color: var(--tc-muted);
+  margin: 0;
+}
+.summaryLine strong {
+  color: var(--tc-text);
+  font-weight: 650;
+}
+.emptyPlain {
+  padding: 28px 2px;
+}
+.emptyPlainTitle {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--tc-text);
+  margin: 0 0 4px;
+}
+.emptyPlainText {
+  font-size: 13px;
+  color: var(--tc-muted);
+  margin: 0 0 12px;
+  max-width: 460px;
+}
+
+/* ---------- Timesheet grid (Notion chrome) ---------- */
+.tableSheet tfoot td {
+  border-top: 1px solid var(--tc-border);
+  border-bottom: none;
+  background: rgba(87, 70, 44, 0.03);
+  font-weight: 650;
+}
+.sheetCell,
+.sheetCellActive {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 58px;
+  padding: 6px 10px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 550;
+  color: var(--tc-text);
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+.sheetCell:hover {
+  background: rgba(87, 70, 44, 0.06);
+}
+.sheetCellActive {
+  background: rgba(217, 45, 32, 0.12);
+  color: #B42318;
+}
+.sheetCellActive:hover {
+  background: rgba(217, 45, 32, 0.16);
+}
+.sheetEntry {
+  padding: 10px 2px;
+  border-top: 1px solid #E7E1DB;
+}
+.sheetEntry:first-of-type {
+  border-top: none;
+}
+
+/* ---------- Timer task picker rows ---------- */
+.optionRow,
+.optionRowActive {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 550;
+  color: var(--tc-text);
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+.optionRow:hover {
+  background: rgba(87, 70, 44, 0.06);
+}
+.optionRowActive {
+  background: rgba(217, 45, 32, 0.1);
+  color: #B42318;
+}
+.optionRowActive:hover {
+  background: rgba(217, 45, 32, 0.14);
+}
