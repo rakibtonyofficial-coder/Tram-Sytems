@@ -261,6 +261,7 @@ export default function BuilderCanvas({
   device,
   selection,
   callbacks,
+  emptyTitle = "This page is empty",
 }: {
   sections: PageSection[];
   siteName: string;
@@ -268,6 +269,8 @@ export default function BuilderCanvas({
   device: "desktop" | "mobile";
   selection: Selection | null;
   callbacks: CanvasCallbacks;
+  /** Heading of the empty-canvas hint (funnel steps say "step"). */
+  emptyTitle?: string;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: ROOT_CONTAINER });
 
@@ -290,7 +293,7 @@ export default function BuilderCanvas({
           )}
           {sections.length === 0 && (
             <div className={styles.canvasEmpty}>
-              <p className={styles.canvasEmptyTitle}>This page is empty</p>
+              <p className={styles.canvasEmptyTitle}>{emptyTitle}</p>
               <p className={styles.canvasEmptyText}>
                 Drag elements from the Elements panel onto the canvas, or
                 click an element to add it here.

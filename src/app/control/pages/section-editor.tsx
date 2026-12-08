@@ -1,10 +1,7 @@
 "use client";
 
-import { useState } from "react";
 import {
   COLUMNS_LAYOUTS,
-  SECTION_TYPES,
-  defaultSection,
   propLayout,
   type PageSection,
   type SectionType,
@@ -102,9 +99,9 @@ function emptyItem(type: SectionType): ItemRecord {
 
 /**
  * The settings form for ONE section — every field the section type
- * supports, driven entirely through callbacks. Shared by the classic
- * stacked SectionEditor (funnels) and the builder layout (pages), so
- * both surfaces edit identical data.
+ * supports, driven entirely through callbacks. Shared by the page
+ * builder and the funnel step editor (both render the shared
+ * BuilderShell), so every surface edits identical data.
  */
 export function SectionFields({
   section,
@@ -338,139 +335,3 @@ export function SectionFields({
   );
 }
 
-export default function SectionEditor({
-  initialSections,
-  forms,
-  inputName = "sections_json",
-}: {
-  initialSections: PageSection[];
-  forms: FormOption[];
-  inputName?: string;
-}) {
-  const [sections, setSections] = useState<PageSection[]>(initialSections);
-  const [newType, setNewType] = useState<SectionType>("hero");
-
-  function addSection() {
-    setSections((current) => [...current, defaultSection(newType)]);
-  }
-
-  function updateProps(index: number, patch: Record<string, unknown>) {
-    setSections((current) =>
-      current.map((section, i) =>
-        i === index
-          ? { ...section, props: { ...section.props, ...patch } }
-          : section
-      )
-    );
-  }
-
-  function updateItems(index: number, items: ItemRecord[]) {
-    setSections((current) =>
-      current.map((section, i) =>
-        i === index
-          ? { ...section, props: { ...section.props, items } }
-          : section
-      )
-    );
-  }
-
-  function removeSection(index: number) {
-    setSections((current) => current.filter((_, i) => i !== index));
-  }
-
-  function moveSection(index: number, direction: -1 | 1) {
-    setSections((current) => {
-      const target = index + direction;
-      if (target < 0 || target >= current.length) return current;
-      const next = [...current];
-      const [moved] = next.splice(index, 1);
-      next.splice(target, 0, moved);
-      return next;
-    });
-  }
-
-  return (
-    <div>
-      <input type="hidden" name={inputName} value={JSON.stringify(sections)} />
-
-      {sections.length === 0 ? (
-        <div className={ui.empty}>
-          <p className={ui.emptyTitle}>No sections yet</p>
-          <p className={ui.emptyText}>
-            Add the first one below — a hero is a good place to start.
-          </p>
-        </div>
-      ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-          {sections.map((section, index) => {
-            const typeLabel =
-              SECTION_TYPES.find((entry) => entry.value === section.type)
-                ?.label ?? section.type;
-
-            return (
-              <div key={section.id} className={ui.card}>
-                <div className={ui.toolbar} style={{ marginBottom: 14 }}>
-                  <p className={ui.cardTitle} style={{ margin: 0 }}>
-                    {typeLabel}
-                  </p>
-                  <span className={ui.cellMuted}>Section {index + 1}</span>
-                  <span className={ui.grow} />
-                  <button
-                    type="button"
-                    className={`${ui.btnGhost} ${ui.btnSmall}`}
-                    onClick={() => moveSection(index, -1)}
-                    disabled={index === 0}
-                  >
-                    ↑
-                  </button>
-                  <button
-                    type="button"
-                    className={`${ui.btnGhost} ${ui.btnSmall}`}
-                    onClick={() => moveSection(index, 1)}
-                    disabled={index === sections.length - 1}
-                  >
-                    ↓
-                  </button>
-                  <button
-                    type="button"
-                    className={`${ui.btnGhost} ${ui.btnSmall}`}
-                    onClick={() => removeSection(index)}
-                  >
-                    Remove
-                  </button>
-                </div>
-
-                <SectionFields
-                  section={section}
-                  forms={forms}
-                  onProps={(patch) => updateProps(index, patch)}
-                  onItems={(items) => updateItems(index, items)}
-                />
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      <div className={ui.toolbar} style={{ marginTop: 16 }}>
-        <select
-          className={ui.select}
-          value={newType}
-          onChange={(event) => setNewType(event.target.value as SectionType)}
-          aria-label="New section type"
-        >
-          {SECTION_TYPES.filter((type) => type.value !== "columns").map(
-            (type) => (
-              <option key={type.value} value={type.value}>
-                {type.label}
-              </option>
-            )
-          )}
-        </select>
-        <button type="button" className={ui.btnPrimary} onClick={addSection}>
-          Add section
-        </button>
-      </div>
-    </div>
-  );
-}

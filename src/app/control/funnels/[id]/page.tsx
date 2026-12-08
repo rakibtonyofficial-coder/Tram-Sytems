@@ -3,16 +3,9 @@ import { notFound } from "next/navigation";
 import { getWorkspaceContext } from "@/lib/control/workspace";
 import { createClient } from "@/lib/supabase/server";
 import type { Funnel, FunnelStep } from "@/types/control/pages";
-import {
-  addStep,
-  deleteFunnel,
-  deleteStep,
-  moveStep,
-  renameStep,
-  updateFunnel,
-  updateStepSections,
-} from "../actions";
-import SectionEditor, { type FormOption } from "../../pages/section-editor";
+import { addStep, deleteFunnel, updateFunnel } from "../actions";
+import type { FormOption } from "../../pages/section-editor";
+import FunnelBuilder from "./funnel-builder";
 import SubmitButton from "../../ui/submit-button";
 import ui from "../../ui/ui.module.css";
 
@@ -168,69 +161,17 @@ export default async function FunnelEditorPage({
         </form>
       </section>
 
-      {steps.map((step, index) => (
-        <section key={step.id} className={ui.panel}>
-          <div className={ui.toolbar} style={{ marginBottom: 16 }}>
-            <h2 className={ui.panelTitle} style={{ margin: 0 }}>
-              Step {index + 1}: {step.name}
-            </h2>
-            <span className={ui.grow} />
-            <form action={moveStep}>
-              <input type="hidden" name="step_id" value={step.id} />
-              <input type="hidden" name="funnel_id" value={funnel.id} />
-              <input type="hidden" name="direction" value="up" />
-              <SubmitButton
-                label="↑ Move up"
-                pendingLabel="Moving…"
-                className={`${ui.btnGhost} ${ui.btnSmall}`}
-                disabled={index === 0}
-              />
-            </form>
-            <form action={moveStep}>
-              <input type="hidden" name="step_id" value={step.id} />
-              <input type="hidden" name="funnel_id" value={funnel.id} />
-              <input type="hidden" name="direction" value="down" />
-              <SubmitButton
-                label="↓ Move down"
-                pendingLabel="Moving…"
-                className={`${ui.btnGhost} ${ui.btnSmall}`}
-                disabled={index === steps.length - 1}
-              />
-            </form>
-            <form action={deleteStep}>
-              <input type="hidden" name="step_id" value={step.id} />
-              <input type="hidden" name="funnel_id" value={funnel.id} />
-              <SubmitButton label="Delete step" pendingLabel="Deleting…" className={`${ui.btnDanger} ${ui.btnSmall}`} />
-            </form>
-          </div>
-
-          <form action={renameStep} style={{ marginBottom: 16 }}>
-            <input type="hidden" name="step_id" value={step.id} />
-            <input type="hidden" name="funnel_id" value={funnel.id} />
-            <div className={ui.toolbar}>
-              <input
-                className={`${ui.input} ${ui.grow}`}
-                name="name"
-                defaultValue={step.name}
-                aria-label="Step name"
-              />
-              <SubmitButton label="Rename step" pendingLabel="Saving…" className={`${ui.btnGhost} ${ui.btnSmall}`} />
-            </div>
-          </form>
-
-          <form action={updateStepSections} className={ui.form}>
-            <input type="hidden" name="step_id" value={step.id} />
-            <input type="hidden" name="funnel_id" value={funnel.id} />
-            <SectionEditor
-              initialSections={Array.isArray(step.sections) ? step.sections : []}
-              forms={forms}
-            />
-            <div>
-              <SubmitButton label="Save step content" pendingLabel="Saving…" />
-            </div>
-          </form>
-        </section>
-      ))}
+      <FunnelBuilder
+        funnelId={funnel.id}
+        funnelName={funnel.name}
+        accent={funnel.theme?.primary_color}
+        steps={steps.map((step) => ({
+          id: step.id,
+          name: step.name,
+          sections: Array.isArray(step.sections) ? step.sections : [],
+        }))}
+        forms={forms}
+      />
 
       <section className={ui.panel}>
         <h2 className={ui.panelTitle}>Add a step</h2>
