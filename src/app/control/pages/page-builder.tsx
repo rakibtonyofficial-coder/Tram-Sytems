@@ -8,15 +8,14 @@ import {
   DragOverlay,
   KeyboardSensor,
   PointerSensor,
-  rectIntersection,
+  closestCenter,
   useDraggable,
   useSensor,
   useSensors,
   type DragEndEvent,
-  type DragOverEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
-import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
+import { arrayMove, sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import {
   AlignLeft,
   ArrowDown,
@@ -222,6 +221,13 @@ export default function PageBuilder({
 }) {
   const router = useRouter();
   const [sections, setSections] = useState<PageSection[]>(initialSections);
+  // Mirror of the latest committed tree for the drag handlers:
+  // they resolve drops against this (and the drag-start snapshot),
+  // never against a render closure that may lag the live drag.
+  const sectionsRef = useRef(sections);
+  useEffect(() => {
+    sectionsRef.current = sections;
+  }, [sections]);
   const [selection, setSelection] = useState<Selection | null>(() =>
     initialSections.length > 0
       ? { id: initialSections[0].id, parentId: null }
@@ -350,17 +356,18 @@ export default function PageBuilder({
 
   /* ── Drag & drop (dnd-kit, one context for palette + canvas) ── */
 
-  /** Resolve a drop target (sortable item or container) to a
-   *  container + insertion index. */
+  /** Resolve a drop target (sortable item or container) in a
+   *  given tree to a container + insertion index. */
   function resolveDropTarget(
-    overId: string
+    overId: string,
+    tree: PageSection[]
   ): { containerId: string; index: number; overItem: boolean } | null {
     if (overId === ROOT_CONTAINER || parseColumnContainer(overId)) {
-      const list = listContainers(sections).get(overId);
+      const list = listContainers(tree).get(overId);
       if (!list) return null;
       return { containerId: overId, index: list.length, overItem: false };
     }
-    const located = locateBlock(sections, overId);
+    const located = locateBlock(tree, overId);
     if (!located) return null;
     return {
       containerId: located.containerId,
@@ -370,132 +377,181 @@ export default function PageBuilder({
   }
 
   function onDragStart(event: DragStartEvent) {
+    try {
+      const paletteType = event.active.data.current?.paletteType as
+        | SectionType
+        | undefined;
+      if (paletteType) {
+        setActiveDrag({ kind: "palette", type: paletteType });
+        return;
+      }
+      dragSnapshot.current = sectionsRef.current;
+      setActiveDrag({ kind: "block", id: String(event.active.id) });
+    } catch {
+      setActiveDrag(null);
+    }
+  }
+
+  // There is deliberately NO onDragOver handler: the sections tree
+  // is never mutated while a drag is in flight. Live-moving a block
+  // in dragOver unmounts the actively dragged sortable node from
+  // its origin container and remounts it in the destination mid-
+  // gesture (corrupting the drag, and re-measured rects re-fire
+  // dragOver so the block oscillates between containers until the
+  // renderer dies). The DragOverlay carries the drag visual, the
+  // origin container's sortable strategy displaces siblings, and
+  // the move is resolved exactly once in onDragEnd.
+
+  function onDragEnd(event: DragEndEvent) {
+    const snapshot = dragSnapshot.current;
+    dragSnapshot.current = null;
+    setActiveDrag(null);
+
+    // The drag kind comes from the event itself, not from React
+    // state, so resolution never depends on render timing.
     const paletteType = event.active.data.current?.paletteType as
       | SectionType
       | undefined;
+
     if (paletteType) {
-      setActiveDrag({ kind: "palette", type: paletteType });
-      return;
-    }
-    dragSnapshot.current = sections;
-    setActiveDrag({ kind: "block", id: String(event.active.id) });
-  }
-
-  function onDragOver(event: DragOverEvent) {
-    if (!activeDrag || activeDrag.kind !== "block" || !event.over) return;
-    const activeLocated = locateBlock(sections, activeDrag.id);
-    if (!activeLocated) return;
-    const target = resolveDropTarget(String(event.over.id));
-    if (!target || target.containerId === activeLocated.containerId) return;
-    // Columns blocks live at the top level only — never move one
-    // into a column (which also rules out dropping it into itself).
-    if (
-      activeLocated.section.type === "columns" &&
-      target.containerId !== ROOT_CONTAINER
-    ) {
-      return;
-    }
-    const containers = listContainers(sections);
-    const source = containers.get(activeLocated.containerId);
-    const destination = containers.get(target.containerId);
-    if (!source || !destination) return;
-    const nextSource = source.filter((entry) => entry.id !== activeDrag.id);
-    const nextDestination = [...destination];
-    nextDestination.splice(
-      Math.min(target.index, nextDestination.length),
-      0,
-      activeLocated.section
-    );
-    containers.set(activeLocated.containerId, nextSource);
-    containers.set(target.containerId, nextDestination);
-    setSections((current) => withContainers(current, containers));
-  }
-
-  function onDragEnd(event: DragEndEvent) {
-    const drag = activeDrag;
-    setActiveDrag(null);
-    if (!drag) return;
-
-    if (drag.kind === "palette") {
+      // Any completed palette drag is followed by a synthetic
+      // click on the palette button — swallow exactly that one,
+      // whether or not the drop landed on a target.
+      suppressPaletteClick.current = true;
       if (!event.over) return;
-      const target = resolveDropTarget(String(event.over.id));
-      if (!target) return;
-      if (drag.type === "columns" && target.containerId !== ROOT_CONTAINER) {
+      try {
+        const target = resolveDropTarget(
+          String(event.over.id),
+          sectionsRef.current
+        );
+        if (!target) return;
+        if (
+          paletteType === "columns" &&
+          target.containerId !== ROOT_CONTAINER
+        ) {
+          return;
+        }
+        let index = target.index;
+        if (target.overItem) {
+          // Insert after the hovered block when the pointer is in
+          // its lower half, before it otherwise.
+          const translated = event.active.rect.current.translated;
+          if (
+            translated &&
+            translated.top + translated.height / 2 >
+              event.over.rect.top + event.over.rect.height / 2
+          ) {
+            index += 1;
+          }
+        }
+        addBlock(paletteType, target.containerId, index);
+        setInsertTarget(null);
+      } catch {
+        // A failed palette drop adds nothing.
+      }
+      return;
+    }
+
+    // Block drag: resolve the drop exactly once, against the
+    // pre-drag snapshot (identical to the live tree, since nothing
+    // mutated it during the drag).
+    const base = snapshot ?? sectionsRef.current;
+    try {
+      if (!event.over) return;
+      const activeId = String(event.active.id);
+      const overId = String(event.over.id);
+      if (overId === activeId) return;
+
+      const activeLocated = locateBlock(base, activeId);
+      if (!activeLocated) return;
+
+      // Destination: a container target (root shell / column cell)
+      // means "append / move to end"; an item target carries the
+      // item's container + index.
+      let destContainerId: string;
+      let overIndex: number | null;
+      if (overId === ROOT_CONTAINER || parseColumnContainer(overId)) {
+        destContainerId = overId;
+        overIndex = null;
+      } else {
+        const overLocated = locateBlock(base, overId);
+        if (!overLocated) return;
+        destContainerId = overLocated.containerId;
+        overIndex = overLocated.index;
+      }
+
+      // Columns blocks live at the top level only — never inside
+      // a column, not even one of their own cells.
+      if (
+        activeLocated.section.type === "columns" &&
+        destContainerId !== ROOT_CONTAINER
+      ) {
         return;
       }
-      let index = target.index;
-      if (target.overItem) {
-        // Insert after the hovered block when the pointer is in
-        // its lower half, before it otherwise.
-        const translated = event.active.rect.current.translated;
-        if (
-          translated &&
-          translated.top + translated.height / 2 >
-            event.over.rect.top + event.over.rect.height / 2
-        ) {
-          index += 1;
-        }
-      }
-      addBlock(drag.type, target.containerId, index);
-      setInsertTarget(null);
-      suppressPaletteClick.current = true;
-      return;
-    }
+      const destOwner = parseColumnContainer(destContainerId);
+      if (destOwner && destOwner.sectionId === activeId) return;
 
-    // Block drag: dropping outside any target restores the
-    // pre-drag tree (dragOver may have live-moved the block).
-    if (!event.over) {
-      if (dragSnapshot.current) setSections(dragSnapshot.current);
-      dragSnapshot.current = null;
-      return;
-    }
-    dragSnapshot.current = null;
+      const containers = listContainers(base);
+      const sourceList = containers.get(activeLocated.containerId);
+      const destList = containers.get(destContainerId);
+      if (!sourceList || !destList) return;
 
-    const activeLocated = locateBlock(sections, drag.id);
-    if (!activeLocated) return;
-    const overId = String(event.over.id);
-    const overLocated = locateBlock(sections, overId);
-
-    if (overLocated && overLocated.containerId === activeLocated.containerId) {
-      if (overLocated.index !== activeLocated.index) {
-        const containers = listContainers(sections);
-        const list = [...(containers.get(activeLocated.containerId) ?? [])];
-        const [moved] = list.splice(activeLocated.index, 1);
-        list.splice(overLocated.index, 0, moved);
-        containers.set(activeLocated.containerId, list);
-        setSections((current) => withContainers(current, containers));
-      }
-      setSelection({
-        id: drag.id,
-        parentId: activeLocated.parent?.id ?? null,
-      });
-      return;
-    }
-
-    // Cross-container drops were already applied live in
-    // dragOver; dropping on the container itself settles the
-    // block at the end of that container.
-    const target = resolveDropTarget(overId);
-    if (target && target.containerId !== activeLocated.containerId) {
-      const containers = listContainers(sections);
-      const source = containers.get(activeLocated.containerId);
-      const destination = containers.get(target.containerId);
-      if (source && destination) {
-        const nextSource = source.filter((entry) => entry.id !== drag.id);
-        const nextDestination = destination.filter(
-          (entry) => entry.id !== drag.id
+      if (destContainerId === activeLocated.containerId) {
+        // Same container: the canonical sortable reorder. This is
+        // also the keyboard path — sortableKeyboardCoordinates
+        // steps `over` through this container's items, and the
+        // drop lands as an exact arrayMove on the snapshot.
+        const to = overIndex ?? sourceList.length - 1;
+        if (to === activeLocated.index) return;
+        containers.set(
+          destContainerId,
+          arrayMove(sourceList, activeLocated.index, to)
         );
-        nextDestination.push(activeLocated.section);
+      } else {
+        // Cross container: insert at the target item's position
+        // (pointer drops use the lower-half rule; keyboard drops
+        // land exactly on the target item), or append when the
+        // target is the container itself.
+        let index = overIndex ?? destList.length;
+        if (
+          overIndex !== null &&
+          !(event.activatorEvent instanceof KeyboardEvent)
+        ) {
+          const translated = event.active.rect.current.translated;
+          if (
+            translated &&
+            translated.top + translated.height / 2 >
+              event.over.rect.top + event.over.rect.height / 2
+          ) {
+            index += 1;
+          }
+        }
+        const nextSource = sourceList.filter(
+          (entry) => entry.id !== activeId
+        );
+        const nextDest = [...destList];
+        nextDest.splice(
+          Math.max(0, Math.min(index, nextDest.length)),
+          0,
+          activeLocated.section
+        );
         containers.set(activeLocated.containerId, nextSource);
-        containers.set(target.containerId, nextDestination);
-        setSections((current) => withContainers(current, containers));
+        containers.set(destContainerId, nextDest);
       }
-      const parent = parseColumnContainer(target.containerId);
-      setSelection({ id: drag.id, parentId: parent?.sectionId ?? null });
+
+      setSections(withContainers(base, containers));
+      const parent = parseColumnContainer(destContainerId);
+      setSelection({ id: activeId, parentId: parent?.sectionId ?? null });
+    } catch {
+      // A failed drop restores the pre-drag tree.
+      setSections(base);
     }
   }
 
   function onDragCancel() {
+    // The tree is never mutated during a drag, so cancelling only
+    // clears drag state; restoring the snapshot is kept as a
+    // defensive safeguard.
     if (dragSnapshot.current) setSections(dragSnapshot.current);
     dragSnapshot.current = null;
     setActiveDrag(null);
@@ -630,9 +686,8 @@ export default function PageBuilder({
 
       <DndContext
         sensors={sensors}
-        collisionDetection={rectIntersection}
+        collisionDetection={closestCenter}
         onDragStart={onDragStart}
-        onDragOver={onDragOver}
         onDragEnd={onDragEnd}
         onDragCancel={onDragCancel}
       >
