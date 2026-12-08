@@ -1,3 +1,4 @@
+import { Users } from "lucide-react";
 import { formatMinutes } from "@/lib/control/people";
 import {
   assembleTaskViewTasks,
@@ -120,26 +121,14 @@ export default async function TeamTasksPage() {
           : 0,
     };
   });
-  const unassignedOpen = tasks.filter(
-    (task) => !task.assignedTo && isOpen(task.status)
-  ).length;
-
   return (
     <div className={styles.page}>
-      <header className={styles.header}>
-        <div>
-          <p className={styles.kicker}>Brand You Brain / Delivery</p>
-          <h1 className={styles.title}>
-            Team tasks, <em>everyone&rsquo;s load.</em>
-          </h1>
-          <p className={styles.subtitle}>
-            Every task in {context.workspace.name} on one list, grouped by
-            assignee — click any cell to edit in place, or open a task for
-            the full view.
-            {unassignedOpen > 0
-              ? ` ${unassignedOpen} open task${unassignedOpen === 1 ? " is" : "s are"} unassigned.`
-              : ""}
-          </p>
+      <header className={styles.pageHead}>
+        <div className={styles.pageHeadMain}>
+          <span className={styles.pageHeadIcon}>
+            <Users size={19} aria-hidden />
+          </span>
+          <h1 className={styles.pageHeadTitle}>Team Tasks</h1>
         </div>
       </header>
 

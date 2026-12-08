@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { FolderKanban } from "lucide-react";
 import { loadWorkspaceMembers } from "@/lib/control/task-data";
 import { getWorkspaceContext } from "@/lib/control/workspace";
 import { createClient } from "@/lib/supabase/server";
@@ -117,16 +118,12 @@ export default async function ProjectsPage({
 
   return (
     <div className={styles.page}>
-      <header className={styles.header}>
-        <div>
-          <p className={styles.kicker}>Brand You Brain / Delivery</p>
-          <h1 className={styles.title}>
-            Projects, <em>delivered.</em>
-          </h1>
-          <p className={styles.subtitle}>
-            {projects.length} project{projects.length === 1 ? "" : "s"} in{" "}
-            {context.workspace.name}
-          </p>
+      <header className={styles.pageHead}>
+        <div className={styles.pageHeadMain}>
+          <span className={styles.pageHeadIcon}>
+            <FolderKanban size={19} aria-hidden />
+          </span>
+          <h1 className={styles.pageHeadTitle}>Projects</h1>
         </div>
         <div className={styles.headerActions}>
           <Link href="/control/tasks" className={styles.btnGhost}>

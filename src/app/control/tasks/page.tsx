@@ -1,3 +1,4 @@
+import { ListTodo } from "lucide-react";
 import {
   assembleTaskViewTasks,
   loadOpenBlockerCounts,
@@ -93,24 +94,15 @@ export default async function MyWorkPage() {
   }
 
   const tasks = assembleTaskViewTasks(rows, timeRows, blockerCounts);
-  const open = tasks.filter((task) => task.status !== "done");
-  const mine = tasks.filter((task) => task.assignedTo === context.userId);
-  const mineOpen = mine.filter((task) => task.status !== "done");
 
   return (
     <div className={styles.page}>
-      <header className={styles.header}>
-        <div>
-          <p className={styles.kicker}>Brand You Brain / Delivery</p>
-          <h1 className={styles.title}>
-            My <em>Work</em>
-          </h1>
-          <p className={styles.subtitle}>
-            {open.length} open task{open.length === 1 ? "" : "s"} across{" "}
-            {context.workspace.name} · {mineOpen.length} assigned to you ·{" "}
-            click any cell to edit in place, or open a task for the full
-            view
-          </p>
+      <header className={styles.pageHead}>
+        <div className={styles.pageHeadMain}>
+          <span className={styles.pageHeadIcon}>
+            <ListTodo size={19} aria-hidden />
+          </span>
+          <h1 className={styles.pageHeadTitle}>My Work</h1>
         </div>
       </header>
 

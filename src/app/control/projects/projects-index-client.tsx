@@ -8,10 +8,10 @@ import {
   CalendarDays,
   Columns3,
   FolderKanban,
-  List,
   LoaderCircle,
   Plus,
   Search,
+  Table2,
 } from "lucide-react";
 import {
   PROJECT_STATUSES_WIDE,
@@ -179,8 +179,8 @@ export default function ProjectsIndexClient({
             <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search projects…" aria-label="Search projects" />
           </label>
           <div className={styles.viewToggle} role="group" aria-label="Project view">
-            <button type="button" className={activeView === "list" ? styles.viewActive : ""} aria-pressed={activeView === "list"} onClick={() => setActiveView("list")}><List size={15} /> List</button>
-            <button type="button" className={activeView === "board" ? styles.viewActive : ""} aria-pressed={activeView === "board"} onClick={() => setActiveView("board")}><Columns3 size={15} /> Board</button>
+            <button type="button" className={activeView === "list" ? styles.viewActive : ""} aria-pressed={activeView === "list"} onClick={() => setActiveView("list")}><Table2 size={14} /> Table</button>
+            <button type="button" className={activeView === "board" ? styles.viewActive : ""} aria-pressed={activeView === "board"} onClick={() => setActiveView("board")}><Columns3 size={14} /> Board</button>
           </div>
           <button type="button" className={kit.btnPrimary} onClick={() => setShowCreate((open) => !open)} aria-expanded={showCreate}>
             <Plus size={16} />{showCreate ? "Close" : "New project"}

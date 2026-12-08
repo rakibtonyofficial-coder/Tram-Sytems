@@ -1,3 +1,4 @@
+import { LayoutGrid } from "lucide-react";
 import {
   assembleTaskViewTasks,
   loadOpenBlockerCounts,
@@ -8,12 +9,13 @@ import {
 import { getWorkspaceContext } from "@/lib/control/workspace";
 import { createClient } from "@/lib/supabase/server";
 import TaskBoard from "./board-client";
+import TasksViewBar from "../../ui/tasks-view-bar";
 import styles from "../../ui/ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
 export const instant = false;
 
-// Cancelled tasks are intentionally not a board column (see subtitle);
+// Cancelled tasks are intentionally not a board column;
 // they stay reachable from My Work, the team view and the calendar.
 // The board client renders the five BOARD_STATUS_VALUES columns.
 
@@ -83,20 +85,16 @@ export default async function TaskBoardPage({
 
   return (
     <div className={styles.page}>
-      <header className={styles.header}>
-        <div>
-          <p className={styles.kicker}>Brand You Brain / Delivery</p>
-          <h1 className={styles.title}>
-            Task board, <em>drag it done.</em>
-          </h1>
-          <p className={styles.subtitle}>
-            Top-level tasks across {context.workspace.name} — drag cards
-            between columns to update status, or click a card to open the
-            full task. Cancelled tasks live in the collapsed strip at the
-            board&apos;s right edge.
-          </p>
+      <header className={styles.pageHead}>
+        <div className={styles.pageHeadMain}>
+          <span className={styles.pageHeadIcon}>
+            <LayoutGrid size={19} aria-hidden />
+          </span>
+          <h1 className={styles.pageHeadTitle}>Task Board</h1>
         </div>
       </header>
+
+      <TasksViewBar />
 
       {error && (
         <div className={styles.notice}>

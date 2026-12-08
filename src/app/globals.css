@@ -1181,11 +1181,11 @@ button {
   top: 0;
   display: flex;
   flex-direction: column;
-  padding: 19px 13px 14px;
-  background: rgba(255, 255, 255, .83);
+  padding: 12px 10px 12px;
+  /* Notion sidebar: a warm light-grey panel, one step deeper
+     than the content area, flat — no blur, no shadow. */
+  background: #F5F1EA;
   border-right: 1px solid var(--tc-border);
-  backdrop-filter: blur(30px);
-  -webkit-backdrop-filter: blur(30px);
   z-index: 50;
   transition: width .24s ease, min-width .24s ease, transform .24s ease;
 }
@@ -1196,28 +1196,26 @@ button {
 }
 
 .tc-brand {
-  height: 42px;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 0 9px;
-  margin-bottom: 29px;
+  gap: 9px;
+  padding: 2px 8px 0;
+  margin-bottom: 8px;
 }
 
 .tc-brand-mark {
-  width: 30px;
-  height: 30px;
-  border-radius: 10px;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
   display: flex;
   align-items: center;
   justify-content: center;
   background: linear-gradient(145deg, #E45454, #A82024);
-  box-shadow: 0 0 25px rgba(201, 52, 53, .22);
-  transform: rotate(-7deg);
   color: white;
-  font-size: 16px;
+  font-size: 13px;
   font-weight: 800;
   line-height: 1;
+  flex: none;
 }
 
 .tc-brand-copy {
@@ -1227,9 +1225,9 @@ button {
 }
 
 .tc-brand-copy strong {
-  font-size: 19px;
-  letter-spacing: -0.6px;
-  font-weight: 750;
+  font-size: 14.5px;
+  letter-spacing: -0.2px;
+  font-weight: 700;
   white-space: nowrap;
 }
 
@@ -1237,106 +1235,174 @@ button {
 
 .tc-brand-copy small {
   color: var(--tc-muted);
-  font-size: 8px;
-  letter-spacing: 2px;
-  margin-top: 5px;
+  font-size: 7.5px;
+  letter-spacing: 1.6px;
+  margin-top: 3px;
   font-weight: 700;
 }
 
+/* Workspace switcher — a flat Notion-style row: rounded-square
+   initial tile + name + up/down chevron, wash on hover. No card,
+   no border, no shadow. */
 .tc-workspace {
   display: flex;
   align-items: center;
-  gap: 11px;
-  padding: 11px;
-  border: 1px solid var(--tc-border);
-  background: linear-gradient(135deg, rgba(255,255,255,.96), rgba(250,246,243,.86));
-  box-shadow: 0 5px 18px rgba(61, 41, 33, .035);
-  border-radius: 14px;
+  gap: 9px;
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  border-radius: 8px;
   color: var(--tc-text);
   text-align: left;
-  margin-bottom: 27px;
+  margin-bottom: 6px;
   cursor: pointer;
   width: 100%;
+  font-family: inherit;
 }
 
+.tc-workspace:hover { background: rgba(33, 29, 25, .05); }
+
 .tc-workspace-icon {
-  width: 34px;
-  height: 34px;
+  width: 26px;
+  height: 26px;
   display: grid;
   place-items: center;
   background: linear-gradient(140deg, #C93435, #A82024);
   color: white;
-  border-radius: 9px;
+  border-radius: 7px;
   font-weight: 800;
+  font-size: 12px;
+  flex: none;
 }
 
 .tc-workspace-copy, .tc-profile-copy {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
   flex: 1;
   min-width: 0;
 }
 
-.tc-workspace-copy strong, .tc-profile-copy strong {
-  font-size: 12px;
-  font-weight: 650;
+.tc-workspace-copy strong {
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tc-profile-copy strong {
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .tc-workspace-copy span, .tc-profile-copy span {
   color: var(--tc-muted);
-  font-size: 10px;
+  font-size: 10.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.tc-workspace > svg { color: var(--tc-muted); }
+.tc-workspace > svg { color: var(--tc-subtle); flex: none; }
 
-.tc-nav-scroll { flex: 1; overflow-y: auto; }
-.tc-nav-group { margin-bottom: 27px; }
-
-.tc-nav-label {
-  color: #918780;
-  font-size: 9px;
-  font-weight: 750;
-  letter-spacing: 1.7px;
-  padding: 0 11px;
-  margin: 0 0 10px;
-}
-
-.tc-nav-item {
-  width: 100%;
-  min-height: 42px;
+/* Quiet sidebar search row (submits to the same /control/search
+   as the topbar search). */
+.tc-side-search {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 0 12px;
+  gap: 8px;
+  height: 32px;
+  padding: 0 8px;
+  margin: 0 0 10px;
+  border-radius: 6px;
+  color: var(--tc-subtle);
+  text-decoration: none;
+  cursor: text;
+}
+
+.tc-side-search:hover { background: rgba(33, 29, 25, .05); color: var(--tc-text); }
+
+.tc-side-search > svg { flex: none; }
+
+.tc-side-search input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--tc-text);
+  font-size: 13.5px;
+  font-family: inherit;
+  padding: 0;
+}
+
+.tc-side-search input::placeholder { color: var(--tc-subtle); }
+
+.tc-side-search-collapsed { justify-content: center; cursor: pointer; }
+
+.tc-nav-scroll { flex: 1; overflow-y: auto; }
+.tc-nav-group { margin-bottom: 18px; }
+
+.tc-nav-label {
+  color: var(--tc-subtle);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  padding: 0 8px;
+  margin: 0 0 4px;
+}
+
+/* Notion nav rows: 14px muted-dark text, small icons, 6px radius,
+   a light wash on hover, a slightly deeper wash + dark text when
+   active. No red fills, no pills, no shadows. */
+.tc-nav-item {
+  width: 100%;
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px;
   border: 1px solid transparent;
   background: transparent;
-  border-radius: 11px;
-  color: #756D68;
+  border-radius: 6px;
+  color: #57504A;
   cursor: pointer;
   text-align: left;
-  font-size: 12px;
-  font-weight: 540;
-  margin: 3px 0;
-  transition: .2s ease;
+  font-size: 14px;
+  font-weight: 500;
+  font-family: inherit;
+  margin: 1px 0;
+  transition: background .12s ease, color .12s ease;
+}
+
+.tc-nav-item > svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
 }
 
 .tc-nav-item:hover {
-  color: #241F1D;
-  background: rgba(201, 52, 53, .045);
-  border-color: rgba(201, 52, 53, .07);
+  color: var(--tc-text);
+  background: rgba(33, 29, 25, .05);
+  border-color: transparent;
 }
 
 .tc-nav-group-active > .tc-nav-item {
-  color: #A82024;
-  background: rgba(201, 52, 53, .055);
+  color: var(--tc-text);
+  background: rgba(33, 29, 25, .045);
 }
 
 .tc-nav-active {
-  color: #A82024;
-  background: linear-gradient(100deg, rgba(201, 52, 53, .10), rgba(201, 52, 53,.025));
-  border-color: rgba(201, 52, 53, .10);
-  box-shadow: inset 2px 0 #A82024, 0 5px 20px rgba(201,52,53,.045);
+  color: var(--tc-text);
+  background: rgba(33, 29, 25, .07);
+  border-color: transparent;
+  box-shadow: none;
+  font-weight: 550;
 }
 
 .tc-nav-item > span { flex: 1; }
@@ -1348,10 +1414,42 @@ button {
   flex: 1;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   align-self: stretch;
   color: inherit;
   text-decoration: none;
+  min-width: 0;
+}
+
+.tc-nav-main > svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+/* Sidebar group headers read as Notion section labels: small,
+   muted, uppercase, with the chevron toggle at the right edge.
+   (The link variant wraps .tc-nav-main; the all-Soon variant is a
+   plain button row.) */
+.tc-sidebar .tc-nav-item:has(> .tc-nav-main),
+.tc-sidebar button.tc-nav-item {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--tc-subtle);
+  min-height: 30px;
+}
+
+.tc-sidebar .tc-nav-item:has(> .tc-nav-main):hover,
+.tc-sidebar button.tc-nav-item:hover {
+  color: var(--tc-text);
+}
+
+.tc-sidebar .tc-nav-item:has(> .tc-nav-main) .tc-nav-main > svg,
+.tc-sidebar button.tc-nav-item > svg {
+  width: 14px;
+  height: 14px;
 }
 
 .tc-nav-toggle {
@@ -1359,12 +1457,12 @@ button {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
-  margin-right: -5px;
+  width: 24px;
+  height: 24px;
+  margin-right: -4px;
   padding: 0;
   border: none;
-  border-radius: 7px;
+  border-radius: 6px;
   background: transparent;
   color: inherit;
   cursor: pointer;
@@ -1376,31 +1474,41 @@ button {
   flex: 0 0 auto;
   font-size: 9px;
   line-height: 1;
-  font-weight: 750;
+  font-weight: 650;
   letter-spacing: .04em;
-  color: #A82024;
-  background: rgba(201, 52, 53,.09);
-  border: 1px solid rgba(201, 52, 53, .11);
+  color: var(--tc-subtle);
+  background: rgba(33, 29, 25, .06);
+  border: none;
   border-radius: 999px;
-  padding: 4px 7px;
+  padding: 3px 6px;
+  text-transform: none;
 }
 
 .tc-nav-disabled { cursor: default; opacity: .78; }
-.tc-nav-disabled:hover { background: transparent; border-color: transparent; color: #756D68; }
+.tc-nav-disabled:hover { background: transparent; border-color: transparent; color: #57504A; }
 
 .tc-sidebar-bottom {
-  border-top: 1px solid var(--tc-border);
-  padding-top: 13px;
+  border-top: 1px solid rgba(33, 29, 25, .07);
+  padding-top: 8px;
 }
 
+/* Bottom user row — Notion-style: avatar initial, name, and a
+   muted secondary line. */
 .tc-profile {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 15px 7px 0;
-  margin-top: 9px;
-  border-top: 1px solid var(--tc-border);
+  gap: 9px;
+  padding: 6px 8px 2px;
+  margin-top: 2px;
 }
+
+.tc-profile .tc-avatar {
+  width: 28px;
+  height: 28px;
+  font-size: 9.5px;
+}
+
+.tc-profile > svg { flex: none; }
 
 .tc-avatar, .tc-top-avatar {
   display: grid;
@@ -2064,6 +2172,7 @@ button {
 
 .tc-sidebar-collapsed .tc-brand { justify-content: center; padding: 0; }
 .tc-sidebar-collapsed .tc-workspace { justify-content: center; padding: 8px 0; }
+.tc-sidebar-collapsed .tc-side-search { justify-content: center; padding: 0; }
 .tc-sidebar-collapsed .tc-nav-item { justify-content: center; padding: 0; }
 .tc-sidebar-collapsed .tc-nav-group { margin-bottom: 20px; }
 .tc-sidebar-collapsed .tc-sidebar-bottom .tc-nav-item { justify-content: center; }
@@ -2099,7 +2208,7 @@ button {
   }
 
   .tc-sidebar-mobile-open { transform: translateX(0); }
-  .tc-sidebar { background: rgba(255,255,255,.97); }
+  .tc-sidebar { background: rgba(245, 241, 234, .98); }
   .tc-overlay {
     display: block;
     position: fixed;

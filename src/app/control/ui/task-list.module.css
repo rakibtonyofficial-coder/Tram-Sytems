@@ -76,18 +76,23 @@
 .colHead,
 .row {
   display: grid;
+  /* Fallback template (no Project column); the list always sets the
+     real template inline from its column-visibility state. Widths
+     match the inline defaults in task-list.tsx. */
   grid-template-columns:
-    36px minmax(230px, 1.6fr) 138px 52px 120px 46px 90px 126px 126px
-    44px;
+    36px minmax(260px, 1fr) 130px 96px 118px 104px 96px 126px 126px
+    40px;
   align-items: center;
   column-gap: 8px;
   padding: 0 12px;
 }
 
-.withProject {
-  grid-template-columns:
-    36px minmax(230px, 1.6fr) 138px 52px 120px 46px minmax(110px, 170px)
-    90px 44px;
+/* Grid items must be allowed to shrink below their content size —
+   otherwise a wide label ("Priority", a long custom-field name)
+   spills over the neighbouring column instead of truncating. */
+.colHead > *,
+.row > * {
+  min-width: 0;
 }
 
 .colHead {
@@ -105,6 +110,8 @@
   gap: 5px;
   color: #8A8175;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .colLabel svg {
@@ -1648,10 +1655,10 @@
   align-items: center;
   gap: 7px;
   height: 32px;
-  padding: 0 12px;
-  border-radius: 9px;
-  border: 1px solid var(--tc-border);
-  background: rgba(87, 70, 44, 0.03);
+  padding: 0 10px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
   color: var(--tc-text);
   font-size: 12.5px;
   font-weight: 600;
@@ -1660,11 +1667,12 @@
 }
 
 .toolbarBtn:hover {
-  background: rgba(87, 70, 44, 0.06);
+  background: rgba(87, 70, 44, 0.05);
 }
 
 .toolbarBtnActive {
-  border-color: rgba(217, 45, 32, 0.55);
+  border-color: transparent;
+  background: rgba(217, 45, 32, 0.07);
   color: #B42318;
 }
 
@@ -1734,13 +1742,17 @@
 .toolbarSelect {
   height: 32px;
   padding: 0 8px;
-  border-radius: 9px;
-  border: 1px solid var(--tc-border);
-  background: rgba(87, 70, 44, 0.03);
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
   color: var(--tc-text);
   font-size: 12.5px;
   font-family: inherit;
   cursor: pointer;
+}
+
+.toolbarSelect:hover {
+  background: rgba(87, 70, 44, 0.05);
 }
 
 .toolbarSelect option {
@@ -1750,11 +1762,11 @@
 
 .scopeTabs {
   display: inline-flex;
-  padding: 3px;
+  padding: 0;
   gap: 2px;
-  border: 1px solid var(--tc-border);
+  border: none;
   border-radius: 10px;
-  background: rgba(87, 70, 44, 0.03);
+  background: transparent;
 }
 
 .scopeTab {
@@ -2251,6 +2263,45 @@
   color: #B42318;
 }
 
+/* Left cluster of the view bar: the tabs plus the quiet Team /
+   Fields text links that used to live in the old sub-nav strip. */
+.viewBarLeft {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.viewLinks {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.viewLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px;
+  border-radius: 7px;
+  color: var(--tc-subtle);
+  font-size: 12.5px;
+  font-weight: 550;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.viewLink:hover {
+  color: var(--tc-text);
+  background: rgba(87, 70, 44, 0.05);
+}
+
+.viewLinkActive {
+  color: var(--tc-text);
+  background: rgba(87, 70, 44, 0.07);
+}
+
 .newBtn {
   display: inline-flex;
   align-items: center;
@@ -2530,9 +2581,14 @@
   background: #fff;
 }
 
-/* Ghost quick-add row */
+/* Ghost quick-add row — a clean Notion "+ New" text row:
+   a plain plus icon and the muted input, nothing else. */
 .quickAdd {
   border-bottom-color: #EFE9DD;
+}
+
+.quickAdd:hover {
+  background: #FBF9F5;
 }
 
 .quickAddPlus {
@@ -2541,6 +2597,5 @@
 }
 
 .quickAdd:hover .quickAddPlus {
-  border-color: var(--tc-border);
-  background: #fff;
+  color: var(--tc-text);
 }

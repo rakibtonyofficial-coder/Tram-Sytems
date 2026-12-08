@@ -48,41 +48,50 @@
   font-size: 13px;
 }
 
+/* Notion-style view tabs — same language as the tasks view bar:
+   a white segmented control with hairline border, the active tab
+   on a light red wash. */
 .viewToggle {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: 2px;
   padding: 3px;
-  background: #f6f4f2;
-  border: 1px solid rgba(33, 29, 25, 0.08);
-  border-radius: 11px;
+  background: #fff;
+  border: 1px solid #E9E1D3;
+  border-radius: 10px;
 }
 
 .viewToggle button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  min-height: 31px;
-  padding: 0 11px;
+  gap: 6px;
+  min-height: 29px;
+  padding: 0 12px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 7px;
   color: #77716c;
   background: transparent;
   font: inherit;
-  font-size: 12px;
-  font-weight: 650;
+  font-size: 12.5px;
+  font-weight: 600;
   cursor: pointer;
 }
 
 .viewToggle button:hover {
   color: #211d19;
+  background: rgba(87, 70, 44, 0.05);
 }
 
 .viewToggle .viewActive {
-  color: #a82024;
-  background: #fff;
-  box-shadow: 0 1px 3px rgba(45, 35, 28, 0.12);
+  color: #B42318;
+  background: rgba(217, 45, 32, 0.12);
+  box-shadow: none;
+}
+
+.viewToggle .viewActive:hover {
+  color: #B42318;
+  background: rgba(217, 45, 32, 0.12);
 }
 
 .filters {
@@ -244,10 +253,33 @@
 
 .table {
   width: 100%;
-  min-width: 910px;
+  /* Sum of the per-column minimums below — the wrap scrolls
+     sideways instead of squeezing columns into each other. */
+  min-width: 1102px;
   border-collapse: separate;
   border-spacing: 0;
   font-size: 12.5px;
+}
+
+/* Per-column minimum widths (Project / Client / Status /
+   Task progress / Manager / Due date / Actions). */
+.table th:nth-child(1),
+.table td:nth-child(1) { min-width: 250px; }
+.table th:nth-child(2),
+.table td:nth-child(2) { min-width: 150px; }
+.table th:nth-child(3),
+.table td:nth-child(3) { min-width: 160px; }
+.table th:nth-child(4),
+.table td:nth-child(4) { min-width: 180px; }
+.table th:nth-child(5),
+.table td:nth-child(5) { min-width: 170px; }
+.table th:nth-child(6),
+.table td:nth-child(6) { min-width: 140px; }
+.table th:nth-child(7),
+.table td:nth-child(7) { min-width: 52px; }
+
+.table td {
+  white-space: nowrap;
 }
 
 .table th {

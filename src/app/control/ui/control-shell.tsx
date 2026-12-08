@@ -13,6 +13,7 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronRight,
+  ChevronsUpDown,
   ClipboardList,
   FolderKanban,
   Globe,
@@ -370,10 +371,36 @@ export default function ControlShell({
                 <strong>{workspaceName}</strong>
                 <span>Workspace</span>
               </div>
-              <ChevronDown size={15} />
+              <ChevronsUpDown size={14} />
             </>
           )}
         </button>
+
+        {!collapsed ? (
+          <form
+            action="/control/search"
+            method="get"
+            role="search"
+            className="tc-side-search"
+            style={{ margin: "0 0 10px" }}
+          >
+            <Search size={15} />
+            <input
+              name="q"
+              type="text"
+              placeholder="Search"
+              aria-label="Search"
+            />
+          </form>
+        ) : (
+          <Link
+            href="/control/search"
+            className="tc-side-search tc-side-search-collapsed"
+            aria-label="Search"
+          >
+            <Search size={16} />
+          </Link>
+        )}
 
         <div className="tc-nav-scroll">
           <div className="tc-nav-group">
@@ -470,8 +497,8 @@ export default function ControlShell({
                             }`}
                             style={{
                               textDecoration: "none",
-                              paddingLeft: 42,
-                              height: 38,
+                              paddingLeft: 38,
+                              height: 34,
                             }}
                             onClick={() => setMobileOpen(false)}
                           >
@@ -483,8 +510,8 @@ export default function ControlShell({
                             className="tc-nav-item tc-nav-disabled"
                             aria-disabled="true"
                             style={{
-                              paddingLeft: 42,
-                              height: 38,
+                              paddingLeft: 38,
+                              height: 34,
                             }}
                           >
                             <span>{child.name}</span>

@@ -22,10 +22,8 @@ import {
   Flag,
   FolderKanban,
   History,
-  LayoutGrid,
   Pencil,
   Plus,
-  Table2,
   Trash2,
   Users,
 } from "lucide-react";
@@ -68,6 +66,7 @@ import {
   useToday,
 } from "./task-bits";
 import TaskModal from "./task-modal";
+import TasksViewBar from "./tasks-view-bar";
 import {
   TaskToolbar,
   createTaskViewControls,
@@ -1056,7 +1055,11 @@ function QuickAddRow({
 }) {
   const [title, setTitle] = useState("");
   const titleInputRef = useRef<HTMLInputElement>(null);
-  const [projectId, setProjectId] = useState(
+  // The target project is fixed for the row's lifetime — the fixed
+  // project on project pages, otherwise the first project on
+  // cross-project lists. Notion's "+ New" row carries no picker
+  // chip, so none is rendered; the submit path below is unchanged.
+  const [projectId] = useState(
     fixedProjectId ?? projects?.[0]?.id ?? ""
   );
   const onError = state.showToast;
@@ -1163,21 +1166,9 @@ function QuickAddRow({
 
   return (
     <div className={`${styles.quickAdd} ${subtaskOf ? styles.subAdd : ""}`}>
-      <button type="button" className={styles.quickAddPlus} aria-label={subtaskOf ? "Add subtask" : "Add task"} title={subtaskOf ? "Add subtask" : "Add task"} onClick={() => titleInputRef.current?.focus()}>+</button>
-      {!fixedProjectId && !subtaskOf && projects && projects.length > 0 && (
-        <select
-          className={styles.quickAddSelect}
-          value={projectId}
-          onChange={(event) => setProjectId(event.target.value)}
-          aria-label="Project for the new task"
-        >
-          {projects.map((project) => (
-            <option key={project.id} value={project.id}>
-              {project.name}
-            </option>
-          ))}
-        </select>
-      )}
+      <button type="button" className={styles.quickAddPlus} aria-label={subtaskOf ? "Add subtask" : "Add task"} title={subtaskOf ? "Add subtask" : "Add task"} onClick={() => titleInputRef.current?.focus()}>
+        <Plus size={14} aria-hidden />
+      </button>
       <input
         ref={titleInputRef}
         className={styles.quickAddInput}
@@ -1810,27 +1801,37 @@ export function TaskListView({
   const visibleFields = customFields.filter(
     (field) => !hiddenFieldIds.includes(field.id)
   );
-  const columnWidths: string[] = ["36px", "minmax(230px, 1.6fr)"];
-  if (cols.status) columnWidths.push("138px");
-  if (cols.assignee) columnWidths.push("52px");
-  if (cols.due) columnWidths.push("120px");
-  if (cols.priority) columnWidths.push("46px");
-  if (cols.project) columnWidths.push("minmax(110px, 170px)");
-  if (cols.estimate) columnWidths.push("90px");
+  // Fixed, generous column widths — a Notion database never squeezes
+  // a column below its content; when the total exceeds the viewport
+  // the list scrolls sideways instead (.listScroll). Name is the
+  // only flexible column and absorbs any extra width. Header labels
+  // always fit their column, so nothing can overlap its neighbour.
+  const columnWidths: string[] = ["36px", "minmax(260px, 1fr)"];
+  if (cols.status) columnWidths.push("130px");
+  if (cols.assignee) columnWidths.push("96px");
+  if (cols.due) columnWidths.push("118px");
+  if (cols.priority) columnWidths.push("104px");
+  if (cols.project) columnWidths.push("170px");
+  if (cols.estimate) columnWidths.push("96px");
   if (cols.created) columnWidths.push("126px");
   if (cols.updated) columnWidths.push("126px");
   for (let i = 0; i < visibleFields.length; i += 1) {
-    columnWidths.push("minmax(132px, 180px)");
+    columnWidths.push("150px");
   }
-  columnWidths.push("44px");
+  columnWidths.push("40px");
   const gridStyle: CSSProperties = {
     gridTemplateColumns: columnWidths.join(" "),
   };
+  // Scroll threshold = the sum of every column's minimum, plus the
+  // grid's own column gaps (8px) and side padding (12px × 2) — the
+  // header row, group rows and task rows all share this template.
   const listMinWidth =
     columnWidths.reduce((sum, width) => {
       const match = /(\d+)px/.exec(width);
       return sum + (match ? Number(match[1]) : 0);
-    }, 0) + 120;
+    }, 0) +
+    (columnWidths.length - 1) * 8 +
+    24;
   const setModalTaskId = onModalChange;
   const modalTask = modalTaskId
     ? (tasks.find((task) => task.id === modalTaskId) ?? null)
@@ -2375,42 +2376,19 @@ export default function TaskList({
 
   return (
     <>
-      <div className={styles.viewBar}>
-        <div className={styles.viewTabs} role="tablist" aria-label="Task views">
-          <span
-            className={`${styles.viewTab} ${styles.viewTabActive}`}
-            role="tab"
-            aria-selected="true"
+      <TasksViewBar
+        right={
+          <button
+            type="button"
+            className={styles.newBtn}
+            onClick={() => void createNewTask()}
+            disabled={creating}
           >
-            <Table2 size={14} aria-hidden /> Table
-          </span>
-          <Link
-            href="/control/tasks/board"
-            className={styles.viewTab}
-            role="tab"
-            aria-selected="false"
-          >
-            <LayoutGrid size={14} aria-hidden /> Board
-          </Link>
-          <Link
-            href="/control/tasks/calendar"
-            className={styles.viewTab}
-            role="tab"
-            aria-selected="false"
-          >
-            <CalendarDays size={14} aria-hidden /> Calendar
-          </Link>
-        </div>
-        <button
-          type="button"
-          className={styles.newBtn}
-          onClick={() => void createNewTask()}
-          disabled={creating}
-        >
-          <Plus size={15} aria-hidden />
-          {creating ? "Creating…" : "New"}
-        </button>
-      </div>
+            <Plus size={15} aria-hidden />
+            {creating ? "Creating…" : "New"}
+          </button>
+        }
+      />
       <TaskListView
         state={state}
         members={members}

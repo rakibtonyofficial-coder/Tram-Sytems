@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CalendarDays } from "lucide-react";
 import {
   assembleTaskViewTasks,
   loadOpenBlockerCounts,
@@ -9,6 +10,7 @@ import {
 import { getWorkspaceContext } from "@/lib/control/workspace";
 import { createClient } from "@/lib/supabase/server";
 import CalendarClient, { type CalendarCell } from "./calendar-client";
+import TasksViewBar from "../../ui/tasks-view-bar";
 import styles from "../../ui/ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
@@ -144,20 +146,16 @@ export default async function TaskCalendarPage({
 
   return (
     <div className={styles.page}>
-      <header className={styles.header}>
-        <div>
-          <p className={styles.kicker}>Brand You Brain / Delivery</p>
-          <h1 className={styles.title}>
-            Task calendar, <em>by due date.</em>
-          </h1>
-          <p className={styles.subtitle}>
-            Top-level tasks in {context.workspace.name} plotted on the day
-            they are due. Drag a chip to move its due date, click it to open
-            the task, or click a day to add one. Tasks with no due date do
-            not appear on the grid — they sit in the strip under it.
-          </p>
+      <header className={styles.pageHead}>
+        <div className={styles.pageHeadMain}>
+          <span className={styles.pageHeadIcon}>
+            <CalendarDays size={19} aria-hidden />
+          </span>
+          <h1 className={styles.pageHeadTitle}>Task Calendar</h1>
         </div>
       </header>
+
+      <TasksViewBar />
 
       {error && (
         <div className={styles.notice}>

@@ -1,6 +1,8 @@
+import { SlidersHorizontal } from "lucide-react";
 import { getWorkspaceContext } from "@/lib/control/workspace";
 import { createClient } from "@/lib/supabase/server";
 import ui from "../../ui/ui.module.css";
+import TasksViewBar from "../../ui/tasks-view-bar";
 import TaskFieldsManager from "./task-fields-manager";
 
 export const instant = false;
@@ -38,15 +40,15 @@ export default async function TaskFieldsPage({
 
   return (
     <div className={ui.page}>
-      <header className={ui.header}>
-        <div>
-          <p className={ui.kicker}>Brand You Brain / Delivery / Tasks</p>
-          <h1 className={ui.title}>Task <em>fields</em></h1>
-          <p className={ui.subtitle}>
-            Set up task types and workspace-wide fields. They appear on every task popup and full task page.
-          </p>
+      <header className={ui.pageHead}>
+        <div className={ui.pageHeadMain}>
+          <span className={ui.pageHeadIcon}>
+            <SlidersHorizontal size={19} aria-hidden />
+          </span>
+          <h1 className={ui.pageHeadTitle}>Task Fields</h1>
         </div>
       </header>
+      <TasksViewBar />
       {typeError || fieldError ? (
         <div className={ui.notice}>
           Apply the task fields migration in Supabase to enable this page.
