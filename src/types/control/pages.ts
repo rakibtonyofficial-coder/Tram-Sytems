@@ -8,6 +8,11 @@ export type SectionType =
   | "cta"
   | "form"
   | "lead_form"
+  | "image"
+  | "video"
+  | "button"
+  | "divider"
+  | "spacer"
   | "columns";
 
 /** Props are stored as free-form JSON; the shapes below are the contract
@@ -26,6 +31,20 @@ export type SectionType =
  *                   Native capture block (no Forms module needed): a public
  *                   submission creates a CRM lead directly via the
  *                   submit_page_lead / submit_funnel_lead RPCs.
+ *  - image:        {src, alt, href, align: "left" | "center" | "right",
+ *                   width: "full" | "large" | "medium" | "small",
+ *                   rounded: boolean} — a single image from a URL
+ *                   (no uploads); href optionally wraps it in a link.
+ *  - video:        {url} — a YouTube / Vimeo embed or a direct
+ *                   .mp4/.webm file, always rendered 16:9.
+ *  - button:       {label, href, variant: "primary" | "outline",
+ *                   align: "left" | "center" | "right",
+ *                   newTab: boolean} — a standalone call-to-action.
+ *  - divider:      {style: "solid" | "dashed" | "dotted",
+ *                   spacing: "small" | "medium" | "large"} — a rule
+ *                   line with vertical breathing room.
+ *  - spacer:       {height: number (px, clamped 8–200)} — empty
+ *                   vertical space.
  *  - columns:      {layout: ColumnsLayout, gap: number (px),
  *                   columns: PageSection[][]} — a layout container whose
  *                   cells hold child blocks. ONE nesting level only:
@@ -130,8 +149,67 @@ export const SECTION_TYPES: { value: SectionType; label: string }[] = [
   { value: "cta", label: "Call to action" },
   { value: "form", label: "Form" },
   { value: "lead_form", label: "Lead form" },
+  { value: "image", label: "Image" },
+  { value: "video", label: "Video" },
+  { value: "button", label: "Button" },
+  { value: "divider", label: "Divider" },
+  { value: "spacer", label: "Spacer" },
   { value: "columns", label: "Columns" },
 ];
+
+/** Horizontal alignment shared by the image and button blocks. */
+export type BlockAlign = "left" | "center" | "right";
+
+/** Read an align prop defensively (default "center"). */
+export function propAlign(props: SectionProps): BlockAlign {
+  const value = props.align;
+  return value === "left" || value === "right" ? value : "center";
+}
+
+/** Image width steps, as a percentage of the content column. */
+export const IMAGE_WIDTHS: {
+  value: string;
+  label: string;
+  percent: number;
+}[] = [
+  { value: "full", label: "Full width (100%)", percent: 100 },
+  { value: "large", label: "Large (75%)", percent: 75 },
+  { value: "medium", label: "Medium (50%)", percent: 50 },
+  { value: "small", label: "Small (25%)", percent: 25 },
+];
+
+/** The width step of an image block as a percentage (default 100). */
+export function imageWidthPercent(props: SectionProps): number {
+  const match = IMAGE_WIDTHS.find((entry) => entry.value === props.width);
+  return match ? match.percent : 100;
+}
+
+/** Spacer height in px, clamped to 8–200 (default 40). */
+export function propSpacerHeight(props: SectionProps): number {
+  const value = props.height;
+  if (typeof value !== "number" || !Number.isFinite(value)) return 40;
+  return Math.min(200, Math.max(8, Math.round(value)));
+}
+
+/** Divider line style, read defensively (default "solid"). */
+export function propDividerStyle(
+  props: SectionProps
+): "solid" | "dashed" | "dotted" {
+  const value = props.style;
+  return value === "dashed" || value === "dotted" ? value : "solid";
+}
+
+/** Divider vertical margin (px per side) for a spacing step. */
+export function dividerSpacingPx(props: SectionProps): number {
+  switch (props.spacing) {
+    case "small":
+      return 8;
+    case "large":
+      return 40;
+    default:
+      return 20;
+  }
+}
 
 /** Column layouts for the "columns" container block. The value is
  *  the column count as equal shares ("2" | "3" | "4") or a ratio
@@ -275,7 +353,30 @@ export function defaultSection(type: SectionType): PageSection {
                           gap: 24,
                           columns: [[], []] as PageSection[][],
                         }
-                      : { heading: "", form_id: "" };
+                      : type === "image"
+                        ? {
+                            src: "",
+                            alt: "",
+                            href: "",
+                            align: "center",
+                            width: "full",
+                            rounded: true,
+                          }
+                        : type === "video"
+                          ? { url: "" }
+                          : type === "button"
+                            ? {
+                                label: "Learn more",
+                                href: "",
+                                variant: "primary",
+                                align: "center",
+                                newTab: false,
+                              }
+                            : type === "divider"
+                              ? { style: "solid", spacing: "medium" }
+                              : type === "spacer"
+                                ? { height: 40 }
+                                : { heading: "", form_id: "" };
 
   return { id: createSectionId(), type, props };
 }

@@ -28,9 +28,13 @@ import {
   Columns2,
   GripVertical,
   HelpCircle,
+  Image as ImageIcon,
   LayoutGrid,
+  Minus,
   Monitor,
+  MousePointer2,
   MousePointerClick,
+  MoveVertical,
   PanelTop,
   Plus,
   Quote,
@@ -38,6 +42,7 @@ import {
   Tag,
   Trash2,
   UserPlus,
+  Video,
   X,
 } from "lucide-react";
 import {
@@ -109,6 +114,26 @@ const BLOCK_META: Record<SectionType, BlockMeta> = {
   lead_form: {
     icon: UserPlus,
     blurb: "Lead or booking capture straight into CRM → Leads. Nothing to link.",
+  },
+  image: {
+    icon: ImageIcon,
+    blurb: "A photo or graphic from a URL, optionally linked.",
+  },
+  video: {
+    icon: Video,
+    blurb: "Embed a YouTube or Vimeo video, or link an MP4 file.",
+  },
+  button: {
+    icon: MousePointer2,
+    blurb: "A standalone call-to-action button, anywhere on the page.",
+  },
+  divider: {
+    icon: Minus,
+    blurb: "A thin line that separates one part of the page from the next.",
+  },
+  spacer: {
+    icon: MoveVertical,
+    blurb: "Empty vertical space that gives the layout room to breathe.",
   },
   columns: {
     icon: Columns2,

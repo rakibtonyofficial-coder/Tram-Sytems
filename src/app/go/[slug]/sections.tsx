@@ -1,8 +1,13 @@
 import {
   columnsLayoutRatios,
+  dividerSpacingPx,
+  imageWidthPercent,
+  propAlign,
   propColumns,
+  propDividerStyle,
   propGap,
   propItems,
+  propSpacerHeight,
   propText,
   type FaqItem,
   type FeatureItem,
@@ -10,6 +15,8 @@ import {
   type PricingItem,
   type TestimonialItem,
 } from "@/types/control/pages";
+import { safeHttpUrl } from "@/lib/control/safe-url";
+import { parseVideoEmbed } from "@/lib/control/video-embed";
 import type { PublicForm } from "@/types/control/forms";
 import PublicFormFields from "./public-form";
 import LeadFormFields from "./lead-form";
@@ -184,6 +191,145 @@ export default function SectionRenderer({
               <LeadFormFields stepId={stepId} section={section} />
             </div>
           </section>
+        );
+      }
+
+      case "image": {
+        const src = safeHttpUrl(propText(props, "src"));
+        const alt = propText(props, "alt");
+        const href = safeHttpUrl(propText(props, "href"));
+        const align = propAlign(props);
+        const media = src ? (
+          // eslint-disable-next-line @next/next/no-img-element -- external URL image; next/image would need every host allow-listed
+          <img
+            className={`${styles.imageImg} ${props.rounded !== false ? styles.imageRounded : ""}`}
+            src={src}
+            alt={alt}
+            loading="lazy"
+          />
+        ) : (
+          <div className={styles.mediaPlaceholder}>
+            <span>Image — add a URL in settings</span>
+          </div>
+        );
+        return (
+          <section key={section.id} className={styles.sectionInner}>
+            <div
+              className={styles.mediaRow}
+              style={{
+                justifyContent:
+                  align === "left"
+                    ? "flex-start"
+                    : align === "right"
+                      ? "flex-end"
+                      : "center",
+              }}
+            >
+              <div
+                className={styles.imageFigure}
+                style={{ width: `${imageWidthPercent(props)}%` }}
+              >
+                {href ? (
+                  <a className={styles.imageLink} href={href}>
+                    {media}
+                  </a>
+                ) : (
+                  media
+                )}
+              </div>
+            </div>
+          </section>
+        );
+      }
+
+      case "video": {
+        const embed = parseVideoEmbed(propText(props, "url"));
+        return (
+          <section key={section.id} className={styles.sectionInner}>
+            {embed ? (
+              <div className={styles.videoFrame}>
+                {embed.kind === "iframe" ? (
+                  <iframe
+                    src={embed.src}
+                    title="Video"
+                    loading="lazy"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                  />
+                ) : (
+                  <video src={embed.src} controls preload="metadata" />
+                )}
+              </div>
+            ) : (
+              <div
+                className={styles.mediaPlaceholder}
+                style={{
+                  maxWidth: 800,
+                  margin: "0 auto",
+                  aspectRatio: "16 / 9",
+                }}
+              >
+                <span>Video — add a YouTube, Vimeo or MP4 URL in settings</span>
+              </div>
+            )}
+          </section>
+        );
+      }
+
+      case "button": {
+        const label = propText(props, "label");
+        if (!label) return null;
+        const href = safeHttpUrl(propText(props, "href"));
+        const buttonClass =
+          propText(props, "variant") === "outline"
+            ? styles.buttonOutline
+            : styles.button;
+        return (
+          <section key={section.id} className={styles.sectionInner}>
+            <div style={{ textAlign: propAlign(props) }}>
+              {href ? (
+                <a
+                  className={buttonClass}
+                  href={href}
+                  {...(props.newTab === true
+                    ? { target: "_blank", rel: "noopener noreferrer" }
+                    : {})}
+                >
+                  {label}
+                </a>
+              ) : (
+                <span className={buttonClass} aria-disabled="true">
+                  {label}
+                </span>
+              )}
+            </div>
+          </section>
+        );
+      }
+
+      case "divider": {
+        const spacing = dividerSpacingPx(props);
+        return (
+          <div
+            key={section.id}
+            className={styles.dividerWrap}
+            style={{ paddingTop: spacing, paddingBottom: spacing }}
+          >
+            <hr
+              className={styles.dividerLine}
+              style={{ borderTopStyle: propDividerStyle(props) }}
+            />
+          </div>
+        );
+      }
+
+      case "spacer": {
+        return (
+          <div
+            key={section.id}
+            aria-hidden="true"
+            style={{ height: propSpacerHeight(props) }}
+          />
         );
       }
 
