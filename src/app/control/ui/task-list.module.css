@@ -305,6 +305,12 @@
   min-width: 0;
 }
 
+.rowIcon {
+  flex: none;
+  font-size: 14px;
+  line-height: 1;
+}
+
 .titleText {
   appearance: none;
   background: transparent;
@@ -2079,3 +2085,10 @@
   .propertyTypePicker { grid-template-columns: 1fr; max-height: 42vh; overflow-y: auto; }
   .propertyCreateForm { padding: 12px; }
 }
+
+/* Icon picker (Notion-style emoji grid, shared by tasks/projects) */
+.iconPicker { padding: 6px; min-width: 252px; }
+.iconGrid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px; max-height: 264px; overflow-y: auto; }
+.iconCell { appearance: none; border: 1px solid transparent; background: transparent; border-radius: 8px; font-size: 19px; line-height: 1; padding: 7px 0; cursor: pointer; text-align: center; }
+.iconCell:hover { background: #f4f5f7; }
+.iconCellCurrent { border-color: #f3ceca; background: #fff1f0; }

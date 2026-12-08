@@ -63,6 +63,7 @@ import styles from "./task-list.module.css";
 function mergeTaskPatch(task: TaskViewTask, patch: TaskPatch): TaskViewTask {
   const next = { ...task };
   if (patch.title !== undefined) next.title = patch.title;
+  if (patch.icon !== undefined) next.icon = patch.icon;
   if (patch.description !== undefined) next.description = patch.description;
   if (patch.status !== undefined) {
     next.status = patch.status;
@@ -482,6 +483,11 @@ function TaskRow({
       </span>
 
       <div className={styles.titleCell}>
+        {task.icon && (
+          <span className={styles.rowIcon} aria-hidden="true">
+            {task.icon}
+          </span>
+        )}
         <button
           type="button"
           className={styles.titleText}
@@ -972,6 +978,8 @@ function QuickAddRow({
         null,
       taskTypeId: null,
       customFieldValues: {},
+      icon: null,
+      blocks: [],
       title: trimmed,
       description: null,
       status,
@@ -983,6 +991,7 @@ function QuickAddRow({
       estimateMinutes: null,
       position: 0,
       createdAt: now,
+      updatedAt: now,
       completedAt: status === "done" ? now : null,
       openBlockerCount: 0,
       loggedMinutes: 0,

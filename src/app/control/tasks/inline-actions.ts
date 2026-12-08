@@ -10,18 +10,21 @@ import {
 import { getWorkspaceContext } from "@/lib/control/workspace";
 import { createClient } from "@/lib/supabase/server";
 import type { TaskPriority } from "@/types/control/projects";
-import type {
-  TaskDependencyRef,
-  TaskDetail,
-  TaskDetailComment,
-  TaskDetailEntry,
-  TaskPatch,
-  TaskStatusValue,
-  TaskCustomFieldValues,
-  TaskCustomFieldDefinition,
-  TaskTypeOption,
-  TaskViewSubtask,
-  TaskViewTask,
+import {
+  blocksToPlainText,
+  parseTaskBlocks,
+  type TaskBlock,
+  type TaskDependencyRef,
+  type TaskDetail,
+  type TaskDetailComment,
+  type TaskDetailEntry,
+  type TaskPatch,
+  type TaskStatusValue,
+  type TaskCustomFieldValues,
+  type TaskCustomFieldDefinition,
+  type TaskTypeOption,
+  type TaskViewSubtask,
+  type TaskViewTask,
 } from "@/types/control/task-view";
 
 export type {
@@ -186,6 +189,13 @@ export async function updateTaskInline(
     if (!title) return { ok: false, error: "A task needs a title." };
     update.title = title;
   }
+  if (patch.icon !== undefined) {
+    const icon = patch.icon?.trim() ?? null;
+    if (icon !== null && (icon.length === 0 || icon.length > 16)) {
+      return { ok: false, error: "That icon looks invalid." };
+    }
+    update.icon = icon;
+  }
   if (patch.description !== undefined) {
     update.description = patch.description?.trim() ? patch.description : null;
   }
@@ -278,6 +288,9 @@ export async function updateTaskInline(
         : [];
       const valid =
         (fieldType === "text" && typeof value === "string" && value.length <= 3000) ||
+        ((fieldType === "url" || fieldType === "email" || fieldType === "phone") &&
+          typeof value === "string" &&
+          value.length <= 3000) ||
         (fieldType === "number" && typeof value === "number" && Number.isFinite(value)) ||
         (fieldType === "date" && typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)) ||
         (fieldType === "checkbox" && typeof value === "boolean") ||
@@ -346,6 +359,50 @@ export async function updateTaskInline(
     });
   }
 
+  return { ok: true };
+}
+
+/**
+ * Save a task's Notion-style content blocks (the block editor on
+ * the task's own page). Validates the block list defensively, then
+ * writes blocks AND the derived plain-text description in one
+ * update so list previews/search keep matching the page content.
+ * Like the project Docs autosave, this emits no automation event.
+ */
+export async function updateTaskBlocksInline(
+  taskId: string,
+  blocks: TaskBlock[]
+): Promise<InlineResult> {
+  const context = await getWorkspaceContext();
+  const supabase = await createClient();
+  const workspaceId = context.workspace.id;
+
+  const existing = await loadTaskInWorkspace(supabase, workspaceId, taskId);
+  if (!existing) {
+    return { ok: false, error: "That task is no longer in this workspace." };
+  }
+  if (!Array.isArray(blocks) || blocks.length > 500) {
+    return { ok: false, error: "That content looks invalid." };
+  }
+  const clean = parseTaskBlocks(blocks);
+  if (clean.length !== blocks.length) {
+    return { ok: false, error: "That content looks invalid." };
+  }
+  for (const block of clean) {
+    if ((block.text ?? "").length > 5000) {
+      return { ok: false, error: "A block is too long." };
+    }
+  }
+  const plainText = blocksToPlainText(clean);
+  const { error } = await supabase
+    .from("tasks")
+    .update({
+      blocks: clean,
+      description: plainText ? plainText : null,
+    })
+    .eq("id", taskId)
+    .eq("workspace_id", workspaceId);
+  if (error) return { ok: false, error: SAVE_ERROR };
   return { ok: true };
 }
 

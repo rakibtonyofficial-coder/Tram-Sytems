@@ -14,6 +14,8 @@ export type Project = {
   workspace_id: string;
   company_id: string | null;
   name: string;
+  /** Notion-style page icon (a single emoji), or null. */
+  icon?: string | null;
   description: string | null;
   status: ProjectStatus;
   start_date: string | null;

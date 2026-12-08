@@ -1,13 +1,14 @@
 import { entryMinutes } from "@/lib/control/people";
 import { createClient } from "@/lib/supabase/server";
-import type {
-  TaskDependencyRef,
-  TaskDetail,
-  TaskRunningEntry,
-  TaskStatusValue,
-  TaskViewMember,
-  TaskViewSubtask,
-  TaskViewTask,
+import {
+  parseTaskBlocks,
+  type TaskDependencyRef,
+  type TaskDetail,
+  type TaskRunningEntry,
+  type TaskStatusValue,
+  type TaskViewMember,
+  type TaskViewSubtask,
+  type TaskViewTask,
 } from "@/types/control/task-view";
 import type { TaskPriority } from "@/types/control/projects";
 
@@ -29,9 +30,12 @@ export type TaskDataRow = {
   estimate_minutes: number | null;
   task_type_id?: string | null;
   custom_field_values?: Record<string, string | number | boolean | null> | null;
+  icon?: string | null;
+  blocks?: unknown;
   position: number;
   completed_at: string | null;
   created_at: string;
+  updated_at?: string;
   created_by?: string | null;
   projects?: { name: string } | null;
 };
@@ -139,6 +143,8 @@ export function assembleTaskViewTasks(
     projectName: row.projects?.name ?? null,
     taskTypeId: row.task_type_id ?? null,
     customFieldValues: row.custom_field_values ?? {},
+    icon: row.icon?.trim() ? row.icon : null,
+    blocks: parseTaskBlocks(row.blocks),
     title: row.title,
     description: row.description,
     status: row.status as TaskStatusValue,
@@ -150,6 +156,7 @@ export function assembleTaskViewTasks(
     estimateMinutes: row.estimate_minutes,
     position: row.position,
     createdAt: row.created_at,
+    updatedAt: row.updated_at ?? row.created_at,
     completedAt: row.completed_at,
     openBlockerCount: blockerCounts?.get(row.id) ?? 0,
     loggedMinutes: stoppedByTask.get(row.id) ?? 0,

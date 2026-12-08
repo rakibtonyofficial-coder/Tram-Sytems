@@ -33,6 +33,70 @@ export type TaskCustomFieldType =
 export type TaskCustomFieldValue = string | number | boolean | null;
 export type TaskCustomFieldValues = Record<string, TaskCustomFieldValue>;
 
+/* ============================================================
+   Notion-style content blocks for a task's own page. Stored in
+   tasks.blocks (JSONB array). The plain-text `description` is
+   kept in sync from the blocks' text on every save so list
+   previews and search keep working.
+   ============================================================ */
+
+export type TaskBlockType =
+  | "text"
+  | "heading"
+  | "todo"
+  | "bullet"
+  | "quote"
+  | "divider";
+
+export type TaskBlock = {
+  id: string;
+  type: TaskBlockType;
+  text?: string;
+  checked?: boolean;
+};
+
+export const TASK_BLOCK_TYPES: TaskBlockType[] = [
+  "text",
+  "heading",
+  "todo",
+  "bullet",
+  "quote",
+  "divider",
+];
+
+/** Defensive read of the raw tasks.blocks JSONB value. */
+export function parseTaskBlocks(value: unknown): TaskBlock[] {
+  if (!Array.isArray(value)) return [];
+  const blocks: TaskBlock[] = [];
+  for (const item of value) {
+    if (!item || typeof item !== "object") continue;
+    const raw = item as Record<string, unknown>;
+    if (typeof raw.id !== "string" || raw.id.length === 0) continue;
+    if (
+      typeof raw.type !== "string" ||
+      !TASK_BLOCK_TYPES.includes(raw.type as TaskBlockType)
+    ) {
+      continue;
+    }
+    blocks.push({
+      id: raw.id,
+      type: raw.type as TaskBlockType,
+      text: typeof raw.text === "string" ? raw.text : undefined,
+      checked: raw.checked === true,
+    });
+  }
+  return blocks;
+}
+
+/** Plain text derived from blocks — written to tasks.description. */
+export function blocksToPlainText(blocks: TaskBlock[]): string {
+  return blocks
+    .filter((block) => block.type !== "divider")
+    .map((block) => (block.text ?? "").trim())
+    .filter((text) => text.length > 0)
+    .join("\n");
+}
+
 export type TaskTypeOption = {
   id: string;
   name: string;
@@ -72,6 +136,10 @@ export type TaskViewTask = {
   projectName: string | null;
   taskTypeId: string | null;
   customFieldValues: TaskCustomFieldValues;
+  /** Notion-style page icon (a single emoji), or null. */
+  icon: string | null;
+  /** Notion-style content blocks for the task's own page. */
+  blocks: TaskBlock[];
   title: string;
   description: string | null;
   status: TaskStatusValue;
@@ -84,6 +152,7 @@ export type TaskViewTask = {
   estimateMinutes: number | null;
   position: number;
   createdAt: string;
+  updatedAt: string;
   completedAt: string | null;
   /** Dependencies still open (blocker status is not done/cancelled). */
   openBlockerCount: number;
@@ -145,6 +214,7 @@ export type TaskDetail = {
 /** Fields the inline actions accept for a task (or subtask) patch. */
 export type TaskPatch = {
   title?: string;
+  icon?: string | null;
   description?: string | null;
   status?: TaskStatusValue;
   priority?: TaskPriority;

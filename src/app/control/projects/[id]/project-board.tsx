@@ -152,6 +152,8 @@ export default function ProjectBoard({
       projectName: null,
       taskTypeId: null,
       customFieldValues: {},
+      icon: null,
+      blocks: [],
       title,
       description: null,
       status,
@@ -163,6 +165,7 @@ export default function ProjectBoard({
       estimateMinutes: null,
       position: 0,
       createdAt: now,
+      updatedAt: now,
       completedAt: null,
       openBlockerCount: 0,
       loggedMinutes: 0,
@@ -256,7 +259,7 @@ export default function ProjectBoard({
         onClick={() => handleCardClick(task.id)}
         title="Open task"
       >
-        <p className={styles.boardCardTitle}>{task.title}</p>
+        <p className={styles.boardCardTitle}>{task.icon ? `${task.icon} ` : ""}{task.title}</p>
         <div className={styles.boardCardRow}>
           <PriorityFlag priority={task.priority} size={14} />
           <BlockedBadge count={task.openBlockerCount} />

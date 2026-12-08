@@ -27,6 +27,7 @@ import styles from "./projects-index.module.css";
 export type ProjectCardData = {
   id: string;
   name: string;
+  icon: string | null;
   status: string;
   companyName: string | null;
   dueDate: string | null;
@@ -153,7 +154,7 @@ export default function ProjectsIndexClient({
         </div>
         <h3 className={styles.boardCardTitle}>
           <Link href={`/control/projects/${project.id}`} onClick={(event) => { if (dragInProgress.current) event.preventDefault(); }}>
-            {project.name}
+            {project.icon ? `${project.icon} ` : ""}{project.name}
           </Link>
         </h3>
         <p className={styles.boardMeta}>{project.companyName ?? "No client linked"}</p>
@@ -268,7 +269,7 @@ export default function ProjectsIndexClient({
                 const overdue = isOverdue(project.dueDate, project.status);
                 return (
                   <tr key={project.id}>
-                    <td><Link className={styles.projectName} href={`/control/projects/${project.id}`}>{project.name}</Link><span className={styles.projectMeta}>{project.total} task{project.total === 1 ? "" : "s"}</span></td>
+                    <td><Link className={styles.projectName} href={`/control/projects/${project.id}`}>{project.icon ? `${project.icon} ` : ""}{project.name}</Link><span className={styles.projectMeta}>{project.total} task{project.total === 1 ? "" : "s"}</span></td>
                     <td className={styles.muted}>{project.companyName ?? "—"}</td>
                     <td><label className={`${styles.statusSelect} ${styles[`status_${project.status}`] ?? ""}`}><span className={styles.statusDot} /><select aria-label={`Status for ${project.name}`} value={project.status} disabled={pendingIds.has(project.id)} onChange={(event) => void changeStatus(project.id, event.target.value as ProjectStatusWide)}>{PROJECT_STATUSES_WIDE.map((status) => <option key={status} value={status}>{labelFor(status)}</option>)}</select>{pendingIds.has(project.id) && <LoaderCircle size={13} className={styles.spin} />}</label></td>
                     <td><div className={styles.progressCell}><span className={styles.progressLine}><span><span style={{ width: `${pct}%` }} /></span><small>{pct}%</small></span><span className={styles.muted}>{project.done}/{project.total} done</span></div></td>

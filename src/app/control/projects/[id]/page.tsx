@@ -541,6 +541,7 @@ export default async function ProjectDetailPage({
       <ProjectHeader
         projectId={project.id}
         initialName={project.name}
+        initialIcon={project.icon ?? null}
         initialStatus={project.status}
         initialPriority={project.priority ?? null}
         initialManagerId={project.manager_id ?? null}

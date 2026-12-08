@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { SmilePlus } from "lucide-react";
+import { IconPickerMenu } from "../../ui/icon-picker";
 import { Avatar, Menu } from "../../ui/task-bits";
 import listStyles from "../../ui/task-list.module.css";
 import styles from "../../ui/ui.module.css";
@@ -49,6 +51,7 @@ type CompanyOption = { id: string; name: string };
 export default function ProjectHeader({
   projectId,
   initialName,
+  initialIcon,
   initialStatus,
   initialPriority,
   initialManagerId,
@@ -60,6 +63,7 @@ export default function ProjectHeader({
 }: {
   projectId: string;
   initialName: string;
+  initialIcon: string | null;
   initialStatus: string;
   initialPriority: string | null;
   initialManagerId: string | null;
@@ -71,6 +75,7 @@ export default function ProjectHeader({
 }) {
   const router = useRouter();
   const [name, setName] = useState(initialName);
+  const [icon, setIcon] = useState<string | null>(initialIcon);
   const [editingName, setEditingName] = useState(false);
   const [status, setStatus] = useState(initialStatus);
   const [priority, setPriority] = useState(initialPriority ?? "medium");
@@ -79,7 +84,7 @@ export default function ProjectHeader({
   const [startDate, setStartDate] = useState(initialStartDate ?? "");
   const [dueDate, setDueDate] = useState(initialDueDate ?? "");
   const [openMenu, setOpenMenu] = useState<
-    "status" | "priority" | "manager" | null
+    "status" | "priority" | "manager" | "icon" | null
   >(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -114,6 +119,42 @@ export default function ProjectHeader({
   return (
     <header className={styles.header}>
       <div style={{ minWidth: 0 }}>
+        <span style={{ position: "relative", display: "inline-flex", marginBottom: 6 }}>
+          <button
+            type="button"
+            onClick={() => setOpenMenu(openMenu === "icon" ? null : "icon")}
+            aria-haspopup="menu"
+            aria-expanded={openMenu === "icon"}
+            title={icon ? "Change project icon" : "Add a project icon"}
+            aria-label={icon ? "Change project icon" : "Add a project icon"}
+            style={{
+              appearance: "none",
+              display: "grid",
+              placeItems: "center",
+              width: 58,
+              height: 58,
+              border: "1px solid transparent",
+              borderRadius: 13,
+              background: "transparent",
+              fontSize: 42,
+              lineHeight: 1,
+              cursor: "pointer",
+            }}
+          >
+            {icon ?? <SmilePlus size={26} style={{ color: "#C9CDD4" }} />}
+          </button>
+          <Menu open={openMenu === "icon"} onClose={() => setOpenMenu(null)}>
+            <IconPickerMenu
+              value={icon}
+              onPick={(next) => {
+                const previous = icon;
+                setIcon(next);
+                setOpenMenu(null);
+                void save({ icon: next }, () => setIcon(previous));
+              }}
+            />
+          </Menu>
+        </span>
         <p className={styles.kicker}>Brand You Brain / Delivery / Project</p>
         {editingName ? (
           <input

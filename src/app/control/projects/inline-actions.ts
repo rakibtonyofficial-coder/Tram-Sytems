@@ -34,6 +34,7 @@ function isDateOrNull(value: string | null | undefined): boolean {
 
 export type ProjectPatch = {
   name?: string;
+  icon?: string | null;
   status?: string;
   priority?: string;
   manager_id?: string | null;
@@ -74,6 +75,13 @@ export async function updateProjectInline(
     const name = patch.name.trim();
     if (!name) return { ok: false, error: "Name cannot be empty." };
     payload.name = name;
+  }
+  if (patch.icon !== undefined) {
+    const icon = patch.icon?.trim() ?? null;
+    if (icon !== null && (icon.length === 0 || icon.length > 16)) {
+      return { ok: false, error: "That icon looks invalid." };
+    }
+    payload.icon = icon;
   }
   if (patch.status !== undefined) {
     if (!(PROJECT_STATUS_VALUES as readonly string[]).includes(patch.status)) {

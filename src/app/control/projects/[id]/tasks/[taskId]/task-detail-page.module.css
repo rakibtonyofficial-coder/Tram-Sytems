@@ -134,3 +134,10 @@
   .inlineComments { padding-bottom: 17px; }
   .detailSidebar { display: grid; grid-template-columns: 1fr; }
 }
+
+/* Notion-style icon slot above the task title */
+.iconRow { margin: 0 0 10px -8px; }
+.iconSlot { appearance: none; display: grid; place-items: center; width: 72px; height: 72px; border: 1px solid transparent; border-radius: 14px; background: transparent; font-size: 52px; line-height: 1; cursor: pointer; transition: background .13s ease, border-color .13s ease; }
+.iconSlot:hover { background: #f7f4ee; border-color: #eee5d5; }
+.iconPlaceholder { color: #c9cdd4; }
+.iconSlot:hover .iconPlaceholder { color: #9aa0aa; }

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CalendarDays, Check, ChevronRight, Clock3, FileText, Users } from "lucide-react";
+import { CalendarDays, Check, ChevronRight, Clock3, SmilePlus, Users } from "lucide-react";
 import { formatMinutes } from "@/lib/control/people";
 import {
   addSubtaskInline,
@@ -14,6 +14,7 @@ import {
 } from "../../../../tasks/inline-actions";
 import {
   PRIORITY_META,
+  type TaskBlock,
   type TaskDetail,
   type TaskStatusValue,
   type TaskViewMember,
@@ -41,9 +42,10 @@ import {
   makeTempId,
   useTaskState,
 } from "../../../../ui/task-list";
+import { IconPickerMenu } from "../../../../ui/icon-picker";
+import TaskBlockEditor from "../../../../ui/task-block-editor";
 import styles from "../../../../ui/task-list.module.css";
 import TaskCustomFields from "../../../../ui/task-custom-fields";
-import TaskDescriptionEditor from "../../../../ui/task-description-editor";
 import pageStyles from "./task-detail-page.module.css";
 
 type MenuKind =
@@ -52,6 +54,7 @@ type MenuKind =
   | "due"
   | "start"
   | "estimate"
+  | "icon"
   | null;
 
 /**
@@ -81,8 +84,6 @@ export default function TaskDetailClient({
 
   const [menu, setMenu] = useState<MenuKind>(null);
   const [titleDraft, setTitleDraft] = useState(task.title);
-  const [descDraft, setDescDraft] = useState(task.description ?? "");
-  const [descSaved, setDescSaved] = useState(false);
   const [detail, setDetail] = useState<TaskDetail>(initialDetail);
   const [subtaskDraft, setSubtaskDraft] = useState("");
   const [timerBusy, setTimerBusy] = useState(false);
@@ -141,16 +142,17 @@ export default function TaskDetailClient({
     if (!ok) setTitleDraft(task.title);
   }
 
-  async function commitDescription() {
-    if (descDraft === (task.description ?? "")) return;
-    const ok = await applyPatch(task.id, {
-      description: descDraft.trim() ? descDraft : null,
-    });
-    if (ok) {
-      setDescSaved(true);
-      setTimeout(() => setDescSaved(false), 1800);
-    }
-  }
+  // Content blocks: the stored blocks win; a task that only has a
+  // plain description yet is seeded with one text block (UI-only
+  // migrate-on-read — the first block save persists real blocks
+  // and re-derives the description from them).
+  const initialBlocks = useMemo<TaskBlock[]>(() => {
+    if (initialTask.blocks.length > 0) return initialTask.blocks;
+    const text = (initialTask.description ?? "").trim();
+    return text
+      ? [{ id: `seed-${initialTask.id}`, type: "text", text: initialTask.description ?? "" }]
+      : [];
+  }, [initialTask]);
 
   async function toggleSubtask(subtask: TaskViewSubtask) {
     const nextStatus: TaskStatusValue =
@@ -269,12 +271,37 @@ export default function TaskDetailClient({
           <span className={pageStyles.taskCode}>#{task.id.slice(0, 6).toUpperCase()}</span>
         </div>
         <div className={pageStyles.contextActions}>
-          <span className={pageStyles.savedState}>Inline edits save when you leave a field</span>
+          <span className={pageStyles.savedState}>Edits save automatically</span>
           <Link href="/control/tasks" className={pageStyles.backLink}>My tasks</Link>
         </div>
       </div>
       <div className={`${styles.modalBody} ${pageStyles.detailGrid}`}>
         <div className={`${styles.modalMain} ${pageStyles.detailMain}`}>
+          <div className={pageStyles.iconRow}>
+            <span className={styles.menuWrap}>
+              <button
+                type="button"
+                className={pageStyles.iconSlot}
+                onClick={() => setMenu(menu === "icon" ? null : "icon")}
+                aria-label={task.icon ? "Change task icon" : "Add a task icon"}
+                aria-expanded={menu === "icon"}
+                title={task.icon ? "Change icon" : "Add icon"}
+              >
+                {task.icon ?? (
+                  <SmilePlus size={30} className={pageStyles.iconPlaceholder} />
+                )}
+              </button>
+              <Menu open={menu === "icon"} onClose={() => setMenu(null)}>
+                <IconPickerMenu
+                  value={task.icon}
+                  onPick={(icon) => {
+                    setMenu(null);
+                    void applyPatch(task.id, { icon });
+                  }}
+                />
+              </Menu>
+            </span>
+          </div>
           <textarea
             className={`${styles.modalTitle} ${pageStyles.detailTitle}`}
             value={titleDraft}
@@ -295,33 +322,16 @@ export default function TaskDetailClient({
             applyPatch={applyPatch}
           />
 
-          <section className={`${pageStyles.contentSection} ${pageStyles.inlineComments}`}>
-            <div className={pageStyles.sectionHeading}><div><h2>Comments</h2></div><span className={pageStyles.progressCount}>{detail.comments.length} updates</span></div>
-            <CommentsSection
+          <section className={pageStyles.contentSection}>
+            <div className={pageStyles.sectionHeading}>
+              <div><h2>Content</h2><p>Brief, notes and checklists — hover a row for + and drag controls; blocks autosave</p></div>
+            </div>
+            <TaskBlockEditor
               key={task.id}
               taskId={task.id}
-              currentUserId={currentUserId}
-              currentUserName={memberName(currentUserId)}
-              initialComments={detail.comments}
+              initialBlocks={initialBlocks}
               onError={onError}
             />
-          </section>
-
-          <section className={pageStyles.descriptionCard}>
-            <div className={pageStyles.sectionHeading}>
-              <div className={pageStyles.sectionIcon}><FileText size={16} /></div>
-              <div><h2>Description</h2><p>Write a brief, add context, or attach a Drive file</p></div>
-              {descSaved && <span className={pageStyles.inlineSaved}><Check size={13} /> Saved</span>}
-            </div>
-            <TaskDescriptionEditor
-              value={descDraft}
-              onChange={setDescDraft}
-              onBlur={() => void commitDescription()}
-              onCommit={(value) => void applyPatch(task.id, { description: value.trim() ? value : null })}
-              className={pageStyles.formatBar}
-              placeholder="Add a description, acceptance criteria, notes, or links…"
-            />
-            <div className={pageStyles.editorFoot}><span>Changes save when you leave the editor</span><span>{descDraft.length} characters</span></div>
           </section>
 
           <section className={pageStyles.contentSection}>
@@ -387,6 +397,18 @@ export default function TaskDetailClient({
             </div>
           </div>
 
+          </section>
+
+          <section className={`${pageStyles.contentSection} ${pageStyles.inlineComments}`}>
+            <div className={pageStyles.sectionHeading}><div><h2>Comments</h2></div><span className={pageStyles.progressCount}>{detail.comments.length} updates</span></div>
+            <CommentsSection
+              key={task.id}
+              taskId={task.id}
+              currentUserId={currentUserId}
+              currentUserName={memberName(currentUserId)}
+              initialComments={detail.comments}
+              onError={onError}
+            />
           </section>
         </div>
 

@@ -102,6 +102,7 @@ export default async function ProjectsPage({
     return {
       id: project.id,
       name: project.name,
+      icon: project.icon ?? null,
       status: project.status as string,
       companyName: project.companies?.name ?? null,
       dueDate: project.due_date,

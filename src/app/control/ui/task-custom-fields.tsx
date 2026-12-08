@@ -1,6 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
+import { formatMinutes } from "@/lib/control/people";
+import { EstimatePickerMenu, Menu } from "./task-bits";
 import { PRIORITY_META, TASK_STATUS_META, type TaskCustomFieldValue, type TaskCustomFieldValues, type TaskViewMember, type TaskViewTask } from "@/types/control/task-view";
 import { createTaskCustomFieldInline, getTaskFieldConfigInline } from "../tasks/inline-actions";
 import type { TaskPatch } from "@/types/control/task-view";
@@ -43,6 +46,7 @@ export default function TaskCustomFields({
   const [propertyOptions, setPropertyOptions] = useState("");
   const [propertyError, setPropertyError] = useState<string | null>(null);
   const [creatingProperty, setCreatingProperty] = useState(false);
+  const [estimateMenuOpen, setEstimateMenuOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -154,6 +158,37 @@ export default function TaskCustomFields({
           {PRIORITY_META.map((priority) => <option key={priority.value} value={priority.value}>{priority.label}</option>)}
         </select>
       </label>
+      <div className={styles.taskPropertyRow}>
+        <span className={styles.railLabel}>Estimate</span>
+        <span className={styles.menuWrap}>
+          <button type="button" className={styles.taskPropertyControl} onClick={() => setEstimateMenuOpen((open) => !open)} aria-expanded={estimateMenuOpen}>
+            {task.estimateMinutes != null && task.estimateMinutes > 0 ? formatMinutes(task.estimateMinutes) : "No estimate"}
+          </button>
+          <Menu open={estimateMenuOpen} onClose={() => setEstimateMenuOpen(false)}>
+            <EstimatePickerMenu
+              current={task.estimateMinutes}
+              onCommit={(minutes) => {
+                setEstimateMenuOpen(false);
+                void applyPatch(taskId, { estimate_minutes: minutes });
+              }}
+            />
+          </Menu>
+        </span>
+      </div>
+      <div className={styles.taskPropertyRow}>
+        <span className={styles.railLabel}>Project</span>
+        <Link href={`/control/projects/${task.projectId}`} className={styles.taskPropertyControl} style={{ textDecoration: "none" }}>
+          {task.projectName ?? "Open project"}
+        </Link>
+      </div>
+      <div className={styles.taskPropertyRow}>
+        <span className={styles.railLabel}>Created</span>
+        <span className={styles.taskPropertyControl}>{task.createdAt.slice(0, 10)}</span>
+      </div>
+      <div className={styles.taskPropertyRow}>
+        <span className={styles.railLabel}>Updated</span>
+        <span className={styles.taskPropertyControl}>{task.updatedAt.slice(0, 10)}</span>
+      </div>
       </>}
       <label className={styles.taskPropertyRow}>
         <span className={styles.railLabel}>Task type</span>
