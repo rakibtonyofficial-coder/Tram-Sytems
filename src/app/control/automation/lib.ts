@@ -9,9 +9,10 @@ import {
   ACTION_MAP,
   CONDITION_FIELDS,
   TRIGGER_MAP,
+  isConditionNode,
   type AutomationEntity,
-  type WorkflowAction,
   type WorkflowCondition,
+  type WorkflowNode,
 } from "@/lib/control/automation-catalog";
 import type { createClient } from "@/lib/supabase/server";
 import ui from "../ui/ui.module.css";
@@ -32,7 +33,7 @@ export type WorkflowRow = {
   trigger_type: string;
   trigger_config: Record<string, unknown>;
   conditions: WorkflowCondition[];
-  actions: WorkflowAction[];
+  actions: WorkflowNode[];
   status: WorkflowStatus;
   version: number;
   run_count: number;
@@ -47,6 +48,8 @@ export type ExecutionStep = {
   type: string;
   status: "success" | "failed" | "skipped" | string;
   detail: string;
+  /** Node path in the definition tree (branching runs only). */
+  path?: string;
 };
 
 export type ExecutionRow = {
@@ -98,15 +101,57 @@ export function parseConditions(raw: unknown): WorkflowCondition[] {
     }));
 }
 
-export function parseActions(raw: unknown): WorkflowAction[] {
+function parseCondition(raw: unknown): WorkflowCondition {
+  const record = asRecord(raw);
+  return {
+    field: typeof record?.field === "string" ? record.field : "",
+    operator: typeof record?.operator === "string" ? record.operator : "eq",
+    value:
+      typeof record?.value === "string" || typeof record?.value === "number"
+        ? record.value
+        : null,
+  };
+}
+
+/** Parses the stored `actions` JSONB into a node tree.
+ *  Backward compatible: flat action lists saved before
+ *  branching parse into plain action nodes, unchanged. A row
+ *  becomes a condition node only when it has type
+ *  "condition" AND a condition object — the same rule the
+ *  engine's parser uses, so UI and engine always agree. */
+export function parseNodes(raw: unknown): WorkflowNode[] {
   if (!Array.isArray(raw)) return [];
-  return raw
-    .map((item) => asRecord(item))
-    .filter((item): item is Record<string, unknown> => Boolean(item))
-    .map((item) => ({
-      type: typeof item.type === "string" ? item.type : "unknown",
-      config: asRecord(item.config) ?? {},
-    }));
+  const nodes: WorkflowNode[] = [];
+  for (const item of raw) {
+    const record = asRecord(item);
+    if (!record) continue;
+    const type = typeof record.type === "string" ? record.type : "unknown";
+    if (type === "condition" && asRecord(record.condition)) {
+      nodes.push({
+        type: "condition",
+        condition: parseCondition(record.condition),
+        then: parseNodes(record.then),
+        else: parseNodes(record.else),
+      });
+    } else {
+      nodes.push({ type, config: asRecord(record.config) ?? {} });
+    }
+  }
+  return nodes;
+}
+
+/** Total number of executable action nodes in a tree
+ *  (condition nodes themselves are not steps). */
+export function countActionNodes(nodes: WorkflowNode[]): number {
+  let count = 0;
+  for (const node of nodes) {
+    if (isConditionNode(node)) {
+      count += countActionNodes(node.then) + countActionNodes(node.else);
+    } else {
+      count += 1;
+    }
+  }
+  return count;
 }
 
 export function parseTriggerConfig(raw: unknown): Record<string, unknown> {
@@ -122,6 +167,7 @@ export function parseSteps(raw: unknown): ExecutionStep[] {
       type: typeof item.type === "string" ? item.type : "unknown",
       status: typeof item.status === "string" ? item.status : "skipped",
       detail: typeof item.detail === "string" ? item.detail : "",
+      ...(typeof item.path === "string" ? { path: item.path } : {}),
     }));
 }
 
@@ -134,7 +180,7 @@ export function toWorkflowRow(row: Record<string, unknown>): WorkflowRow {
     trigger_type: typeof row.trigger_type === "string" ? row.trigger_type : "",
     trigger_config: parseTriggerConfig(row.trigger_config),
     conditions: parseConditions(row.conditions),
-    actions: parseActions(row.actions),
+    actions: parseNodes(row.actions),
     status:
       row.status === "active" || row.status === "paused" ? row.status : "draft",
     version: Number(row.version ?? 1) || 1,
@@ -182,6 +228,7 @@ export function triggerEntity(type: string): AutomationEntity {
 
 export function actionLabel(type: string): string {
   if (type === "conditions") return "Conditions check";
+  if (type === "condition") return "If / Else";
   if (type === "retry") return "Retry";
   if (type === "engine") return "Engine";
   return ACTION_MAP[type]?.label ?? type;
@@ -344,54 +391,93 @@ function isBlank(value: unknown): boolean {
   );
 }
 
-export function validateWorkflowDefinition(input: {
-  entity: AutomationEntity;
-  conditions: WorkflowCondition[];
-  actions: WorkflowAction[];
-}): string[] {
-  const errors: string[] = [];
-  const { entity, conditions, actions } = input;
-
+function validateCondition(
+  condition: WorkflowCondition,
+  entity: AutomationEntity,
+  label: string,
+  errors: string[],
+): void {
   const fieldDefs = CONDITION_FIELDS[entity] ?? [];
-  conditions.forEach((condition, index) => {
-    const n = index + 1;
-    const def = fieldDefs.find((field) => field.field === condition.field);
-    if (!def) {
-      errors.push(
-        `Condition ${n}: “${condition.field || "(no field)"}” is not a condition field for this trigger.`,
-      );
-      return;
-    }
-    if (!def.operators.includes(condition.operator)) {
-      errors.push(
-        `Condition ${n} (${def.label}): operator “${condition.operator}” is not supported for this field.`,
-      );
-    }
-    if (isBlank(condition.value)) {
-      errors.push(`Condition ${n} (${def.label}): a value is required.`);
-    } else if (def.valueKind === "money") {
-      if (typeof condition.value !== "number" || !(condition.value >= 0)) {
-        errors.push(
-          `Condition ${n} (${def.label}): enter a valid amount (0 or more).`,
-        );
-      }
-    }
-  });
-
-  if (actions.length === 0) {
+  const def = fieldDefs.find((field) => field.field === condition.field);
+  if (!def) {
     errors.push(
-      "Add at least one action — a workflow with no actions does nothing when it runs.",
+      `${label}: “${condition.field || "(no field)"}” is not a condition field for this trigger.`,
+    );
+    return;
+  }
+  if (!def.operators.includes(condition.operator)) {
+    errors.push(
+      `${label} (${def.label}): operator “${condition.operator}” is not supported for this field.`,
     );
   }
+  if (isBlank(condition.value)) {
+    errors.push(`${label} (${def.label}): a value is required.`);
+  } else if (def.valueKind === "money") {
+    if (typeof condition.value !== "number" || !(condition.value >= 0)) {
+      errors.push(
+        `${label} (${def.label}): enter a valid amount (0 or more).`,
+      );
+    }
+  }
+}
 
-  actions.forEach((action, index) => {
-    const n = index + 1;
-    const def = ACTION_MAP[action.type];
-    if (!def) {
-      errors.push(`Step ${n}: unknown action type “${action.type}”.`);
+const MAX_CONDITION_DEPTH = 10;
+
+/** Validates a node list recursively, returning the number
+ *  of executable action nodes found. `where` is the human
+ *  path used in error messages ("Step 2", "Step 2 → Yes
+ *  branch step 1", …). */
+function validateNodes(
+  nodes: WorkflowNode[],
+  entity: AutomationEntity,
+  where: (index: number) => string,
+  depth: number,
+  errors: string[],
+): number {
+  let actionCount = 0;
+
+  nodes.forEach((node, index) => {
+    const here = where(index);
+
+    if (isConditionNode(node)) {
+      if (entity === "none") {
+        errors.push(
+          `${here} (If / Else): conditions need a record to check, and scheduled workflows have none. Remove this step.`,
+        );
+      } else {
+        validateCondition(node.condition, entity, `${here} (If / Else)`, errors);
+      }
+      if (depth >= MAX_CONDITION_DEPTH) {
+        errors.push(
+          `${here} (If / Else): conditions are nested too deeply (max ${MAX_CONDITION_DEPTH} levels).`,
+        );
+        return;
+      }
+      actionCount += validateNodes(
+        node.then,
+        entity,
+        (i) => `${here} → Yes branch step ${i + 1}`,
+        depth + 1,
+        errors,
+      );
+      actionCount += validateNodes(
+        node.else,
+        entity,
+        (i) => `${here} → No branch step ${i + 1}`,
+        depth + 1,
+        errors,
+      );
       return;
     }
-    const label = `Step ${n} (${def.label})`;
+
+    actionCount += 1;
+    const action = node;
+    const def = ACTION_MAP[action.type];
+    if (!def) {
+      errors.push(`${here}: unknown action type “${action.type}”.`);
+      return;
+    }
+    const label = `${here} (${def.label})`;
     if (!def.appliesTo.includes(entity)) {
       errors.push(
         `${label}: this action does not apply to ${entity === "none" ? "scheduled" : entity} triggers.`,
@@ -463,7 +549,54 @@ export function validateWorkflowDefinition(input: {
         );
       }
     }
+    if (action.type === "wait") {
+      // Blank/invalid amounts are already flagged by the
+      // generic field checks above; here we only catch a
+      // well-formed but meaningless zero wait and bad units.
+      const amount = configValue(action.config, "amount");
+      if (typeof amount === "number" && amount === 0) {
+        errors.push(`${label}: enter how long to wait (more than 0).`);
+      }
+      const unit = configValue(action.config, "unit");
+      if (
+        !isBlank(unit) &&
+        unit !== "minutes" &&
+        unit !== "hours" &&
+        unit !== "days"
+      ) {
+        errors.push(`${label}: choose a unit — minutes, hours or days.`);
+      }
+    }
   });
+
+  return actionCount;
+}
+
+export function validateWorkflowDefinition(input: {
+  entity: AutomationEntity;
+  conditions: WorkflowCondition[];
+  actions: WorkflowNode[];
+}): string[] {
+  const errors: string[] = [];
+  const { entity, conditions, actions } = input;
+
+  conditions.forEach((condition, index) => {
+    validateCondition(condition, entity, `Condition ${index + 1}`, errors);
+  });
+
+  const actionCount = validateNodes(
+    actions,
+    entity,
+    (index) => `Step ${index + 1}`,
+    0,
+    errors,
+  );
+
+  if (actionCount === 0) {
+    errors.push(
+      "Add at least one action — a workflow with no actions does nothing when it runs.",
+    );
+  }
 
   return errors;
 }
@@ -476,14 +609,14 @@ export function definitionChanged(
     description: string | null;
     trigger_config: Record<string, unknown>;
     conditions: WorkflowCondition[];
-    actions: WorkflowAction[];
+    actions: WorkflowNode[];
   },
   b: {
     name: string;
     description: string | null;
     trigger_config: Record<string, unknown>;
     conditions: WorkflowCondition[];
-    actions: WorkflowAction[];
+    actions: WorkflowNode[];
   },
 ): boolean {
   return (

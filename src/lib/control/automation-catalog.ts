@@ -246,6 +246,31 @@ export type WorkflowAction = {
   config: Record<string, unknown>;
 };
 
+// ---------------------------------------------------------
+// Workflow definition nodes. A workflow's `actions` JSON is
+// an ordered list of nodes: plain actions (the shape above,
+// unchanged since the first automation sprint — every
+// existing saved workflow is a flat list of these) and
+// condition nodes, which own two child node lists. Old
+// definitions load unchanged: a flat action list is simply
+// a node list with no condition nodes in it.
+// ---------------------------------------------------------
+
+export type WorkflowConditionNode = {
+  type: "condition";
+  condition: WorkflowCondition;
+  then: WorkflowNode[];
+  else: WorkflowNode[];
+};
+
+export type WorkflowNode = WorkflowAction | WorkflowConditionNode;
+
+export function isConditionNode(
+  node: WorkflowNode,
+): node is WorkflowConditionNode {
+  return node.type === "condition";
+}
+
 export type ActionConfigFieldKind =
   | "text"
   | "textarea"
@@ -468,29 +493,58 @@ export const ACTIONS: ActionDef[] = [
       },
     ],
   },
+  {
+    // Configurable in the builder, but execution is gated:
+    // there is no email provider connected yet, so the engine
+    // records this step as skipped ("Email provider not
+    // connected") and never pretends to send. See ACTION_GATES.
+    type: "send_email",
+    label: "Send email",
+    appliesTo: ["contact", "deal", "invoice"],
+    configFields: [
+      {
+        key: "to",
+        label: "To (blank = the record's email)",
+        kind: "text",
+      },
+      { key: "subject", label: "Subject", kind: "text", required: true },
+      { key: "body", label: "Body", kind: "textarea" },
+    ],
+  },
+  {
+    // Configurable in the builder, but execution is gated:
+    // there is no background runner yet, so the engine records
+    // this step as skipped instead of actually delaying.
+    type: "wait",
+    label: "Wait / delay",
+    appliesTo: ["contact", "deal", "task", "project", "invoice", "none"],
+    configFields: [
+      { key: "amount", label: "Wait for", kind: "number", required: true },
+      {
+        key: "unit",
+        label: "Unit",
+        kind: "select",
+        options: [
+          { value: "minutes", label: "Minutes" },
+          { value: "hours", label: "Hours" },
+          { value: "days", label: "Days" },
+        ],
+        required: true,
+      },
+    ],
+  },
 ];
 
 export const ACTION_MAP: Record<string, ActionDef> = Object.fromEntries(
   ACTIONS.map((action) => [action.type, action]),
 );
 
-/** Actions the builder shows greyed out: real features that are
- *  blocked on infrastructure Brand You Brain does not have yet.
- *  The engine has no executor for them — if one is ever saved
- *  into a workflow it is skipped with the reason below. */
-export const DISABLED_ACTIONS: Array<{
-  type: string;
-  label: string;
-  reason: string;
-}> = [
-  {
-    type: "send_email",
-    label: "Send email",
-    reason: "Needs a connected email provider",
-  },
-  {
-    type: "wait",
-    label: "Wait / delay",
-    reason: "Needs the background runner (not connected yet)",
-  },
-];
+/** Actions that are fully configurable in the builder but
+ *  whose execution is gated on infrastructure Brand You Brain
+ *  does not have yet. The builder shows the badge next to
+ *  them; the engine has no executor for them and records the
+ *  step as skipped with the honest reason. Nothing is faked. */
+export const ACTION_GATES: Record<string, string> = {
+  send_email: "Needs email provider",
+  wait: "Needs background runner",
+};

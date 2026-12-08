@@ -7,16 +7,13 @@ import {
   formatDateTime,
   loadBuilderOptions,
   loadRecentEntities,
-  parseActions,
   parseConditions,
+  parseNodes,
   stepStatusBadge,
   toExecutionRow,
   triggerEntity,
-  triggerLabel,
-  workflowStatusBadge,
   type ExecutionRow,
 } from "../../lib";
-import { setWorkflowStatus } from "../actions";
 import { runTest } from "./actions";
 import WorkflowBuilder from "./builder";
 import ui from "../../../ui/ui.module.css";
@@ -106,7 +103,7 @@ export default async function WorkflowBuilderPage({
       : null;
 
   const initialConditions = parseConditions(row.conditions);
-  const initialActions = parseActions(row.actions);
+  const initialNodes = parseNodes(row.actions);
   const frequency =
     typeof workflow.trigger_config.frequency === "string"
       ? workflow.trigger_config.frequency
@@ -123,56 +120,6 @@ export default async function WorkflowBuilderPage({
 
   return (
     <main className={ui.page}>
-      <header className={ui.header}>
-        <div>
-          <p className={ui.kicker}>
-            Brand You Brain / Automation /{" "}
-            <Link href="/control/automation/workflows">Workflows</Link>
-          </p>
-          <h1 className={ui.title}>
-            {workflow.name} <em>— builder</em>
-          </h1>
-          <p className={ui.subtitle}>
-            Trigger: {triggerLabel(workflow.trigger_type)} ·{" "}
-            {workflow.run_count} run{workflow.run_count === 1 ? "" : "s"} ·{" "}
-            {workflow.failure_count} failure
-            {workflow.failure_count === 1 ? "" : "s"} · last run{" "}
-            {formatDateTime(workflow.last_run_at)}
-          </p>
-        </div>
-        <div className={ui.headerActions}>
-          <span className={workflowStatusBadge(workflow.status)}>
-            {workflow.status}
-          </span>
-          <span className={ui.badge}>Version {workflow.version}</span>
-          {workflow.status === "active" ? (
-            <form action={setWorkflowStatus}>
-              <input type="hidden" name="id" value={workflow.id} />
-              <input type="hidden" name="status" value="paused" />
-              <input type="hidden" name="from" value="builder" />
-              <button type="submit" className={ui.btnGhost}>
-                Pause
-              </button>
-            </form>
-          ) : (
-            <form action={setWorkflowStatus}>
-              <input type="hidden" name="id" value={workflow.id} />
-              <input type="hidden" name="status" value="active" />
-              <input type="hidden" name="from" value="builder" />
-              <button type="submit" className={ui.btnPrimary}>
-                Activate
-              </button>
-            </form>
-          )}
-          <Link
-            href={`/control/automation/logs?workflow=${workflow.id}`}
-            className={ui.btnGhost}
-          >
-            View logs
-          </Link>
-        </div>
-      </header>
-
       {query.installed === "1" && (
         <div className={ui.notice}>
           Template installed as a draft. Review every step below, fix
@@ -212,17 +159,22 @@ export default async function WorkflowBuilderPage({
         workflowId={workflow.id}
         triggerType={workflow.trigger_type}
         entity={entity}
+        status={workflow.status}
+        version={workflow.version}
+        runCount={workflow.run_count}
+        failureCount={workflow.failure_count}
+        lastRunLabel={formatDateTime(workflow.last_run_at)}
         initialName={workflow.name}
         initialDescription={workflow.description}
         initialFrequency={frequency}
         initialConditions={initialConditions}
-        initialActions={initialActions}
+        initialNodes={initialNodes}
         members={options.members}
         projects={options.projects}
         stages={options.stages}
       />
 
-      <section className={ui.panel}>
+      <section className={ui.panel} id="test-workflow">
         <h2 className={ui.panelTitle}>Test this workflow</h2>
         {entity === "none" ? (
           <p className={ui.panelHint} style={{ margin: 0 }}>

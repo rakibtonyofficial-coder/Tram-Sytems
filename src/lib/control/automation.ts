@@ -29,10 +29,12 @@ import { notify } from "@/lib/control/notify";
 import { computeInvoiceTotals, formatMoney } from "@/lib/control/invoicing";
 import {
   TRIGGER_MAP,
+  isConditionNode,
   type AutomationEntity,
   type TriggerType,
   type WorkflowAction,
   type WorkflowCondition,
+  type WorkflowNode,
 } from "@/lib/control/automation-catalog";
 
 type SupabaseServerClient = Awaited<ReturnType<typeof createClient>>;
@@ -42,6 +44,12 @@ export type AutomationStep = {
   type: string;
   status: "success" | "failed" | "skipped";
   detail: string;
+  /** Position of the node in the definition tree, e.g. "2" or
+   *  "2.then.0". Lets retries re-run exactly the failed nodes
+   *  even inside condition branches. Absent on steps written
+   *  before branching existed (flat runs: the step's index in
+   *  the array is its path). */
+  path?: string;
 };
 
 export type EmitResult = {
@@ -1159,7 +1167,10 @@ async function execGenerateInvoiceDraft(
 }
 
 const DISABLED_REASONS: Record<string, string> = {
-  send_email: "Needs a connected email provider",
+  // send_email is fully configurable in the builder, but no
+  // email provider is connected — the step is recorded as
+  // skipped, never as sent.
+  send_email: "Email provider not connected",
   wait: "Needs the background runner (not connected yet)",
 };
 
@@ -1206,15 +1217,107 @@ async function executeAction(
   }
 }
 
-function parseActions(raw: unknown): WorkflowAction[] {
+function parseCondition(raw: unknown): WorkflowCondition {
+  const row = asRow(raw);
+  return {
+    field: typeof row?.field === "string" ? row.field : "",
+    operator: typeof row?.operator === "string" ? row.operator : "eq",
+    value:
+      typeof row?.value === "string" || typeof row?.value === "number"
+        ? row.value
+        : null,
+  };
+}
+
+/** Parses the stored `actions` JSON into a node tree.
+ *  Backward compatible by construction: definitions saved
+ *  before branching are flat lists of {type, config} rows,
+ *  which parse into action nodes unchanged. A row is a
+ *  condition node only when it carries type "condition" AND
+ *  a condition object; anything else stays an action node,
+ *  so a malformed branch can never swallow a real action. */
+function parseNodes(raw: unknown): WorkflowNode[] {
   if (!Array.isArray(raw)) return [];
-  return raw
-    .map((item) => asRow(item))
-    .filter((item): item is Row => Boolean(item))
-    .map((item) => ({
-      type: typeof item.type === "string" ? item.type : "unknown",
-      config: asRow(item.config) ?? {},
-    }));
+  const nodes: WorkflowNode[] = [];
+  for (const item of raw) {
+    const row = asRow(item);
+    if (!row) continue;
+    const type = typeof row.type === "string" ? row.type : "unknown";
+    if (type === "condition" && asRow(row.condition)) {
+      nodes.push({
+        type: "condition",
+        condition: parseCondition(row.condition),
+        then: parseNodes(row.then),
+        else: parseNodes(row.else),
+      });
+    } else {
+      nodes.push({ type, config: asRow(row.config) ?? {} });
+    }
+  }
+  return nodes;
+}
+
+function countActionNodes(nodes: WorkflowNode[]): number {
+  let count = 0;
+  for (const node of nodes) {
+    if (isConditionNode(node)) {
+      count += countActionNodes(node.then) + countActionNodes(node.else);
+    } else {
+      count += 1;
+    }
+  }
+  return count;
+}
+
+function conditionSummary(condition: WorkflowCondition): string {
+  return `${condition.field} ${condition.operator} ${JSON.stringify(condition.value)}`;
+}
+
+/** Walks a node tree in order, executing action nodes and
+ *  recording one step per node (condition nodes record which
+ *  branch was taken). When `onlyPaths` is set (retries),
+ *  condition nodes are still evaluated so the walk reaches
+ *  the right branch, but only the listed action nodes run. */
+async function walkNodes(
+  supabase: SupabaseServerClient,
+  ctx: ActionContext,
+  nodes: WorkflowNode[],
+  pathPrefix: string,
+  steps: AutomationStep[],
+  onlyPaths: Set<string> | null,
+): Promise<void> {
+  for (let index = 0; index < nodes.length; index += 1) {
+    const node = nodes[index];
+    const path = `${pathPrefix}${index}`;
+
+    if (isConditionNode(node)) {
+      const evaluation = evaluateConditions([node.condition], ctx.snapshot);
+      const taken = evaluation.passed ? "then" : "else";
+      if (!onlyPaths) {
+        steps.push({
+          type: "condition",
+          status: "success",
+          path,
+          detail: evaluation.passed
+            ? `Condition met (${conditionSummary(node.condition)}) — took the Yes branch`
+            : `Condition not met (${conditionSummary(node.condition)}) — took the No branch`,
+        });
+      }
+      await walkNodes(
+        supabase,
+        ctx,
+        taken === "then" ? node.then : node.else,
+        `${path}.${taken}.`,
+        steps,
+        onlyPaths,
+      );
+      continue;
+    }
+
+    if (onlyPaths && !onlyPaths.has(path)) continue;
+    const result = await executeAction(supabase, ctx, node);
+    steps.push({ ...result, path });
+  }
 }
 
 function parseConditions(raw: unknown): WorkflowCondition[] {
@@ -1332,7 +1435,7 @@ async function bumpWorkflowCounters(
 }
 
 // Runs one workflow against one snapshot. Shared by the event
-// path, the sweep and (with onlyIndexes) retries.
+// path, the sweep and (with onlyPaths) retries.
 async function runWorkflow(
   supabase: SupabaseServerClient,
   args: {
@@ -1341,7 +1444,7 @@ async function runWorkflow(
     workflow: Row;
     snapshot: EntitySnapshot | null;
     idempotencyKey: string | null;
-    onlyIndexes?: Set<number> | null;
+    onlyPaths?: Set<string> | null;
     preSteps?: AutomationStep[];
     skipConditions?: boolean;
   },
@@ -1358,7 +1461,7 @@ async function runWorkflow(
 
   if (claim.kind !== "claimed") return null;
 
-  const actions = parseActions(args.workflow.actions);
+  const nodes = parseNodes(args.workflow.actions);
   let steps: AutomationStep[] = [...(args.preSteps ?? [])];
 
   if (!args.skipConditions) {
@@ -1378,7 +1481,7 @@ async function runWorkflow(
     }
   }
 
-  if (actions.length === 0) {
+  if (countActionNodes(nodes) === 0) {
     steps.push({
       type: "engine",
       status: "skipped",
@@ -1395,10 +1498,14 @@ async function runWorkflow(
     snapshot: args.snapshot,
   };
 
-  for (let index = 0; index < actions.length; index += 1) {
-    if (args.onlyIndexes && !args.onlyIndexes.has(index)) continue;
-    steps.push(await executeAction(supabase, ctx, actions[index]));
-  }
+  await walkNodes(
+    supabase,
+    ctx,
+    nodes,
+    "",
+    steps,
+    args.onlyPaths ?? null,
+  );
 
   const actionSteps = steps.slice((args.preSteps ?? []).length);
   const finalStatus = statusFromSteps(actionSteps);
@@ -1634,11 +1741,19 @@ export async function retryExecution(
     )
       .map((item) => asRow(item))
       .filter((item): item is Row => Boolean(item));
-    const failedIndexes = new Set<number>();
+    // Steps written since branching carry their node path.
+    // Older flat runs have no path — there the step's index
+    // in the array IS the top-level node index, so it serves
+    // as the path unchanged.
+    const failedPaths = new Set<string>();
     previousSteps.forEach((previous, index) => {
-      if (previous.status === "failed") failedIndexes.add(index);
+      if (previous.status === "failed") {
+        failedPaths.add(
+          typeof previous.path === "string" ? previous.path : String(index),
+        );
+      }
     });
-    if (failedIndexes.size === 0) return result;
+    if (failedPaths.size === 0) return result;
 
     const workflowId = str(execution, "workflow_id");
     if (!workflowId) return result;
@@ -1673,7 +1788,7 @@ export async function retryExecution(
       snapshot,
       // Retries are explicit user actions — never deduped.
       idempotencyKey: null,
-      onlyIndexes: failedIndexes,
+      onlyPaths: failedPaths,
       skipConditions: true,
       preSteps: [
         {
@@ -1726,9 +1841,75 @@ function describeWouldRun(
       return `Would add the note “${render(configString(config, "text"))}”`;
     case "generate_invoice_draft":
       return "Would generate a draft invoice for the configured/record amount";
+    case "send_email":
+      return `Would send the email “${configString(config, "subject") ?? ""}” — but no email provider is connected, so a real run records this step as skipped`;
+    case "wait": {
+      const amount = configNumber(config, "amount");
+      const unit = configString(config, "unit") ?? "days";
+      return `Would wait ${amount ?? "?"} ${unit} — but the background runner is not connected, so a real run records this step as skipped`;
+    }
     default:
       return `Would run “${action.type}”`;
   }
+}
+
+/** Dry-run walk of the node tree for test runs: reports the
+ *  path the run WOULD take — every node visited, each
+ *  condition's branch decision for this record, and the
+ *  actions on the branch not taken (marked as such). */
+function describeNodeWalk(
+  nodes: WorkflowNode[],
+  snapshot: EntitySnapshot | null,
+  pathPrefix: string,
+  steps: AutomationStep[],
+): void {
+  nodes.forEach((node, index) => {
+    const path = `${pathPrefix}${index}`;
+    if (isConditionNode(node)) {
+      const evaluation = evaluateConditions([node.condition], snapshot);
+      const taken = evaluation.passed ? "then" : "else";
+      steps.push({
+        type: "condition",
+        status: evaluation.passed ? "success" : "skipped",
+        path,
+        detail: evaluation.passed
+          ? `Condition met (${conditionSummary(node.condition)}) — the Yes branch would run`
+          : `Condition not met (${conditionSummary(node.condition)}) — the No branch would run`,
+      });
+      describeNodeWalk(
+        taken === "then" ? node.then : node.else,
+        snapshot,
+        `${path}.${taken}.`,
+        steps,
+      );
+      const other = taken === "then" ? node.else : node.then;
+      const otherName = taken === "then" ? "No" : "Yes";
+      other.forEach((skippedNode, skippedIndex) => {
+        if (isConditionNode(skippedNode)) {
+          steps.push({
+            type: "condition",
+            status: "skipped",
+            path: `${path}.${taken === "then" ? "else" : "then"}.${skippedIndex}`,
+            detail: `Not evaluated — the ${otherName} branch was not taken`,
+          });
+        } else {
+          steps.push({
+            type: skippedNode.type,
+            status: "skipped",
+            path: `${path}.${taken === "then" ? "else" : "then"}.${skippedIndex}`,
+            detail: `Not taken (the ${otherName} branch did not run): ${describeWouldRun(skippedNode, snapshot)}`,
+          });
+        }
+      });
+      return;
+    }
+    steps.push({
+      type: node.type,
+      status: "skipped",
+      path,
+      detail: describeWouldRun(node, snapshot),
+    });
+  });
 }
 
 export async function testWorkflow(
@@ -1782,13 +1963,7 @@ export async function testWorkflow(
     });
 
     if (evaluation.passed) {
-      for (const action of parseActions(workflow.actions)) {
-        steps.push({
-          type: action.type,
-          status: "skipped",
-          detail: describeWouldRun(action, snapshot),
-        });
-      }
+      describeNodeWalk(parseNodes(workflow.actions), snapshot, "", steps);
     }
 
     // The only write in a test run: the execution log row,

@@ -7,8 +7,8 @@ import { getWorkspaceContext } from "@/lib/control/workspace";
 import { createClient } from "@/lib/supabase/server";
 import {
   definitionChanged,
-  parseActions,
   parseConditions,
+  parseNodes,
   toWorkflowRow,
   triggerEntity,
   validateWorkflowDefinition,
@@ -61,7 +61,7 @@ export async function saveWorkflow(formData: FormData) {
 
   const description = text(formData, "description");
   const conditions = parseConditions(parseJsonField(formData, "conditions"));
-  const actions = parseActions(parseJsonField(formData, "actions"));
+  const actions = parseNodes(parseJsonField(formData, "actions"));
 
   // The trigger itself is fixed after creation; only scheduled
   // workflows carry editable trigger settings (the frequency).

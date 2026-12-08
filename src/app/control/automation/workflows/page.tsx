@@ -4,18 +4,13 @@ import { getWorkspaceContext } from "@/lib/control/workspace";
 import { createClient } from "@/lib/supabase/server";
 import {
   NOT_LIVE_MESSAGE,
-  formatDateTime,
+  countActionNodes,
   toWorkflowRow,
   triggerLabel,
-  workflowStatusBadge,
   type WorkflowRow,
 } from "../lib";
-import {
-  createWorkflow,
-  deleteWorkflow,
-  duplicateWorkflow,
-  setWorkflowStatus,
-} from "./actions";
+import { createWorkflow } from "./actions";
+import WorkflowsTable, { type WorkflowListRow } from "./workflows-table";
 import ui from "../../ui/ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
@@ -54,6 +49,40 @@ export default async function WorkflowsPage({
   const workflows: WorkflowRow[] = (
     (data ?? []) as Array<Record<string, unknown>>
   ).map(toWorkflowRow);
+
+  // Runs in the last 30 days per workflow, counted from the
+  // execution log (test runs excluded — the run_count column
+  // never counts them either). There is no "enrollment" in an
+  // event engine, so the list shows real run counts instead.
+  const sinceDate = new Date();
+  sinceDate.setDate(sinceDate.getDate() - 30);
+  const since = sinceDate.toISOString();
+  const { data: recentRunRows } = await supabase
+    .from("automation_executions")
+    .select("workflow_id")
+    .eq("workspace_id", workspaceId)
+    .neq("status", "test")
+    .gte("created_at", since)
+    .limit(5000);
+  const runs30d = new Map<string, number>();
+  for (const run of (recentRunRows ?? []) as Array<{ workflow_id: string }>) {
+    runs30d.set(run.workflow_id, (runs30d.get(run.workflow_id) ?? 0) + 1);
+  }
+
+  const listRows: WorkflowListRow[] = workflows.map((workflow) => ({
+    id: workflow.id,
+    name: workflow.name,
+    description: workflow.description,
+    triggerLabel: triggerLabel(workflow.trigger_type),
+    status: workflow.status,
+    stepCount: countActionNodes(workflow.actions),
+    runCount: workflow.run_count,
+    runs30d: runs30d.get(workflow.id) ?? 0,
+    failureCount: workflow.failure_count,
+    lastRunAt: workflow.last_run_at,
+    updatedAt: workflow.updated_at,
+    createdAt: workflow.created_at,
+  }));
 
   const errorMessage = params.error
     ? (ERROR_MESSAGES[params.error] ?? ERROR_MESSAGES["create-failed"])
@@ -95,110 +124,7 @@ export default async function WorkflowsPage({
           </p>
         </div>
       ) : (
-        <div className={ui.tableWrap}>
-          <table className={ui.table}>
-            <thead>
-              <tr>
-                <th>Workflow</th>
-                <th>Trigger</th>
-                <th>Status</th>
-                <th>Steps</th>
-                <th>Runs</th>
-                <th>Failures</th>
-                <th>Last run</th>
-                <th>Version</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {workflows.map((workflow) => (
-                <tr key={workflow.id}>
-                  <td>
-                    <Link
-                      href={`/control/automation/workflows/${workflow.id}`}
-                    >
-                      {workflow.name}
-                    </Link>
-                    {workflow.description && (
-                      <div className={ui.cellMuted}>{workflow.description}</div>
-                    )}
-                  </td>
-                  <td>{triggerLabel(workflow.trigger_type)}</td>
-                  <td>
-                    <span className={workflowStatusBadge(workflow.status)}>
-                      {workflow.status}
-                    </span>
-                  </td>
-                  <td className={ui.cellMuted}>{workflow.actions.length}</td>
-                  <td className={ui.cellMuted}>{workflow.run_count}</td>
-                  <td className={ui.cellMuted}>{workflow.failure_count}</td>
-                  <td className={ui.cellMuted}>
-                    {formatDateTime(workflow.last_run_at)}
-                  </td>
-                  <td className={ui.cellMuted}>v{workflow.version}</td>
-                  <td>
-                    <div
-                      style={{
-                        display: "flex",
-                        gap: 8,
-                        justifyContent: "flex-end",
-                        flexWrap: "wrap",
-                      }}
-                    >
-                      <Link
-                        href={`/control/automation/workflows/${workflow.id}`}
-                        className={`${ui.btnGhost} ${ui.btnSmall}`}
-                      >
-                        Open builder
-                      </Link>
-                      {workflow.status === "active" ? (
-                        <form action={setWorkflowStatus}>
-                          <input type="hidden" name="id" value={workflow.id} />
-                          <input type="hidden" name="status" value="paused" />
-                          <button
-                            type="submit"
-                            className={`${ui.btnGhost} ${ui.btnSmall}`}
-                          >
-                            Pause
-                          </button>
-                        </form>
-                      ) : (
-                        <form action={setWorkflowStatus}>
-                          <input type="hidden" name="id" value={workflow.id} />
-                          <input type="hidden" name="status" value="active" />
-                          <button
-                            type="submit"
-                            className={`${ui.btnGhost} ${ui.btnSmall}`}
-                          >
-                            Activate
-                          </button>
-                        </form>
-                      )}
-                      <form action={duplicateWorkflow}>
-                        <input type="hidden" name="id" value={workflow.id} />
-                        <button
-                          type="submit"
-                          className={`${ui.btnGhost} ${ui.btnSmall}`}
-                        >
-                          Duplicate
-                        </button>
-                      </form>
-                      <form action={deleteWorkflow}>
-                        <input type="hidden" name="id" value={workflow.id} />
-                        <button
-                          type="submit"
-                          className={`${ui.btnDanger} ${ui.btnSmall}`}
-                        >
-                          Delete
-                        </button>
-                      </form>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <WorkflowsTable rows={listRows} />
       )}
 
       <section className={ui.panel}>
