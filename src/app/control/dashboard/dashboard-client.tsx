@@ -5,38 +5,41 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   Activity,
-  ArrowDownRight,
   ArrowUpRight,
   Bell,
   Blocks,
   BriefcaseBusiness,
+  CalendarCheck2,
   CalendarDays,
   Check,
   CheckCircle2,
   ChevronRight,
   ChevronsUpDown,
-  CreditCard,
   FolderKanban,
   LayoutDashboard,
   LogOut,
+  Mail,
   Menu,
   MessageSquare,
   MoreHorizontal,
+  Phone,
   Plus,
   Search,
   Settings2,
   Sparkles,
+  StickyNote,
   Users,
   X,
   Zap,
-  Clock3,
   TrendingUp,
   CircleDot,
   ClipboardList,
   Receipt,
   Globe,
   BellRing,
+  UserPlus,
   UsersRound,
+  Wallet,
 } from "lucide-react";
 import {
   signOutAction,
@@ -165,49 +168,6 @@ const menuDividerStyle: React.CSSProperties = {
   margin: "6px 0",
 };
 
-function buildMetrics(stats: DashboardStats) {
-  const money = new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: stats.pipelineCurrency || "EUR",
-    maximumFractionDigits: 0,
-  }).format(stats.pipelineValue);
-
-  return [
-    {
-      title: "Open pipeline value",
-      value: money,
-      change: `${stats.openDeals} open`,
-      detail: "deals in play",
-      icon: CreditCard,
-      positive: true,
-    },
-    {
-      title: "Active leads",
-      value: String(stats.activeLeads),
-      change: "Live count",
-      detail: "leads + prospects",
-      icon: Users,
-      positive: true,
-    },
-    {
-      title: "Companies",
-      value: String(stats.companies),
-      change: "Live count",
-      detail: "in this workspace",
-      icon: BriefcaseBusiness,
-      positive: true,
-    },
-    {
-      title: "Activities logged",
-      value: String(stats.activities),
-      change: "Live count",
-      detail: "calls, notes, follow ups",
-      icon: CheckCircle2,
-      positive: true,
-    },
-  ];
-}
-
 export type DashboardRevenue = {
   currency: string;
   /** All-time collected total, in cents, headline currency only. */
@@ -235,11 +195,46 @@ export type DashboardActivityItem = {
 export type DashboardProjectItem = {
   id: string;
   name: string;
+  icon: string | null;
   companyName: string | null;
   status: string;
   dueDate: string | null;
+  /** Real task counts behind the progress figure (cancelled excluded). */
+  taskDone: number;
+  taskTotal: number;
   /** Done tasks ÷ total tasks (cancelled excluded), 0–100. */
   progress: number;
+};
+
+export type DashboardTodayTask = {
+  id: string;
+  title: string;
+  status: string;
+  /** YYYY-MM-DD, always set (the query filters out undated tasks). */
+  dueDate: string;
+  projectId: string | null;
+  projectName: string | null;
+  overdue: boolean;
+};
+
+export type DashboardTodayFollowUp = {
+  id: string;
+  title: string;
+  type: string;
+  dueAt: string;
+  /** Resolved name of the linked contact, company or deal, if any. */
+  linkedName: string | null;
+  overdue: boolean;
+};
+
+export type DashboardOutstanding = {
+  /** Headline-currency balance across sent/overdue invoices, in cents. */
+  amountCents: number;
+  currency: string;
+  /** "Plus €… in EUR · …" for other currencies, Finance-style, or null. */
+  plusNote: string | null;
+  /** Invoices with a balance still to pay, across all currencies. */
+  invoiceCount: number;
 };
 
 function formatMoneyCents(cents: number, currency: string): string {
@@ -247,24 +242,6 @@ function formatMoneyCents(cents: number, currency: string): string {
     style: "currency",
     currency: currency || "EUR",
   }).format(cents / 100);
-}
-
-function formatCompactCents(cents: number, currency: string): string {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: currency || "EUR",
-    notation: "compact",
-    maximumFractionDigits: 1,
-  }).format(cents / 100);
-}
-
-function initialsOf(name: string): string {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
 }
 
 function relativeTime(iso: string): string {
@@ -284,13 +261,14 @@ function relativeTime(iso: string): string {
   });
 }
 
-const ACTIVITY_COLORS: Record<string, string> = {
-  call: "blue",
-  meeting: "purple",
-  email: "pink",
-  task: "green",
-  note: "purple",
-  follow_up: "pink",
+const ACTIVITY_ICONS: Record<string, IconType> = {
+  call: Phone,
+  meeting: CalendarDays,
+  email: Mail,
+  task: CheckCircle2,
+  note: StickyNote,
+  follow_up: BellRing,
+  form_submission: ClipboardList,
 };
 
 const PROJECT_STATUS_LABELS: Record<string, string> = {
@@ -302,14 +280,46 @@ const PROJECT_STATUS_LABELS: Record<string, string> = {
   archived: "Archived",
 };
 
-const PROJECT_STATUS_COLORS: Record<string, string> = {
-  planning: "blue",
-  not_started: "blue",
-  active: "purple",
-  on_hold: "pink",
-  at_risk: "pink",
-  archived: "blue",
+const TASK_STATUS_LABELS: Record<string, string> = {
+  todo: "To do",
+  in_progress: "In progress",
+  review: "In review",
+  blocked: "Blocked",
 };
+
+/** "Due today", or "Overdue by N days" from the UTC date string. */
+function taskDueLabel(task: DashboardTodayTask): string {
+  if (!task.overdue) return "Due today";
+  const [year, month, day] = task.dueDate.split("-").map(Number);
+  if (!year || !month || !day) return "Overdue";
+  const now = new Date();
+  const todayUtc = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  const days = Math.round((todayUtc - Date.UTC(year, month - 1, day)) / 86400000);
+  if (days <= 0) return "Due today";
+  return days === 1 ? "Overdue by 1 day" : `Overdue by ${days} days`;
+}
+
+/** "Due today · 3:00 PM", or "Overdue by N days" (local calendar days). */
+function followUpDueLabel(followUp: DashboardTodayFollowUp): string {
+  const due = new Date(followUp.dueAt);
+  if (Number.isNaN(due.getTime())) return "";
+  const startToday = new Date();
+  startToday.setHours(0, 0, 0, 0);
+  const dueDay = new Date(due.getFullYear(), due.getMonth(), due.getDate());
+  const diffDays = Math.round(
+    (dueDay.getTime() - startToday.getTime()) / 86400000,
+  );
+  if (diffDays < 0) {
+    return diffDays === -1
+      ? "Overdue by 1 day"
+      : `Overdue by ${-diffDays} days`;
+  }
+  const time = due.toLocaleTimeString("en-GB", {
+    hour: "numeric",
+    minute: "2-digit",
+  });
+  return `Due today · ${time}`;
+}
 
 function formatDeadline(dueDate: string | null): string {
   if (!dueDate) return "No due date";
@@ -466,146 +476,6 @@ function Sidebar({
   );
 }
 
-function RevenueChart({
-  values,
-  labels,
-  currency,
-}: {
-  values: number[];
-  labels: string[];
-  currency: string;
-}) {
-  const width = 600;
-  const height = 190;
-  const topPad = 16;
-  const bottomPad = 26;
-  const max = Math.max(...values, 0);
-  const count = values.length;
-
-  // Points are normalized to the series max; an all-zero series sits
-  // flat on the baseline instead of pretending to have a shape.
-  const points = values.map((value, index) => {
-    const x = count <= 1 ? width : (index * width) / (count - 1);
-    const y =
-      max === 0
-        ? height - bottomPad
-        : topPad + (1 - value / max) * (height - topPad - bottomPad);
-    return [x, y] as const;
-  });
-  const linePath = points
-    .map(([x, y], index) => `${index === 0 ? "M" : "L"}${x.toFixed(1)} ${y.toFixed(1)}`)
-    .join(" ");
-  const areaPath = `${linePath} L${width} ${height} L0 ${height} Z`;
-  const lastPoint = points[points.length - 1];
-  const yLabels = [max, (max * 2) / 3, max / 3, 0];
-
-  return (
-    <div className="tc-chart">
-      <div className="tc-chart-y">
-        {yLabels.map((value, index) => (
-          <span key={index}>{formatCompactCents(value, currency)}</span>
-        ))}
-      </div>
-
-      <div className="tc-chart-main">
-        <div className="tc-chart-grid">
-          {[0, 1, 2, 3].map((line) => (
-            <div key={line} />
-          ))}
-        </div>
-
-        <svg
-          viewBox="0 0 600 190"
-          preserveAspectRatio="none"
-          className="tc-chart-svg"
-        >
-          <defs>
-            <linearGradient id="revenueFill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#C93435" stopOpacity=".3" />
-              <stop offset="100%" stopColor="#C93435" stopOpacity="0" />
-            </linearGradient>
-          </defs>
-          <path d={areaPath} fill="url(#revenueFill)" />
-          <path
-            d={linePath}
-            fill="none"
-            stroke="#C93435"
-            strokeWidth="3"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          {lastPoint && (
-            <circle cx={lastPoint[0]} cy={lastPoint[1]} r="5" fill="#C93435" />
-          )}
-        </svg>
-
-        <div className="tc-chart-months">
-          {labels.map((label, index) => (
-            <span key={index}>{label}</span>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function dayLabel(date: string): string {
-  const parsed = new Date(`${date}T00:00:00Z`);
-  if (Number.isNaN(parsed.getTime())) return date;
-  return parsed.toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    timeZone: "UTC",
-  });
-}
-
-type RevenueView = {
-  total: number;
-  previous: number;
-  values: number[];
-  labels: string[];
-};
-
-function revenueViewFor(period: string, revenue: DashboardRevenue): RevenueView {
-  if (period === "30 days") {
-    return {
-      total: revenue.last30,
-      previous: revenue.prev30,
-      values: revenue.daily.map((day) => day.total),
-      labels: revenue.daily.map((day) => dayLabel(day.date)),
-    };
-  }
-  if (period === "7 days") {
-    const lastSeven = revenue.daily.slice(-7);
-    return {
-      total: revenue.last7,
-      previous: revenue.prev7,
-      values: lastSeven.map((day) => day.total),
-      labels: lastSeven.map((day) => dayLabel(day.date)),
-    };
-  }
-  // "12 months": the last 12 monthly buckets, compared against the
-  // prior 12 the server sent along for exactly this purpose.
-  const lastTwelve = revenue.monthly.slice(-12);
-  const priorTwelve = revenue.monthly.slice(0, 12);
-  return {
-    total: lastTwelve.reduce((sum, month) => sum + month.total, 0),
-    previous: priorTwelve.reduce((sum, month) => sum + month.total, 0),
-    values: lastTwelve.map((month) => month.total),
-    labels: lastTwelve.map((month) => month.label),
-  };
-}
-
-function changeChip(
-  total: number,
-  previous: number,
-): { label: string; positive: boolean } | null {
-  if (total === 0 && previous === 0) return null;
-  if (previous === 0) return { label: "New", positive: true };
-  const pct = ((total - previous) / Math.abs(previous)) * 100;
-  return { label: `${Math.abs(pct).toFixed(1)}%`, positive: pct >= 0 };
-}
-
 type DashboardClientProps = {
   workspaceName: string;
   userName: string;
@@ -615,11 +485,23 @@ type DashboardClientProps = {
   recentActivity: DashboardActivityItem[];
   activeProjects: DashboardProjectItem[];
   todaysFocus: { completed: number; remaining: number };
+  todayTasks: DashboardTodayTask[];
+  todayFollowUps: DashboardTodayFollowUp[];
+  followUpsDueCount: number;
+  outstanding: DashboardOutstanding;
+  newLeadsThisWeek: number;
   notificationCount?: number;
   userEmail?: string | null;
   workspaces?: ShellWorkspace[];
   activeWorkspaceId?: string;
 };
+
+const QUICK_ACTIONS: { name: string; href: string; icon: IconType }[] = [
+  { name: "New task", href: "/control/tasks", icon: CheckCircle2 },
+  { name: "New contact", href: "/control/crm/contacts", icon: Users },
+  { name: "New deal", href: "/control/pipeline", icon: TrendingUp },
+  { name: "New invoice", href: "/control/invoices", icon: Receipt },
+];
 
 export default function ControlDashboard({
   workspaceName,
@@ -630,12 +512,16 @@ export default function ControlDashboard({
   recentActivity,
   activeProjects,
   todaysFocus,
+  todayTasks,
+  todayFollowUps,
+  followUpsDueCount,
+  outstanding,
+  newLeadsThisWeek,
   notificationCount = 0,
   userEmail = null,
   workspaces,
   activeWorkspaceId,
 }: DashboardClientProps) {
-  const metrics = buildMetrics(stats);
   const userInitials = userName
     .split(/\s+/)
     .filter(Boolean)
@@ -644,10 +530,58 @@ export default function ControlDashboard({
     .join("");
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [period, setPeriod] = useState("12 months");
-  const revenueView = revenueViewFor(period, revenue);
-  const revenueChange = changeChip(revenueView.total, revenueView.previous);
-  const revenueSeriesEmpty = revenueView.values.every((value) => value === 0);
+
+  // Greeting header: real local time and the signed-in user's first
+  // name, exactly as the previous header computed them.
+  const now = new Date();
+  const greetingWord =
+    now.getHours() < 12
+      ? "Good morning"
+      : now.getHours() < 17
+        ? "Good afternoon"
+        : "Good evening";
+  const firstName = userName.split(/\s+/)[0] ?? userName;
+  const dateLine = now.toLocaleDateString("en-GB", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  });
+  const monthName = now.toLocaleDateString("en-GB", { month: "long" });
+
+  // One-line day summary, built only from real counts: a segment
+  // appears only when its count is non-zero.
+  const summarySegments: string[] = [];
+  if (todaysFocus.remaining > 0) {
+    summarySegments.push(
+      `${todaysFocus.remaining} task${todaysFocus.remaining === 1 ? "" : "s"} due today`,
+    );
+  }
+  if (followUpsDueCount > 0) {
+    summarySegments.push(
+      `${followUpsDueCount} follow-up${followUpsDueCount === 1 ? "" : "s"} waiting`,
+    );
+  }
+  if (outstanding.amountCents > 0) {
+    summarySegments.push(
+      `${formatMoneyCents(outstanding.amountCents, outstanding.currency)} waiting to be paid`,
+    );
+  }
+  const daySummary =
+    summarySegments.length > 0
+      ? summarySegments.join(" · ")
+      : "Nothing is waiting on you today.";
+
+  const todayEmpty = todayTasks.length === 0 && todayFollowUps.length === 0;
+  // The revenue RPC's monthly buckets are calendar months, so the
+  // last one is this month's collected total (headline currency).
+  const moneyInThisMonth =
+    revenue.monthly[revenue.monthly.length - 1]?.total ?? 0;
+  const pipelineMoney = new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: stats.pipelineCurrency || "EUR",
+    maximumFractionDigits: 0,
+  }).format(stats.pipelineValue);
+
   const profileAnchorRef = useRef<HTMLButtonElement>(null);
   const {
     open: createOpen,
@@ -925,305 +859,294 @@ export default function ControlDashboard({
         </header>
 
         <div className="tc-content">
-          <section className="tc-welcome">
-            <div>
-              <div className="tc-eyebrow">
-                <span className="tc-live-dot" />
-                YOUR BUSINESS AT A GLANCE
-              </div>
-              <h1>{(() => { const h = new Date().getHours(); return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening"; })()}<span>,</span> <em>{userName.split(/\s+/)[0]}.</em></h1>
-              <p>Here’s what’s happening across your workspace today.</p>
-            </div>
+          <div className="tc-home">
+            <header className="tc-home-greeting">
+              <h1>
+                {greetingWord}, {firstName}.
+              </h1>
+              <p className="tc-home-date">{dateLine}</p>
+              <p className="tc-home-summary">{daySummary}</p>
+            </header>
 
-            <div className="tc-welcome-actions">
-              <button className="tc-button tc-button-secondary">
-                <CalendarDays size={16} />
-                <span>{new Date().toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" })}</span>
-              </button>
-              <button className="tc-button tc-button-primary">
-                <Plus size={17} />
-                Create new
-              </button>
-            </div>
-          </section>
-
-          <section className="tc-metrics">
-            {metrics.map((metric) => {
-              const Icon = metric.icon;
-              return (
-                <article className="tc-glass tc-metric-card" key={metric.title}>
-                  <div className="tc-metric-top">
-                    <span>{metric.title}</span>
-                    <div className="tc-metric-icon"><Icon size={18} /></div>
-                  </div>
-                  <div className="tc-metric-value">{metric.value}</div>
-                  <div className="tc-metric-bottom">
-                    <span className="tc-positive">
-                      <ArrowUpRight size={14} /> {metric.change}
-                    </span>
-                    <span>{metric.detail}</span>
-                  </div>
-                </article>
-              );
-            })}
-          </section>
-
-          <section className="tc-main-grid">
-            <article className="tc-glass tc-revenue-card">
-              <div className="tc-section-heading">
-                <div>
-                  <span className="tc-card-kicker">PERFORMANCE</span>
-                  <h2>Revenue overview</h2>
-                  <p>Track your business growth over time.</p>
-                </div>
-                <select
-                  className="tc-period-select"
-                  value={period}
-                  onChange={(event) => setPeriod(event.target.value)}
-                >
-                  <option>12 months</option>
-                  <option>30 days</option>
-                  <option>7 days</option>
-                </select>
-              </div>
-
-              <div className="tc-revenue-total">
-                <strong>
-                  {formatMoneyCents(revenueView.total, revenue.currency)}
-                </strong>
-                {revenueChange &&
-                  (revenueChange.positive ? (
-                    <span>
-                      <ArrowUpRight size={14} /> {revenueChange.label}
-                    </span>
-                  ) : (
-                    <span>
-                      <ArrowDownRight size={14} /> {revenueChange.label}
-                    </span>
-                  ))}
-                <small>compared to previous period</small>
-              </div>
-              {revenueSeriesEmpty && (
-                <p
-                  style={{
-                    margin: "2px 0 0",
-                    fontSize: 12,
-                    color: "var(--tc-muted)",
-                  }}
-                >
-                  {revenue.totalAllTime === 0
-                    ? "No payments recorded yet"
-                    : "No payments in this period"}
+            <section className="tc-home-section">
+              <h2 className="tc-home-heading">
+                <CalendarCheck2 size={19} /> Today
+              </h2>
+              {todayEmpty ? (
+                <p className="tc-home-clear">
+                  Nothing due today. You are clear.
+                  {todaysFocus.completed > 0
+                    ? ` You already finished ${todaysFocus.completed} task${todaysFocus.completed === 1 ? "" : "s"} today.`
+                    : ""}
                 </p>
+              ) : (
+                <>
+                  {todayTasks.length > 0 && (
+                    <>
+                      <h3 className="tc-home-group-label">Your tasks</h3>
+                      <div className="tc-home-rows">
+                        {todayTasks.map((task) => (
+                          <Link
+                            key={task.id}
+                            href={
+                              task.projectId
+                                ? `/control/projects/${task.projectId}/tasks/${task.id}`
+                                : "/control/tasks"
+                            }
+                            className="tc-home-row"
+                          >
+                            <span className="tc-home-row-icon">
+                              <CheckCircle2 size={17} />
+                            </span>
+                            <span className="tc-home-row-main">
+                              <strong>{task.title}</strong>
+                              <span>
+                                {[
+                                  task.projectName,
+                                  TASK_STATUS_LABELS[task.status] ?? task.status,
+                                ]
+                                  .filter(Boolean)
+                                  .join(" · ")}
+                              </span>
+                            </span>
+                            <span
+                              className={`tc-home-row-side${task.overdue ? " tc-home-overdue" : ""}`}
+                            >
+                              {taskDueLabel(task)}
+                            </span>
+                          </Link>
+                        ))}
+                      </div>
+                      {todaysFocus.remaining > todayTasks.length && (
+                        <Link href="/control/tasks" className="tc-home-more">
+                          See all {todaysFocus.remaining} tasks{" "}
+                          <ArrowUpRight size={14} />
+                        </Link>
+                      )}
+                    </>
+                  )}
+
+                  {todayFollowUps.length > 0 && (
+                    <>
+                      <h3 className="tc-home-group-label">Follow-ups</h3>
+                      <div className="tc-home-rows">
+                        {todayFollowUps.map((followUp) => {
+                          const FollowUpIcon =
+                            ACTIVITY_ICONS[followUp.type] ?? BellRing;
+                          return (
+                            <Link
+                              key={followUp.id}
+                              href="/control/follow-ups"
+                              className="tc-home-row"
+                            >
+                              <span className="tc-home-row-icon">
+                                <FollowUpIcon size={17} />
+                              </span>
+                              <span className="tc-home-row-main">
+                                <strong>{followUp.title}</strong>
+                                {followUp.linkedName && (
+                                  <span>{followUp.linkedName}</span>
+                                )}
+                              </span>
+                              <span
+                                className={`tc-home-row-side${followUp.overdue ? " tc-home-overdue" : ""}`}
+                              >
+                                {followUpDueLabel(followUp)}
+                              </span>
+                            </Link>
+                          );
+                        })}
+                      </div>
+                      {followUpsDueCount > todayFollowUps.length && (
+                        <Link href="/control/follow-ups" className="tc-home-more">
+                          See all {followUpsDueCount} follow-ups{" "}
+                          <ArrowUpRight size={14} />
+                        </Link>
+                      )}
+                    </>
+                  )}
+                </>
               )}
+            </section>
 
-              <RevenueChart
-                values={revenueView.values}
-                labels={revenueView.labels}
-                currency={revenue.currency}
-              />
-            </article>
-
-            <article className="tc-glass tc-activity-card">
-              <div className="tc-section-heading">
-                <div>
-                  <span className="tc-card-kicker">LIVE UPDATES</span>
-                  <h2>Recent activity</h2>
-                  <p>What’s happening in your workspace.</p>
-                </div>
-                <button className="tc-more-button" aria-label="More activity options">
-                  <MoreHorizontal size={20} />
-                </button>
+            <section className="tc-home-section">
+              <h2 className="tc-home-heading">
+                <Wallet size={19} /> Money
+              </h2>
+              <div className="tc-home-money">
+                <Link href="/control/finance" className="tc-home-figure">
+                  <span className="tc-home-figure-label">
+                    Money in this month
+                  </span>
+                  <strong>
+                    {formatMoneyCents(moneyInThisMonth, revenue.currency)}
+                  </strong>
+                  <span className="tc-home-figure-sub">
+                    Paid by clients in {monthName}
+                  </span>
+                </Link>
+                <Link href="/control/invoices" className="tc-home-figure">
+                  <span className="tc-home-figure-label">
+                    Waiting to be paid
+                  </span>
+                  <strong>
+                    {formatMoneyCents(outstanding.amountCents, outstanding.currency)}
+                  </strong>
+                  <span className="tc-home-figure-sub">
+                    {outstanding.invoiceCount > 0
+                      ? `${outstanding.invoiceCount} unpaid invoice${outstanding.invoiceCount === 1 ? "" : "s"}${outstanding.plusNote ? ` · ${outstanding.plusNote}` : ""}`
+                      : "Nothing outstanding — every sent invoice is settled"}
+                  </span>
+                </Link>
               </div>
+              <p className="tc-home-line">
+                Open pipeline:{" "}
+                <Link href="/control/pipeline">
+                  {pipelineMoney} across {stats.openDeals} open deal
+                  {stats.openDeals === 1 ? "" : "s"}
+                </Link>
+              </p>
+            </section>
 
-              <div className="tc-activity-list">
-                {recentActivity.length === 0 ? (
-                  <p
-                    style={{
-                      margin: 0,
-                      fontSize: 12.5,
-                      color: "var(--tc-muted)",
-                      lineHeight: 1.6,
-                    }}
-                  >
-                    No activity yet — actions across your workspace will
-                    appear here.
-                  </p>
-                ) : (
-                  recentActivity.map((activity) => {
+            <section className="tc-home-section">
+              <h2 className="tc-home-heading">
+                <Zap size={19} /> Quick actions
+              </h2>
+              <div className="tc-home-actions">
+                {QUICK_ACTIONS.map((action) => {
+                  const ActionIcon = action.icon;
+                  return (
+                    <Link
+                      key={action.name}
+                      href={action.href}
+                      className="tc-home-action"
+                    >
+                      <span className="tc-home-action-icon">
+                        <ActionIcon size={19} />
+                      </span>
+                      <span>{action.name}</span>
+                    </Link>
+                  );
+                })}
+              </div>
+            </section>
+
+            <section className="tc-home-section">
+              <h2 className="tc-home-heading">
+                <FolderKanban size={19} /> Active projects
+              </h2>
+              {activeProjects.length === 0 ? (
+                <p className="tc-home-empty">
+                  No active projects yet.{" "}
+                  <Link href="/control/projects">
+                    Start your first project
+                  </Link>
+                </p>
+              ) : (
+                <>
+                  <div className="tc-home-rows">
+                    {activeProjects.map((project) => (
+                      <Link
+                        key={project.id}
+                        href={`/control/projects/${project.id}`}
+                        className="tc-home-row tc-home-project-row"
+                      >
+                        <span className="tc-home-project-icon">
+                          {project.icon ?? <FolderKanban size={19} />}
+                        </span>
+                        <span className="tc-home-row-main">
+                          <strong>{project.name}</strong>
+                          <span>
+                            {[
+                              project.companyName,
+                              PROJECT_STATUS_LABELS[project.status] ??
+                                project.status,
+                              project.dueDate
+                                ? `Due ${formatDeadline(project.dueDate)}`
+                                : null,
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </span>
+                        </span>
+                        <span className="tc-home-project-progress">
+                          <span>
+                            {project.taskTotal > 0
+                              ? `${project.taskDone} of ${project.taskTotal} tasks done`
+                              : "No tasks yet"}
+                          </span>
+                          <span className="tc-home-progress-track">
+                            <span
+                              className="tc-home-progress-fill"
+                              style={{ width: `${project.progress}%` }}
+                            />
+                          </span>
+                        </span>
+                      </Link>
+                    ))}
+                  </div>
+                  <Link href="/control/projects" className="tc-home-more">
+                    View all projects <ArrowUpRight size={14} />
+                  </Link>
+                </>
+              )}
+            </section>
+
+            <section className="tc-home-section">
+              <h2 className="tc-home-heading">
+                <Activity size={19} /> Recent activity
+              </h2>
+              {recentActivity.length === 0 ? (
+                <p className="tc-home-empty">
+                  No activity yet — actions across your workspace will
+                  appear here.
+                </p>
+              ) : (
+                <ul className="tc-home-timeline">
+                  {recentActivity.map((activity) => {
+                    const ActivityIcon =
+                      ACTIVITY_ICONS[activity.type] ?? CircleDot;
                     const displayName =
                       activity.authorName ?? activity.entityName ?? "Workspace";
                     return (
-                      <div className="tc-activity-item" key={activity.id}>
-                        <div
-                          className={`tc-activity-avatar ${
-                            ACTIVITY_COLORS[activity.type] ?? "purple"
-                          }`}
-                        >
-                          {initialsOf(displayName)}
-                        </div>
-                        <div className="tc-activity-copy">
-                          <p>
-                            <strong>{displayName}</strong> {activity.title}
-                            {activity.authorName && activity.entityName
-                              ? ` — ${activity.entityName}`
-                              : ""}
-                          </p>
-                          <span>
-                            <Clock3 size={12} />{" "}
-                            {relativeTime(activity.createdAt)}
-                          </span>
-                        </div>
-                      </div>
+                      <li key={activity.id} className="tc-home-timeline-item">
+                        <span className="tc-home-timeline-dot">
+                          <ActivityIcon size={15} />
+                        </span>
+                        <p className="tc-home-timeline-copy">
+                          <strong>{displayName}</strong> {activity.title}
+                          {activity.authorName && activity.entityName
+                            ? ` — ${activity.entityName}`
+                            : ""}
+                        </p>
+                        <span className="tc-home-timeline-time">
+                          {relativeTime(activity.createdAt)}
+                        </span>
+                      </li>
                     );
-                  })
-                )}
-              </div>
-              <button className="tc-view-all">View all activity <ArrowUpRight size={14} /></button>
-            </article>
-          </section>
+                  })}
+                </ul>
+              )}
+            </section>
 
-          <section className="tc-bottom-grid">
-            <article className="tc-glass tc-project-card">
-              <div className="tc-section-heading">
-                <div>
-                  <span className="tc-card-kicker">DELIVERY</span>
-                  <h2>Active projects</h2>
-                  <p>Keep track of what’s being built.</p>
-                </div>
-                <button className="tc-text-button">View all <ArrowUpRight size={14} /></button>
-              </div>
+            <section className="tc-home-section">
+              <h2 className="tc-home-heading">
+                <UserPlus size={19} /> New leads
+              </h2>
+              <p className="tc-home-line">
+                <strong>{newLeadsThisWeek}</strong> new lead
+                {newLeadsThisWeek === 1 ? "" : "s"} this week ·{" "}
+                {stats.activeLeads} active lead
+                {stats.activeLeads === 1 ? "" : "s"} in total.{" "}
+                <Link href="/control/crm/leads">See leads</Link>
+              </p>
+            </section>
 
-              <div className="tc-project-table">
-                <div className="tc-project-table-head">
-                  <span>PROJECT</span>
-                  <span>PROGRESS</span>
-                  <span>STATUS</span>
-                  <span>DEADLINE</span>
-                </div>
-
-                {activeProjects.length === 0 ? (
-                  <p
-                    style={{
-                      margin: 0,
-                      padding: "14px 2px 4px",
-                      fontSize: 12.5,
-                      color: "var(--tc-muted)",
-                    }}
-                  >
-                    No active projects yet.
-                  </p>
-                ) : (
-                  activeProjects.map((project) => {
-                    const color =
-                      PROJECT_STATUS_COLORS[project.status] ?? "purple";
-                    return (
-                      <div className="tc-project-row" key={project.id}>
-                        <div className="tc-project-name">
-                          <div className={`tc-project-symbol ${color}`}>
-                            <FolderKanban size={17} />
-                          </div>
-                          <div>
-                            <strong>{project.name}</strong>
-                            <small>{project.companyName ?? "No company"}</small>
-                          </div>
-                        </div>
-                        <div className="tc-project-progress">
-                          <div><span style={{ width: `${project.progress}%` }} /></div>
-                          <small>{project.progress}%</small>
-                        </div>
-                        <div>
-                          <span className={`tc-status ${color}`}>
-                            {PROJECT_STATUS_LABELS[project.status] ??
-                              project.status}
-                          </span>
-                        </div>
-                        <div className="tc-deadline">
-                          {formatDeadline(project.dueDate)}
-                        </div>
-                      </div>
-                    );
-                  })
-                )}
-              </div>
-            </article>
-
-            <article className="tc-glass tc-focus-card">
-              <div className="tc-section-heading">
-                <div>
-                  <span className="tc-card-kicker">YOUR PRIORITIES</span>
-                  <h2>Today’s focus</h2>
-                </div>
-                <CircleDot size={19} className="tc-focus-icon" />
-              </div>
-
-              <div className="tc-focus-progress">
-                <div
-                  className="tc-focus-ring"
-                  style={{
-                    background: `conic-gradient(#C93435 0deg ${Math.round(
-                      (todaysFocus.completed + todaysFocus.remaining > 0
-                        ? (todaysFocus.completed /
-                            (todaysFocus.completed + todaysFocus.remaining)) *
-                          100
-                        : 0) * 3.6,
-                    )}deg, rgba(87, 70, 44, .10) 0deg 360deg)`,
-                  }}
-                >
-                  <div>
-                    <strong>
-                      {todaysFocus.completed + todaysFocus.remaining > 0
-                        ? `${Math.round(
-                            (todaysFocus.completed /
-                              (todaysFocus.completed + todaysFocus.remaining)) *
-                              100,
-                          )}%`
-                        : "—"}
-                    </strong>
-                    <span>complete</span>
-                  </div>
-                </div>
-                <div>
-                  <strong>
-                    {todaysFocus.completed + todaysFocus.remaining > 0
-                      ? `${todaysFocus.completed} of ${todaysFocus.completed + todaysFocus.remaining}`
-                      : "Nothing due"}
-                  </strong>
-                  <span>
-                    {todaysFocus.completed + todaysFocus.remaining > 0
-                      ? "tasks completed today"
-                      : "no tasks due today"}
-                  </span>
-                </div>
-              </div>
-
-              <div className="tc-focus-bar">
-                <span
-                  style={{
-                    width: `${
-                      todaysFocus.completed + todaysFocus.remaining > 0
-                        ? Math.round(
-                            (todaysFocus.completed /
-                              (todaysFocus.completed + todaysFocus.remaining)) *
-                              100,
-                          )
-                        : 0
-                    }%`,
-                  }}
-                />
-              </div>
-              <div className="tc-focus-footer">
-                <span><CheckCircle2 size={14} /> {todaysFocus.completed} completed</span>
-                <span><Clock3 size={14} /> {todaysFocus.remaining} remaining</span>
-              </div>
-              <Link href="/control/tasks" className="tc-focus-button" style={{ textDecoration: "none" }}>Open task manager <ArrowUpRight size={15} /></Link>
-            </article>
-          </section>
-
-          <footer className="tc-footer">
-            <span>© 2026 Tram Systems</span>
-            <span>BRAND YOU BRAIN <i /> YOUR BUSINESS, IN SYNC.</span>
-          </footer>
+            <footer className="tc-footer">
+              <span>© 2026 Tram Systems</span>
+              <span>BRAND YOU BRAIN <i /> YOUR BUSINESS, IN SYNC.</span>
+            </footer>
+          </div>
         </div>
       </main>
     </div>

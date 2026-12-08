@@ -1,7 +1,13 @@
+import { computeInvoiceTotals, formatMoney } from "@/lib/control/invoicing";
 import { getUnreadNotificationCount } from "@/lib/control/notify";
 import { getWorkspaceContext } from "@/lib/control/workspace";
 import { createClient } from "@/lib/supabase/server";
-import DashboardClient, { type DashboardRevenue } from "./dashboard-client";
+import DashboardClient, {
+  type DashboardOutstanding,
+  type DashboardRevenue,
+  type DashboardTodayFollowUp,
+  type DashboardTodayTask,
+} from "./dashboard-client";
 
 // Authenticated route: it reads the session and workspace data on every
 // request, so it cannot be prerendered. Opt out of instant prerendering
@@ -28,6 +34,26 @@ export default async function ControlDashboardPage() {
   // not been run yet these queries fail softly and the dashboard shows
   // zeroes instead of breaking.
   const workspaceId = context.workspace.id;
+
+  // Date boundaries for the home sections, computed once so the row
+  // queries and the count queries agree with each other.
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const nowLocal = new Date();
+  const startToday = new Date(
+    nowLocal.getFullYear(),
+    nowLocal.getMonth(),
+    nowLocal.getDate(),
+  );
+  const startTomorrow = new Date(startToday.getTime() + 24 * 60 * 60 * 1000);
+  const daysSinceMonday = (nowLocal.getUTCDay() + 6) % 7;
+  const weekStart = new Date(
+    Date.UTC(
+      nowLocal.getUTCFullYear(),
+      nowLocal.getUTCMonth(),
+      nowLocal.getUTCDate() - daysSinceMonday,
+    ),
+  ).toISOString();
+
   const [
     profileResult,
     contactsResult,
@@ -41,6 +67,10 @@ export default async function ControlDashboardPage() {
     activeProjectsResult,
     focusRemainingResult,
     focusCompletedResult,
+    todayTasksResult,
+    followUpsResult,
+    openInvoicesResult,
+    newLeadsResult,
   ] = await Promise.all([
     supabase
       .from("profiles")
@@ -89,7 +119,7 @@ export default async function ControlDashboardPage() {
     // soonest deadline first (projects without a due date last).
     supabase
       .from("projects")
-      .select("id, name, company_id, status, due_date")
+      .select("id, name, icon, company_id, status, due_date")
       .eq("workspace_id", workspaceId)
       .not("status", "in", '("completed","cancelled")')
       .order("due_date", { ascending: true, nullsFirst: false })
@@ -115,6 +145,51 @@ export default async function ControlDashboardPage() {
         "completed_at",
         `${new Date().toISOString().slice(0, 10)}T00:00:00.000Z`,
       ),
+    // Today section: the actual rows behind the focus count above —
+    // same predicate, soonest due first, capped for the home list.
+    supabase
+      .from("tasks")
+      .select("id, title, status, due_date, project_id")
+      .eq("workspace_id", workspaceId)
+      .eq("assigned_to", context.userId)
+      .not("status", "in", '("done","cancelled")')
+      .not("due_date", "is", null)
+      .lte("due_date", todayStr)
+      .order("due_date", { ascending: true })
+      .limit(8),
+    // Today section: follow-ups due today or overdue — same shape the
+    // Follow-ups page uses (open, has a due time, not a note or a form
+    // submission), due before tomorrow. The exact count rides along so
+    // the greeting can say how many are waiting in total.
+    supabase
+      .from("activities")
+      .select(
+        "id, activity_type, title, due_at, contact_id, company_id, deal_id",
+        { count: "exact" },
+      )
+      .eq("workspace_id", workspaceId)
+      .not("due_at", "is", null)
+      .is("completed_at", null)
+      .not("activity_type", "in", "(note,form_submission)")
+      .lt("due_at", startTomorrow.toISOString())
+      .order("due_at", { ascending: true })
+      .limit(6),
+    // Money section: invoices still waiting to be paid. Balances are
+    // computed in the second wave from their items and payments, the
+    // same way the Finance overview computes them.
+    supabase
+      .from("invoices")
+      .select("id, currency, tax_rate, status")
+      .eq("workspace_id", workspaceId)
+      .in("status", ["sent", "overdue"])
+      .limit(500),
+    // New leads this week: one cheap head count, Monday 00:00 UTC.
+    supabase
+      .from("contacts")
+      .select("id", { count: "exact", head: true })
+      .eq("workspace_id", workspaceId)
+      .in("lifecycle_stage", ["lead", "prospect"])
+      .gte("created_at", weekStart),
   ]);
 
   const profile = profileResult.data;
@@ -184,12 +259,51 @@ export default async function ControlDashboardPage() {
   ];
   const activeProjectIds = activeProjectRows.map((row) => row.id as string);
 
+  const todayTaskRows = todayTasksResult.data ?? [];
+  const todayTaskProjectIds = [
+    ...new Set(
+      todayTaskRows
+        .map((row) => row.project_id as string | null)
+        .filter((id): id is string => Boolean(id)),
+    ),
+  ];
+  const followUpRows = followUpsResult.data ?? [];
+  const followUpContactIds = [
+    ...new Set(
+      followUpRows
+        .map((row) => row.contact_id as string | null)
+        .filter((id): id is string => Boolean(id)),
+    ),
+  ];
+  const followUpCompanyIds = [
+    ...new Set(
+      followUpRows
+        .map((row) => row.company_id as string | null)
+        .filter((id): id is string => Boolean(id)),
+    ),
+  ];
+  const followUpDealIds = [
+    ...new Set(
+      followUpRows
+        .map((row) => row.deal_id as string | null)
+        .filter((id): id is string => Boolean(id)),
+    ),
+  ];
+  const openInvoiceRows = openInvoicesResult.data ?? [];
+  const openInvoiceIds = openInvoiceRows.map((row) => row.id as string);
+
   const [
     activityAuthorsResult,
     activityContactsResult,
     activityDealsResult,
     projectCompaniesResult,
     projectProgressResult,
+    taskProjectsResult,
+    followUpContactsResult,
+    followUpCompaniesResult,
+    followUpDealsResult,
+    invoiceItemsResult,
+    invoicePaymentsResult,
   ] = await Promise.all([
     activityAuthorIds.length > 0
       ? supabase
@@ -220,6 +334,49 @@ export default async function ControlDashboardPage() {
           p_project_ids: activeProjectIds,
         })
       : Promise.resolve({ data: [] }),
+    todayTaskProjectIds.length > 0
+      ? supabase
+          .from("projects")
+          .select("id, name")
+          .in("id", todayTaskProjectIds)
+      : Promise.resolve({ data: [] as { id: string; name: string }[] }),
+    followUpContactIds.length > 0
+      ? supabase
+          .from("contacts")
+          .select("id, first_name, last_name")
+          .in("id", followUpContactIds)
+      : Promise.resolve({
+          data: [] as { id: string; first_name: string; last_name: string | null }[],
+        }),
+    followUpCompanyIds.length > 0
+      ? supabase
+          .from("companies")
+          .select("id, name")
+          .in("id", followUpCompanyIds)
+      : Promise.resolve({ data: [] as { id: string; name: string }[] }),
+    followUpDealIds.length > 0
+      ? supabase.from("deals").select("id, title").in("id", followUpDealIds)
+      : Promise.resolve({ data: [] as { id: string; title: string }[] }),
+    openInvoiceIds.length > 0
+      ? supabase
+          .from("invoice_items")
+          .select("invoice_id, quantity, unit_price_cents")
+          .in("invoice_id", openInvoiceIds)
+      : Promise.resolve({
+          data: [] as {
+            invoice_id: string;
+            quantity: number | string;
+            unit_price_cents: number;
+          }[],
+        }),
+    openInvoiceIds.length > 0
+      ? supabase
+          .from("payments")
+          .select("invoice_id, amount_cents")
+          .in("invoice_id", openInvoiceIds)
+      : Promise.resolve({
+          data: [] as { invoice_id: string; amount_cents: number }[],
+        }),
   ]);
 
   const authorNameById = new Map<string, string>();
@@ -285,15 +442,143 @@ export default async function ControlDashboardPage() {
     return {
       id: project.id as string,
       name: project.name as string,
+      icon: (project.icon as string | null) ?? null,
       companyName: project.company_id
         ? (companyNameById.get(project.company_id as string) ?? null)
         : null,
       status: project.status as string,
       dueDate: (project.due_date as string | null) ?? null,
+      taskDone: counts.done,
+      taskTotal: counts.total,
       progress:
         counts.total > 0 ? Math.round((counts.done / counts.total) * 100) : 0,
     };
   });
+
+  // ---- Today: my tasks due today or overdue ---------------------------
+  const taskProjectNameById = new Map<string, string>();
+  for (const project of taskProjectsResult.data ?? []) {
+    taskProjectNameById.set(project.id, project.name);
+  }
+
+  const todayTasks: DashboardTodayTask[] = todayTaskRows.map((row) => ({
+    id: row.id as string,
+    title: row.title as string,
+    status: row.status as string,
+    dueDate: row.due_date as string,
+    projectId: (row.project_id as string | null) ?? null,
+    projectName: row.project_id
+      ? (taskProjectNameById.get(row.project_id as string) ?? null)
+      : null,
+    overdue: (row.due_date as string) < todayStr,
+  }));
+
+  // ---- Today: follow-ups due today or overdue --------------------------
+  const followUpContactNameById = new Map<string, string>();
+  for (const contact of followUpContactsResult.data ?? []) {
+    followUpContactNameById.set(
+      contact.id,
+      [contact.first_name, contact.last_name].filter(Boolean).join(" "),
+    );
+  }
+  const followUpCompanyNameById = new Map<string, string>();
+  for (const company of followUpCompaniesResult.data ?? []) {
+    followUpCompanyNameById.set(company.id, company.name);
+  }
+  const followUpDealTitleById = new Map<string, string>();
+  for (const deal of followUpDealsResult.data ?? []) {
+    followUpDealTitleById.set(deal.id, deal.title);
+  }
+
+  const todayFollowUps: DashboardTodayFollowUp[] = followUpRows.map((row) => ({
+    id: row.id as string,
+    title: row.title as string,
+    type: row.activity_type as string,
+    dueAt: row.due_at as string,
+    linkedName:
+      (row.contact_id
+        ? followUpContactNameById.get(row.contact_id as string)
+        : undefined) ??
+      (row.company_id
+        ? followUpCompanyNameById.get(row.company_id as string)
+        : undefined) ??
+      (row.deal_id
+        ? followUpDealTitleById.get(row.deal_id as string)
+        : undefined) ??
+      null,
+    overdue: new Date(row.due_at as string) < startToday,
+  }));
+  const followUpsDueCount = followUpsResult.count ?? todayFollowUps.length;
+
+  // ---- Money: waiting to be paid ---------------------------------------
+  // Same maths as the Finance overview: an invoice's balance is its
+  // computed total minus what has actually been paid, grouped per
+  // currency and never merged. The headline figure uses the revenue
+  // currency when that currency has money outstanding, otherwise the
+  // currency with the most outstanding; the rest is listed as a
+  // "Plus …" note, exactly like Finance does.
+  const itemsByInvoice = new Map<
+    string,
+    { quantity: number | string; unit_price_cents: number }[]
+  >();
+  for (const item of invoiceItemsResult.data ?? []) {
+    const list = itemsByInvoice.get(item.invoice_id) ?? [];
+    list.push({
+      quantity: item.quantity,
+      unit_price_cents: item.unit_price_cents,
+    });
+    itemsByInvoice.set(item.invoice_id, list);
+  }
+  const paidByInvoice = new Map<string, number>();
+  for (const payment of invoicePaymentsResult.data ?? []) {
+    paidByInvoice.set(
+      payment.invoice_id,
+      (paidByInvoice.get(payment.invoice_id) ?? 0) + payment.amount_cents,
+    );
+  }
+
+  const outstandingByCurrency = new Map<string, number>();
+  let outstandingInvoiceCount = 0;
+  for (const invoice of openInvoiceRows) {
+    const totals = computeInvoiceTotals(
+      itemsByInvoice.get(invoice.id as string) ?? [],
+      Number(invoice.tax_rate),
+      paidByInvoice.get(invoice.id as string) ?? 0,
+    );
+    const balance = Math.max(totals.balanceCents, 0);
+    if (balance <= 0) continue;
+    outstandingInvoiceCount += 1;
+    const currency = (invoice.currency as string) || "EUR";
+    outstandingByCurrency.set(
+      currency,
+      (outstandingByCurrency.get(currency) ?? 0) + balance,
+    );
+  }
+
+  let outstandingCurrency = revenue.currency || "EUR";
+  if ((outstandingByCurrency.get(outstandingCurrency) ?? 0) <= 0) {
+    let best = 0;
+    for (const [currency, amount] of outstandingByCurrency) {
+      if (amount > best) {
+        best = amount;
+        outstandingCurrency = currency;
+      }
+    }
+  }
+  const outstandingParts: string[] = [];
+  for (const [currency, amount] of outstandingByCurrency) {
+    if (currency === outstandingCurrency || amount <= 0) continue;
+    outstandingParts.push(`${formatMoney(amount, currency)} in ${currency}`);
+  }
+  const outstanding: DashboardOutstanding = {
+    amountCents: outstandingByCurrency.get(outstandingCurrency) ?? 0,
+    currency: outstandingCurrency,
+    plusNote:
+      outstandingParts.length > 0
+        ? `Plus ${outstandingParts.join(" · ")}`
+        : null,
+    invoiceCount: outstandingInvoiceCount,
+  };
 
   const memberships = membershipResult.data ?? [];
 
@@ -342,6 +627,11 @@ export default async function ControlDashboardPage() {
         completed: focusCompletedResult.count ?? 0,
         remaining: focusRemainingResult.count ?? 0,
       }}
+      todayTasks={todayTasks}
+      todayFollowUps={todayFollowUps}
+      followUpsDueCount={followUpsDueCount}
+      outstanding={outstanding}
+      newLeadsThisWeek={newLeadsResult.count ?? 0}
       notificationCount={notificationCount}
       userEmail={context.email}
       workspaces={workspaces}
