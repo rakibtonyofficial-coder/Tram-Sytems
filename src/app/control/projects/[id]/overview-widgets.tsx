@@ -81,7 +81,7 @@ export default function OverviewWidgets({
 
   return (
     <div className={detail.widgetGrid}>
-      <section className={`${styles.panel} ${detail.widget}`}>
+      <section className={detail.widget}>
         <h3 className={detail.widgetTitle}>Tasks by status</h3>
         {data.totalTasks === 0 ? (
           <p className={styles.cellMuted}>No tasks yet.</p>
@@ -109,7 +109,7 @@ export default function OverviewWidgets({
         )}
       </section>
 
-      <section className={`${styles.panel} ${detail.widget}`}>
+      <section className={detail.widget}>
         <h3 className={detail.widgetTitle}>
           Overdue{data.overdueCount > 0 ? ` · ${data.overdueCount}` : ""}
         </h3>
@@ -135,7 +135,7 @@ export default function OverviewWidgets({
         )}
       </section>
 
-      <section className={`${styles.panel} ${detail.widget}`}>
+      <section className={detail.widget}>
         <h3 className={detail.widgetTitle}>Upcoming deadlines</h3>
         {data.upcoming.length === 0 ? (
           <p className={styles.cellMuted}>No dated open tasks ahead.</p>
@@ -148,7 +148,7 @@ export default function OverviewWidgets({
         )}
       </section>
 
-      <section className={`${styles.panel} ${detail.widget}`}>
+      <section className={detail.widget}>
         <h3 className={detail.widgetTitle}>
           Milestones · {data.milestonePct}%
         </h3>
@@ -185,7 +185,7 @@ export default function OverviewWidgets({
         )}
       </section>
 
-      <section className={`${styles.panel} ${detail.widget} ${detail.widgetWide}`}>
+      <section className={`${detail.widget} ${detail.widgetWide}`}>
         <h3 className={detail.widgetTitle}>Recent activity</h3>
         {data.activity.length === 0 ? (
           <p className={styles.cellMuted}>

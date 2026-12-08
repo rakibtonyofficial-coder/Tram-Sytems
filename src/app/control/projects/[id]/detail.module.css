@@ -17,19 +17,19 @@
   border: 0;
   border-radius: 0;
   padding: 12px 2px 13px;
-  font-size: 12px;
-  font-weight: 650;
+  font-size: 13px;
+  font-weight: 600;
   letter-spacing: 0;
-  color: #737987;
+  color: var(--tc-muted);
   background: transparent;
   text-decoration: none;
   transition: color 0.15s ease;
 }
 .tab:hover {
-  color: #292d36;
+  color: var(--tc-text);
 }
 .tabActive {
-  color: #a92b24;
+  color: var(--tc-text);
 }
 .tabActive::after {
   content: "";
@@ -39,10 +39,10 @@
   bottom: -1px;
   height: 2px;
   border-radius: 2px 2px 0 0;
-  background: #c43a32;
+  background: var(--tc-text);
 }
 .tabActive:hover {
-  color: #a92b24;
+  color: var(--tc-text);
 }
 .tabCount { display: inline-flex; min-width: 18px; height: 18px; align-items: center; justify-content: center; border-radius: 6px; padding: 0 5px; background: #f2f3f5; color: #747a86; font-size: 10px; font-weight: 650; }
 
@@ -194,28 +194,29 @@
 }
 
 /* ---------- Overview widgets ---------- */
+/* Document flow: plain sections stacked in one column, separated
+   by hairlines — no card chrome. */
 .widgetGrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-  gap: 14px;
-  margin-bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
 }
 .widget {
   margin: 0;
+  padding: 20px 0;
+  border-top: 1px solid var(--tc-border);
+}
+.widget:first-child {
+  border-top: none;
+  padding-top: 4px;
 }
 .widgetWide {
-  grid-column: span 2;
-}
-@media (max-width: 700px) {
-  .widgetWide {
-    grid-column: span 1;
-  }
+  grid-column: auto;
 }
 .widgetTitle {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  font-size: 12.5px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
   color: var(--tc-muted);
   margin: 0 0 12px;
 }
@@ -368,4 +369,161 @@
   min-height: 320px;
   font-family: inherit;
   line-height: 1.6;
+}
+
+/* ---------- Notion document layout (project page) ---------- */
+/* The page content sits in one centered document column; the
+   header zone is icon + big Fraunces title + a Notion property
+   list, and the tab sections below are plain hairline-separated
+   blocks instead of cards. */
+.docWrap {
+  max-width: 1100px;
+  width: 100%;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.docHeader {
+  scroll-margin-top: 90px;
+}
+.backRow {
+  margin-bottom: 16px;
+}
+.backLink {
+  color: var(--tc-muted);
+  font-size: 13px;
+  text-decoration: none;
+}
+.backLink:hover {
+  color: var(--tc-text);
+  text-decoration: underline;
+}
+.docIconSlot {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border: 1px solid transparent;
+  border-radius: 16px;
+  background: transparent;
+  font-size: 54px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.13s ease, border-color 0.13s ease;
+}
+.docIconSlot:hover {
+  background: rgba(87, 70, 44, 0.045);
+  border-color: var(--tc-border);
+}
+.docIconPlaceholder {
+  color: #c9cdd4;
+}
+.docTitle {
+  font-family: var(--font-display), Fraunces, Georgia, serif;
+  font-size: clamp(30px, 4vw, 40px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  margin-top: 6px;
+}
+
+/* Property list — same pattern as the task page: 170px muted
+   label column with a small type icon, value on the right, the
+   whole row washing warm-grey on hover. */
+.propList {
+  margin-top: 18px;
+  display: flex;
+  flex-direction: column;
+}
+.propRow {
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  min-height: 38px;
+  padding: 2px 8px;
+  margin-left: -8px;
+  margin-right: -8px;
+  border-radius: 6px;
+}
+.propRow:hover {
+  background: rgba(87, 70, 44, 0.045);
+}
+.propLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+  color: var(--tc-muted);
+}
+.propLabel svg {
+  color: var(--tc-subtle);
+  flex: none;
+}
+.propValue {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  font-size: 14px;
+  color: var(--tc-text);
+}
+.propMuted {
+  color: var(--tc-subtle);
+}
+.propControl {
+  width: auto;
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--tc-text);
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+  cursor: pointer;
+}
+.propControl:hover {
+  border-color: var(--tc-border);
+  background: #fff;
+}
+.propControl:focus {
+  border-color: rgba(217, 45, 32, 0.5);
+  background: #fff;
+}
+.progressInline {
+  display: block;
+  width: 180px;
+  max-width: 50%;
+}
+@media (max-width: 640px) {
+  .propRow {
+    grid-template-columns: 128px minmax(0, 1fr);
+  }
+}
+
+/* De-carded tab sections (Overview panels, Timeline, Docs) */
+.section {
+  padding: 22px 0;
+  border-top: 1px solid var(--tc-border);
+}
+.sectionTitle {
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--tc-text);
+  margin: 0 0 6px;
+}
+/* Stat tiles inside the de-carded progress section lose their
+   card chrome too (doubled class to beat the shared .stat rule
+   regardless of stylesheet order). */
+.statPlain.statPlain {
+  background: transparent;
+  border-color: transparent;
+  border-radius: 0;
+  padding: 6px 0;
+  overflow: visible;
 }

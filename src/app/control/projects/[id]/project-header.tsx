@@ -3,11 +3,22 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { SmilePlus } from "lucide-react";
+import {
+  Building2,
+  CalendarDays,
+  CircleDollarSign,
+  CircleDot,
+  Flag,
+  Gauge,
+  ListChecks,
+  SmilePlus,
+  Users,
+} from "lucide-react";
 import { IconPickerMenu } from "../../ui/icon-picker";
 import { Avatar, Menu } from "../../ui/task-bits";
 import listStyles from "../../ui/task-list.module.css";
 import styles from "../../ui/ui.module.css";
+import detail from "./detail.module.css";
 import { updateProjectInline, type ProjectPatch } from "../inline-actions";
 
 const STATUS_OPTIONS = [
@@ -42,11 +53,12 @@ type MemberOption = { id: string; name: string };
 type CompanyOption = { id: string; name: string };
 
 /**
- * ClickUp-style project header: the title is click-to-edit, status
- * and priority are pill dropdowns, the manager is an avatar picker,
- * and the company + start/due dates edit in place. Every change goes
- * through updateProjectInline optimistically and reverts with an
- * inline error when the save fails.
+ * Notion-style project header: a back link, the large emoji icon,
+ * the big title (click to rename), then a property list — status,
+ * priority, manager, client and dates edit in place through
+ * updateProjectInline, with budget / progress / task counts as
+ * read-only rows fed by the server page. Every change reverts
+ * with an inline error when the save fails.
  */
 export default function ProjectHeader({
   projectId,
@@ -60,6 +72,10 @@ export default function ProjectHeader({
   initialDueDate,
   members,
   companies,
+  budgetLabel,
+  progressPct,
+  doneCount,
+  totalTasks,
 }: {
   projectId: string;
   initialName: string;
@@ -72,6 +88,10 @@ export default function ProjectHeader({
   initialDueDate: string | null;
   members: MemberOption[];
   companies: CompanyOption[];
+  budgetLabel?: string | null;
+  progressPct?: number;
+  doneCount?: number;
+  totalTasks?: number;
 }) {
   const router = useRouter();
   const [name, setName] = useState(initialName);
@@ -117,249 +137,270 @@ export default function ProjectHeader({
   }
 
   return (
-    <header className={styles.header}>
-      <div style={{ minWidth: 0 }}>
-        <span style={{ position: "relative", display: "inline-flex", marginBottom: 6 }}>
-          <button
-            type="button"
-            onClick={() => setOpenMenu(openMenu === "icon" ? null : "icon")}
-            aria-haspopup="menu"
-            aria-expanded={openMenu === "icon"}
-            title={icon ? "Change project icon" : "Add a project icon"}
-            aria-label={icon ? "Change project icon" : "Add a project icon"}
-            style={{
-              appearance: "none",
-              display: "grid",
-              placeItems: "center",
-              width: 58,
-              height: 58,
-              border: "1px solid transparent",
-              borderRadius: 13,
-              background: "transparent",
-              fontSize: 42,
-              lineHeight: 1,
-              cursor: "pointer",
-            }}
-          >
-            {icon ?? <SmilePlus size={26} style={{ color: "#C9CDD4" }} />}
-          </button>
-          <Menu open={openMenu === "icon"} onClose={() => setOpenMenu(null)}>
-            <IconPickerMenu
-              value={icon}
-              onPick={(next) => {
-                const previous = icon;
-                setIcon(next);
-                setOpenMenu(null);
-                void save({ icon: next }, () => setIcon(previous));
-              }}
-            />
-          </Menu>
-        </span>
-        <p className={styles.kicker}>Brand You Brain / Delivery / Project</p>
-        {editingName ? (
-          <input
-            className={styles.input}
-            value={name}
-            autoFocus
-            onChange={(event) => setName(event.target.value)}
-            onBlur={commitName}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") {
-                event.preventDefault();
-                commitName();
-              }
-              if (event.key === "Escape") {
-                setName(initialName);
-                setEditingName(false);
-              }
-            }}
-            aria-label="Project name"
-            style={{ fontSize: 22, fontWeight: 700, maxWidth: 520 }}
-          />
-        ) : (
-          <h1
-            className={styles.title}
-            onClick={() => setEditingName(true)}
-            title="Click to rename"
-            style={{ cursor: "text" }}
-          >
-            {name}
-          </h1>
-        )}
-        <div
-          className={styles.linkRow}
-          style={{ marginTop: 8, flexWrap: "wrap", rowGap: 8 }}
+    <header className={detail.docHeader}>
+      <div className={detail.backRow}>
+        <Link href="/control/projects" className={detail.backLink}>
+          ← All projects
+        </Link>
+      </div>
+      <span style={{ position: "relative", display: "inline-flex" }}>
+        <button
+          type="button"
+          className={detail.docIconSlot}
+          onClick={() => setOpenMenu(openMenu === "icon" ? null : "icon")}
+          aria-haspopup="menu"
+          aria-expanded={openMenu === "icon"}
+          title={icon ? "Change project icon" : "Add a project icon"}
+          aria-label={icon ? "Change project icon" : "Add a project icon"}
         >
-          <span style={{ position: "relative", display: "inline-flex" }}>
-            <button
-              type="button"
-              className={statusBadgeClass(status)}
-              onClick={() =>
-                setOpenMenu(openMenu === "status" ? null : "status")
-              }
-              aria-haspopup="menu"
-              aria-expanded={openMenu === "status"}
-              title="Change status"
-            >
-              {status} ▾
-            </button>
-            <Menu open={openMenu === "status"} onClose={() => setOpenMenu(null)}>
-              <p className={listStyles.menuLabel}>Status</p>
-              {STATUS_OPTIONS.map((option) => (
-                <button
-                  key={option}
-                  type="button"
-                  className={`${listStyles.menuItem} ${option === status ? listStyles.menuItemCurrent : ""}`}
-                  onClick={() => {
-                    const previous = status;
-                    setStatus(option);
-                    setOpenMenu(null);
-                    void save({ status: option }, () => setStatus(previous));
-                  }}
-                >
-                  {option}
-                  {option === status && (
-                    <span className={listStyles.menuCheck}>✓</span>
-                  )}
-                </button>
-              ))}
-            </Menu>
-          </span>
+          {icon ?? <SmilePlus size={30} className={detail.docIconPlaceholder} />}
+        </button>
+        <Menu open={openMenu === "icon"} onClose={() => setOpenMenu(null)}>
+          <IconPickerMenu
+            value={icon}
+            onPick={(next) => {
+              const previous = icon;
+              setIcon(next);
+              setOpenMenu(null);
+              void save({ icon: next }, () => setIcon(previous));
+            }}
+          />
+        </Menu>
+      </span>
+      {editingName ? (
+        <input
+          className={styles.input}
+          value={name}
+          autoFocus
+          onChange={(event) => setName(event.target.value)}
+          onBlur={commitName}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              commitName();
+            }
+            if (event.key === "Escape") {
+              setName(initialName);
+              setEditingName(false);
+            }
+          }}
+          aria-label="Project name"
+          style={{
+            fontSize: 32,
+            fontWeight: 700,
+            maxWidth: 640,
+            fontFamily: "var(--font-display), Fraunces, Georgia, serif",
+          }}
+        />
+      ) : (
+        <h1
+          className={`${styles.title} ${detail.docTitle}`}
+          onClick={() => setEditingName(true)}
+          title="Click to rename"
+          style={{ cursor: "text" }}
+        >
+          {name}
+        </h1>
+      )}
 
-          <span style={{ position: "relative", display: "inline-flex" }}>
-            <button
-              type="button"
-              className={styles.badge}
-              onClick={() =>
-                setOpenMenu(openMenu === "priority" ? null : "priority")
-              }
-              aria-haspopup="menu"
-              aria-expanded={openMenu === "priority"}
-              title="Change priority"
-            >
-              ⚑ {priority} ▾
-            </button>
-            <Menu
-              open={openMenu === "priority"}
-              onClose={() => setOpenMenu(null)}
-            >
-              <p className={listStyles.menuLabel}>Priority</p>
-              {PRIORITY_OPTIONS.map((option) => (
-                <button
-                  key={option}
-                  type="button"
-                  className={`${listStyles.menuItem} ${option === priority ? listStyles.menuItemCurrent : ""}`}
-                  onClick={() => {
-                    const previous = priority;
-                    setPriority(option);
-                    setOpenMenu(null);
-                    void save({ priority: option }, () =>
-                      setPriority(previous)
-                    );
-                  }}
-                >
-                  ⚑ {option}
-                  {option === priority && (
-                    <span className={listStyles.menuCheck}>✓</span>
-                  )}
-                </button>
-              ))}
-            </Menu>
+      <div className={detail.propList}>
+        <div className={detail.propRow}>
+          <span className={detail.propLabel}>
+            <CircleDot size={15} /> Status
           </span>
-
-          <span style={{ position: "relative", display: "inline-flex" }}>
-            <button
-              type="button"
-              className={styles.badge}
-              onClick={() =>
-                setOpenMenu(openMenu === "manager" ? null : "manager")
-              }
-              aria-haspopup="menu"
-              aria-expanded={openMenu === "manager"}
-              title="Change manager"
-              style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
-            >
-              {manager ? (
-                <>
-                  <Avatar userId={manager.id} name={manager.name} size={16} />
-                  {manager.name}
-                </>
-              ) : (
-                "No manager"
-              )}{" "}
-              ▾
-            </button>
-            <Menu
-              open={openMenu === "manager"}
-              onClose={() => setOpenMenu(null)}
-            >
-              <p className={listStyles.menuLabel}>Project manager</p>
+          <div className={detail.propValue}>
+            <span style={{ position: "relative", display: "inline-flex" }}>
               <button
                 type="button"
-                className={`${listStyles.menuItem} ${!managerId ? listStyles.menuItemCurrent : ""}`}
-                onClick={() => {
-                  const previous = managerId;
-                  setManagerId(null);
-                  setOpenMenu(null);
-                  void save({ manager_id: null }, () =>
-                    setManagerId(previous)
-                  );
-                }}
+                className={statusBadgeClass(status)}
+                onClick={() =>
+                  setOpenMenu(openMenu === "status" ? null : "status")
+                }
+                aria-haspopup="menu"
+                aria-expanded={openMenu === "status"}
+                title="Change status"
               >
-                No manager
-                {!managerId && <span className={listStyles.menuCheck}>✓</span>}
+                {status} ▾
               </button>
-              {members.map((member) => (
+              <Menu open={openMenu === "status"} onClose={() => setOpenMenu(null)}>
+                <p className={listStyles.menuLabel}>Status</p>
+                {STATUS_OPTIONS.map((option) => (
+                  <button
+                    key={option}
+                    type="button"
+                    className={`${listStyles.menuItem} ${option === status ? listStyles.menuItemCurrent : ""}`}
+                    onClick={() => {
+                      const previous = status;
+                      setStatus(option);
+                      setOpenMenu(null);
+                      void save({ status: option }, () => setStatus(previous));
+                    }}
+                  >
+                    {option}
+                    {option === status && (
+                      <span className={listStyles.menuCheck}>✓</span>
+                    )}
+                  </button>
+                ))}
+              </Menu>
+            </span>
+          </div>
+        </div>
+
+        <div className={detail.propRow}>
+          <span className={detail.propLabel}>
+            <Flag size={15} /> Priority
+          </span>
+          <div className={detail.propValue}>
+            <span style={{ position: "relative", display: "inline-flex" }}>
+              <button
+                type="button"
+                className={styles.badge}
+                onClick={() =>
+                  setOpenMenu(openMenu === "priority" ? null : "priority")
+                }
+                aria-haspopup="menu"
+                aria-expanded={openMenu === "priority"}
+                title="Change priority"
+              >
+                ⚑ {priority} ▾
+              </button>
+              <Menu
+                open={openMenu === "priority"}
+                onClose={() => setOpenMenu(null)}
+              >
+                <p className={listStyles.menuLabel}>Priority</p>
+                {PRIORITY_OPTIONS.map((option) => (
+                  <button
+                    key={option}
+                    type="button"
+                    className={`${listStyles.menuItem} ${option === priority ? listStyles.menuItemCurrent : ""}`}
+                    onClick={() => {
+                      const previous = priority;
+                      setPriority(option);
+                      setOpenMenu(null);
+                      void save({ priority: option }, () =>
+                        setPriority(previous)
+                      );
+                    }}
+                  >
+                    ⚑ {option}
+                    {option === priority && (
+                      <span className={listStyles.menuCheck}>✓</span>
+                    )}
+                  </button>
+                ))}
+              </Menu>
+            </span>
+          </div>
+        </div>
+
+        <div className={detail.propRow}>
+          <span className={detail.propLabel}>
+            <Users size={15} /> Manager
+          </span>
+          <div className={detail.propValue}>
+            <span style={{ position: "relative", display: "inline-flex" }}>
+              <button
+                type="button"
+                className={styles.badge}
+                onClick={() =>
+                  setOpenMenu(openMenu === "manager" ? null : "manager")
+                }
+                aria-haspopup="menu"
+                aria-expanded={openMenu === "manager"}
+                title="Change manager"
+                style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
+              >
+                {manager ? (
+                  <>
+                    <Avatar userId={manager.id} name={manager.name} size={16} />
+                    {manager.name}
+                  </>
+                ) : (
+                  "No manager"
+                )}{" "}
+                ▾
+              </button>
+              <Menu
+                open={openMenu === "manager"}
+                onClose={() => setOpenMenu(null)}
+              >
+                <p className={listStyles.menuLabel}>Project manager</p>
                 <button
-                  key={member.id}
                   type="button"
-                  className={`${listStyles.menuItem} ${member.id === managerId ? listStyles.menuItemCurrent : ""}`}
+                  className={`${listStyles.menuItem} ${!managerId ? listStyles.menuItemCurrent : ""}`}
                   onClick={() => {
                     const previous = managerId;
-                    setManagerId(member.id);
+                    setManagerId(null);
                     setOpenMenu(null);
-                    void save({ manager_id: member.id }, () =>
+                    void save({ manager_id: null }, () =>
                       setManagerId(previous)
                     );
                   }}
                 >
-                  <Avatar userId={member.id} name={member.name} size={20} />
-                  {member.name}
-                  {member.id === managerId && (
-                    <span className={listStyles.menuCheck}>✓</span>
-                  )}
+                  No manager
+                  {!managerId && <span className={listStyles.menuCheck}>✓</span>}
                 </button>
-              ))}
-            </Menu>
+                {members.map((member) => (
+                  <button
+                    key={member.id}
+                    type="button"
+                    className={`${listStyles.menuItem} ${member.id === managerId ? listStyles.menuItemCurrent : ""}`}
+                    onClick={() => {
+                      const previous = managerId;
+                      setManagerId(member.id);
+                      setOpenMenu(null);
+                      void save({ manager_id: member.id }, () =>
+                        setManagerId(previous)
+                      );
+                    }}
+                  >
+                    <Avatar userId={member.id} name={member.name} size={20} />
+                    {member.name}
+                    {member.id === managerId && (
+                      <span className={listStyles.menuCheck}>✓</span>
+                    )}
+                  </button>
+                ))}
+              </Menu>
+            </span>
+          </div>
+        </div>
+
+        <div className={detail.propRow}>
+          <span className={detail.propLabel}>
+            <Building2 size={15} /> Client
           </span>
+          <div className={detail.propValue}>
+            <select
+              className={detail.propControl}
+              value={companyId ?? ""}
+              onChange={(event) => {
+                const previous = companyId;
+                const next = event.target.value || null;
+                setCompanyId(next);
+                void save({ company_id: next }, () => setCompanyId(previous));
+              }}
+              aria-label="Client company"
+            >
+              <option value="">No client linked</option>
+              {companies.map((company) => (
+                <option key={company.id} value={company.id}>
+                  {company.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
 
-          <select
-            className={styles.select}
-            value={companyId ?? ""}
-            onChange={(event) => {
-              const previous = companyId;
-              const next = event.target.value || null;
-              setCompanyId(next);
-              void save({ company_id: next }, () => setCompanyId(previous));
-            }}
-            aria-label="Client company"
-            style={{ width: "auto", minHeight: 30, fontSize: 12 }}
-          >
-            <option value="">No client linked</option>
-            {companies.map((company) => (
-              <option key={company.id} value={company.id}>
-                {company.name}
-              </option>
-            ))}
-          </select>
-
-          <label
-            className={styles.cellMuted}
-            style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
-          >
-            starts
+        <div className={detail.propRow}>
+          <span className={detail.propLabel}>
+            <CalendarDays size={15} /> Start date
+          </span>
+          <div className={detail.propValue}>
             <input
-              className={styles.input}
+              className={detail.propControl}
               type="date"
               value={startDate}
               onChange={(event) => {
@@ -371,16 +412,17 @@ export default function ProjectHeader({
                 );
               }}
               aria-label="Start date"
-              style={{ width: "auto", minHeight: 30, fontSize: 12 }}
             />
-          </label>
-          <label
-            className={styles.cellMuted}
-            style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
-          >
-            due
+          </div>
+        </div>
+
+        <div className={detail.propRow}>
+          <span className={detail.propLabel}>
+            <CalendarDays size={15} /> Due date
+          </span>
+          <div className={detail.propValue}>
             <input
-              className={styles.input}
+              className={detail.propControl}
               type="date"
               value={dueDate}
               onChange={(event) => {
@@ -392,21 +434,56 @@ export default function ProjectHeader({
                 );
               }}
               aria-label="Due date"
-              style={{ width: "auto", minHeight: 30, fontSize: 12 }}
             />
-          </label>
+          </div>
         </div>
-        {error && (
-          <p style={{ color: "#B42318", fontSize: 12, marginTop: 8 }} role="alert">
-            {error}
-          </p>
+
+        {budgetLabel !== undefined && (
+          <div className={detail.propRow}>
+            <span className={detail.propLabel}>
+              <CircleDollarSign size={15} /> Budget
+            </span>
+            <div className={detail.propValue}>
+              {budgetLabel ?? <span className={detail.propMuted}>Empty</span>}
+            </div>
+          </div>
+        )}
+
+        {progressPct !== undefined && (
+          <div className={detail.propRow}>
+            <span className={detail.propLabel}>
+              <Gauge size={15} /> Progress
+            </span>
+            <div className={detail.propValue}>
+              <span className={detail.progressInline}>
+                <span className={styles.progressTrack} style={{ display: "block" }}>
+                  <span
+                    className={styles.progressFill}
+                    style={{ width: `${progressPct}%`, display: "block" }}
+                  />
+                </span>
+              </span>
+              <span>{progressPct}%</span>
+            </div>
+          </div>
+        )}
+
+        {totalTasks !== undefined && (
+          <div className={detail.propRow}>
+            <span className={detail.propLabel}>
+              <ListChecks size={15} /> Tasks
+            </span>
+            <div className={detail.propValue}>
+              {doneCount ?? 0} of {totalTasks} done
+            </div>
+          </div>
         )}
       </div>
-      <div className={styles.headerActions}>
-        <Link href="/control/projects" className={styles.btnGhost}>
-          ← All projects
-        </Link>
-      </div>
+      {error && (
+        <p style={{ color: "#B42318", fontSize: 12, marginTop: 8 }} role="alert">
+          {error}
+        </p>
+      )}
     </header>
   );
 }

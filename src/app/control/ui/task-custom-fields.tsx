@@ -2,6 +2,18 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import {
+  CalendarDays,
+  CircleDot,
+  Clock,
+  Clock3,
+  Flag,
+  FolderKanban,
+  History,
+  Plus,
+  Tag,
+  Users,
+} from "lucide-react";
 import { formatMinutes } from "@/lib/control/people";
 import { CustomFieldTypeIcon, EstimatePickerMenu, Menu, MultiSelectMenu } from "./task-bits";
 import { PRIORITY_META, TASK_STATUS_META, type TaskCustomFieldValue, type TaskCustomFieldValues, type TaskViewMember, type TaskViewTask } from "@/types/control/task-view";
@@ -105,66 +117,87 @@ export default function TaskCustomFields({
     (field) => !field.taskTypeId || field.taskTypeId === taskTypeId
   );
 
-  return (
-    <section className={styles.taskProperties} aria-label="Task type and custom fields">
-      <div className={styles.taskPropertiesHeading}>
-        <p className={styles.modalSectionLabel}>Properties</p>
-        <button type="button" className={styles.addPropertyButton} onClick={() => { setPropertyMenuOpen((open) => !open); setPropertyType(null); setPropertyError(null); }} aria-expanded={propertyMenuOpen || propertyType !== null}>
-          <span aria-hidden="true">＋</span> Add a property
-        </button>
+  // The full task page (the only caller passing showCoreProperties)
+  // gets the Notion document skin: icon-labelled property rows with
+  // no heading, and "+ Add a property" as a ghost row at the end of
+  // the list. The modal renders the original layout, unchanged.
+  const page = showCoreProperties;
+
+  function togglePropertyMenu() {
+    setPropertyMenuOpen((open) => !open);
+    setPropertyType(null);
+    setPropertyError(null);
+  }
+
+  const propertyPicker =
+    propertyMenuOpen && propertyType === null ? (
+      <div className={styles.propertyTypePicker} aria-label="Choose a property type">
+        {PROPERTY_TYPES.map((item) => (
+          <button type="button" key={item.type} onClick={() => { setPropertyType(item.type); setPropertyMenuOpen(false); setPropertyError(null); }}>
+            <span className={styles.propertyTypeIcon}><CustomFieldTypeIcon type={item.type} size={15} /></span>
+            <span><strong>{item.name}</strong><small>{item.hint}</small></span>
+          </button>
+        ))}
       </div>
-      {propertyMenuOpen && propertyType === null && (
-        <div className={styles.propertyTypePicker} aria-label="Choose a property type">
-          {PROPERTY_TYPES.map((item) => (
-            <button type="button" key={item.type} onClick={() => { setPropertyType(item.type); setPropertyMenuOpen(false); setPropertyError(null); }}>
-              <span className={styles.propertyTypeIcon}><CustomFieldTypeIcon type={item.type} size={15} /></span>
-              <span><strong>{item.name}</strong><small>{item.hint}</small></span>
+    ) : null;
+
+  const propertyForm = propertyType ? (
+    <div className={styles.propertyCreateForm}>
+      <div className={styles.propertyCreateTop}><strong>New {PROPERTY_TYPES.find((item) => item.type === propertyType)?.name} property</strong><button type="button" aria-label="Close property form" onClick={() => setPropertyType(null)}>×</button></div>
+      <label>Property name<input autoFocus maxLength={80} value={propertyName} onChange={(event) => setPropertyName(event.target.value)} placeholder="e.g. Thumbnail URL" /></label>
+      {(propertyType === "dropdown" || propertyType === "multi_select") && <label>Options <small>One option per line</small><textarea value={propertyOptions} onChange={(event) => setPropertyOptions(event.target.value)} placeholder={"Not started\nIn progress\nDone"} /></label>}
+      {propertyError && <p className={styles.propertyError} role="alert">{propertyError}</p>}
+      <div className={styles.propertyCreateActions}><button type="button" onClick={() => setPropertyType(null)}>Cancel</button><button type="button" disabled={creatingProperty || !propertyName.trim() || ((propertyType === "dropdown" || propertyType === "multi_select") && !propertyOptions.trim())} onClick={() => void addProperty()}>{creatingProperty ? "Adding…" : "Add property"}</button></div>
+    </div>
+  ) : null;
+
+  return (
+    <section className={`${styles.taskProperties} ${page ? styles.taskPropertiesPage : ""}`} aria-label="Task type and custom fields">
+      {!page && (
+        <>
+          <div className={styles.taskPropertiesHeading}>
+            <p className={styles.modalSectionLabel}>Properties</p>
+            <button type="button" className={styles.addPropertyButton} onClick={togglePropertyMenu} aria-expanded={propertyMenuOpen || propertyType !== null}>
+              <span aria-hidden="true">＋</span> Add a property
             </button>
-          ))}
-        </div>
-      )}
-      {propertyType && (
-        <div className={styles.propertyCreateForm}>
-          <div className={styles.propertyCreateTop}><strong>New {PROPERTY_TYPES.find((item) => item.type === propertyType)?.name} property</strong><button type="button" aria-label="Close property form" onClick={() => setPropertyType(null)}>×</button></div>
-          <label>Property name<input autoFocus maxLength={80} value={propertyName} onChange={(event) => setPropertyName(event.target.value)} placeholder="e.g. Thumbnail URL" /></label>
-          {(propertyType === "dropdown" || propertyType === "multi_select") && <label>Options <small>One option per line</small><textarea value={propertyOptions} onChange={(event) => setPropertyOptions(event.target.value)} placeholder={"Not started\nIn progress\nDone"} /></label>}
-          {propertyError && <p className={styles.propertyError} role="alert">{propertyError}</p>}
-          <div className={styles.propertyCreateActions}><button type="button" onClick={() => setPropertyType(null)}>Cancel</button><button type="button" disabled={creatingProperty || !propertyName.trim() || ((propertyType === "dropdown" || propertyType === "multi_select") && !propertyOptions.trim())} onClick={() => void addProperty()}>{creatingProperty ? "Adding…" : "Add property"}</button></div>
-        </div>
+          </div>
+          {propertyPicker}
+          {propertyForm}
+        </>
       )}
       {showCoreProperties && <>
       <label className={styles.taskPropertyRow}>
-        <span className={styles.railLabel}>Status</span>
+        <span className={styles.railLabel}>{page && <CircleDot size={15} />}Status</span>
         <select className={styles.taskPropertyControl} value={task.status} onChange={(event) => void applyPatch(taskId, { status: event.target.value as TaskViewTask["status"] })}>
           {TASK_STATUS_META.map((status) => <option key={status.value} value={status.value}>{status.label}</option>)}
         </select>
       </label>
       <label className={styles.taskPropertyRow}>
-        <span className={styles.railLabel}>Assign</span>
+        <span className={styles.railLabel}>{page && <Users size={15} />}Assign</span>
         <select className={styles.taskPropertyControl} value={task.assignedTo ?? ""} onChange={(event) => void applyPatch(taskId, { assigned_to: event.target.value || null })}>
           <option value="">Unassigned</option>
           {members.map((member) => <option key={member.id} value={member.id}>{member.name}</option>)}
         </select>
       </label>
       <label className={styles.taskPropertyRow}>
-        <span className={styles.railLabel}>Date</span>
+        <span className={styles.railLabel}>{page && <CalendarDays size={15} />}Date</span>
         <input className={styles.taskPropertyControl} type="date" value={task.dueDate ?? ""} onChange={(event) => void applyPatch(taskId, { due_date: event.target.value || null })} />
       </label>
       <label className={styles.taskPropertyRow}>
-        <span className={styles.railLabel}>Start date</span>
+        <span className={styles.railLabel}>{page && <CalendarDays size={15} />}Start date</span>
         <input className={styles.taskPropertyControl} type="date" value={task.startDate ?? ""} onChange={(event) => void applyPatch(taskId, { start_date: event.target.value || null })} />
       </label>
       <label className={styles.taskPropertyRow}>
-        <span className={styles.railLabel}>Priority</span>
+        <span className={styles.railLabel}>{page && <Flag size={15} />}Priority</span>
         <select className={styles.taskPropertyControl} value={task.priority} onChange={(event) => void applyPatch(taskId, { priority: event.target.value as TaskViewTask["priority"] })}>
           {PRIORITY_META.map((priority) => <option key={priority.value} value={priority.value}>{priority.label}</option>)}
         </select>
       </label>
       <div className={styles.taskPropertyRow}>
-        <span className={styles.railLabel}>Estimate</span>
+        <span className={styles.railLabel}>{page && <Clock3 size={15} />}Estimate</span>
         <span className={styles.menuWrap}>
           <button type="button" className={styles.taskPropertyControl} onClick={() => setEstimateMenuOpen((open) => !open)} aria-expanded={estimateMenuOpen}>
-            {task.estimateMinutes != null && task.estimateMinutes > 0 ? formatMinutes(task.estimateMinutes) : "No estimate"}
+            {task.estimateMinutes != null && task.estimateMinutes > 0 ? formatMinutes(task.estimateMinutes) : page ? "Empty" : "No estimate"}
           </button>
           <Menu open={estimateMenuOpen} onClose={() => setEstimateMenuOpen(false)}>
             <EstimatePickerMenu
@@ -178,22 +211,22 @@ export default function TaskCustomFields({
         </span>
       </div>
       <div className={styles.taskPropertyRow}>
-        <span className={styles.railLabel}>Project</span>
+        <span className={styles.railLabel}>{page && <FolderKanban size={15} />}Project</span>
         <Link href={`/control/projects/${task.projectId}`} className={styles.taskPropertyControl} style={{ textDecoration: "none" }}>
           {task.projectName ?? "Open project"}
         </Link>
       </div>
       <div className={styles.taskPropertyRow}>
-        <span className={styles.railLabel}>Created</span>
+        <span className={styles.railLabel}>{page && <Clock size={15} />}Created</span>
         <span className={styles.taskPropertyControl}>{task.createdAt.slice(0, 10)}</span>
       </div>
       <div className={styles.taskPropertyRow}>
-        <span className={styles.railLabel}>Updated</span>
+        <span className={styles.railLabel}>{page && <History size={15} />}Updated</span>
         <span className={styles.taskPropertyControl}>{task.updatedAt.slice(0, 10)}</span>
       </div>
       </>}
       <label className={styles.taskPropertyRow}>
-        <span className={styles.railLabel}>Task type</span>
+        <span className={styles.railLabel}>{page && <Tag size={15} />}Task type</span>
         <select
           className={styles.railBtn}
           value={taskTypeId ?? ""}
@@ -218,7 +251,7 @@ export default function TaskCustomFields({
                 : [];
               return (
                 <div key={field.id} className={styles.taskPropertyRow}>
-                  <span className={styles.railLabel}>{field.name}</span>
+                  <span className={styles.railLabel}>{page && <CustomFieldTypeIcon type={field.fieldType} size={15} />}{field.name}</span>
                   <span className={styles.menuWrap}>
                     <button
                       type="button"
@@ -230,7 +263,7 @@ export default function TaskCustomFields({
                       }
                       aria-expanded={multiMenuFieldId === field.id}
                     >
-                      {selected.length > 0 ? selected.join(", ") : "Choose…"}
+                      {selected.length > 0 ? selected.join(", ") : page ? "Empty" : "Choose…"}
                     </button>
                     <Menu
                       open={multiMenuFieldId === field.id}
@@ -251,7 +284,7 @@ export default function TaskCustomFields({
             }
             return (
               <label key={field.id} className={styles.taskPropertyRow}>
-                <span className={styles.railLabel}>{field.name}</span>
+                <span className={styles.railLabel}>{page && <CustomFieldTypeIcon type={field.fieldType} size={15} />}{field.name}</span>
                 {field.fieldType === "checkbox" ? (
                   <input
                     type="checkbox"
@@ -264,7 +297,7 @@ export default function TaskCustomFields({
                     value={typeof value === "string" ? value : ""}
                     onChange={(event) => void saveValue(field.id, event.target.value || null)}
                   >
-                    <option value="">Choose…</option>
+                    <option value="">{page ? "Empty" : "Choose…"}</option>
                     {field.options.map((option) => <option key={option} value={option}>{option}</option>)}
                   </select>
                 ) : (
@@ -282,7 +315,7 @@ export default function TaskCustomFields({
                           : raw;
                       if (nextValue !== value) void saveValue(field.id, nextValue);
                     }}
-                    placeholder="Add a value"
+                    placeholder={page ? "Empty" : "Add a value"}
                   />
                 )}
               </label>
@@ -296,6 +329,20 @@ export default function TaskCustomFields({
             ? "Add fields in Tasks → Fields to capture project-specific details."
             : "Choose a task type to show its custom fields."}
         </p>
+      )}
+      {page && (
+        <>
+          {propertyPicker}
+          {propertyForm}
+          <button
+            type="button"
+            className={styles.addPropertyGhost}
+            onClick={togglePropertyMenu}
+            aria-expanded={propertyMenuOpen || propertyType !== null}
+          >
+            <Plus size={15} /> Add a property
+          </button>
+        </>
       )}
     </section>
   );

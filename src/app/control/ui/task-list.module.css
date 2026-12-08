@@ -2112,6 +2112,80 @@
 .taskPropertyRow input[type="checkbox"] { justify-self: start; accent-color: #b42318; }
 .taskPropertiesHeading + .propertyTypePicker, .taskPropertiesHeading + .propertyCreateForm { margin-top: 8px; }
 
+/* ===== Task page property list (Notion document style) =====
+   TaskCustomFields adds .taskPropertiesPage only on the full task
+   page (showCoreProperties); the modal keeps the default skin
+   above. Rows are whitespace-separated (no hairlines), labels are
+   quiet 14px with a small type icon, and the whole row washes
+   warm-grey on hover, Notion-style. */
+.taskPropertiesPage { max-width: none; margin: 2px 0 0; padding: 0; }
+.taskPropertiesPage .taskPropertyRow {
+  grid-template-columns: 170px minmax(0, 1fr);
+  min-height: 38px;
+  border-bottom: none;
+  border-radius: 6px;
+  padding: 2px 8px;
+  margin-left: -8px;
+  margin-right: -8px;
+}
+.taskPropertiesPage .taskPropertyRow:hover { background: rgba(87, 70, 44, 0.045); }
+.taskPropertiesPage .taskPropertyRow .railLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+  font-weight: 450;
+  color: var(--tc-muted);
+  text-transform: none;
+  letter-spacing: normal;
+}
+.taskPropertiesPage .taskPropertyRow .railLabel svg { color: var(--tc-subtle); flex: none; }
+.taskPropertiesPage .taskPropertyControl,
+.taskPropertiesPage .taskPropertyRow .railBtn,
+.taskPropertiesPage .taskPropertyRow .modalAddInput {
+  font-size: 14px;
+  min-height: 32px;
+}
+.taskPropertiesPage .taskPropertyControl:hover,
+.taskPropertiesPage .taskPropertyRow .railBtn:hover {
+  border-color: transparent;
+  background: transparent;
+}
+.taskPropertiesPage .taskPropertyControl:focus,
+.taskPropertiesPage .taskPropertyRow .modalAddInput:focus {
+  border-color: var(--tc-border);
+  background: #fff;
+}
+.taskPropertiesPage .taskCustomFieldGrid { margin-top: 0; }
+.taskPropertiesPage .propertyTypePicker,
+.taskPropertiesPage .propertyCreateForm { margin-top: 10px; }
+.addPropertyGhost {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 6px 0 0 -8px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--tc-subtle);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.addPropertyGhost:hover { background: rgba(87, 70, 44, 0.045); color: var(--tc-muted); }
+@media (max-width: 640px) {
+  .taskPropertiesPage .taskPropertyRow { grid-template-columns: 128px minmax(0, 1fr); }
+}
+
+/* Notion-flavoured comments on the full task page only: the page
+   wraps CommentsSection in .notionComments; the modal's comment
+   skin above is untouched. */
+.notionComments .commentRow { padding: 12px 0; }
+.notionComments .commentText { font-size: 14px; }
+.notionComments .commentComposer { margin-top: 18px; }
+.notionComments .commentInput { background: #fff; border-radius: 10px; }
+
 @media (max-width: 560px) {
   .propertyTypePicker { grid-template-columns: 1fr; max-height: 42vh; overflow-y: auto; }
   .propertyCreateForm { padding: 12px; }

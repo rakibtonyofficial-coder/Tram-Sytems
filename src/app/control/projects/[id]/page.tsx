@@ -538,6 +538,7 @@ export default async function ProjectDetailPage({
 
   return (
     <div className={styles.page}>
+      <div className={detail.docWrap}>
       <ProjectHeader
         projectId={project.id}
         initialName={project.name}
@@ -553,6 +554,10 @@ export default async function ProjectDetailPage({
           id: company.id as string,
           name: company.name as string,
         }))}
+        budgetLabel={budgetLabel}
+        progressPct={progressPct}
+        doneCount={doneCount}
+        totalTasks={tasks.length}
       />
 
       {query.error && (
@@ -592,7 +597,7 @@ export default async function ProjectDetailPage({
       {tab === "overview" ? (
         <>
       <OverviewWidgets data={widgetsData} projectId={project.id} />
-      <section className={styles.panel}>
+      <section className={detail.section}>
         <div
           className={styles.linkRow}
           style={{ justifyContent: "space-between" }}
@@ -613,7 +618,7 @@ export default async function ProjectDetailPage({
         {(timeSummary || budgetLabel || project.manager_id || project.priority) && (
           <div className={styles.stats} style={{ marginTop: 18 }}>
             {timeSummary && (
-              <div className={styles.stat}>
+              <div className={`${styles.stat} ${detail.statPlain}`}>
                 <p className={styles.statLabel}>Time logged</p>
                 <p className={styles.statValue}>
                   {formatMinutes(timeSummary.total)}
@@ -626,14 +631,14 @@ export default async function ProjectDetailPage({
               </div>
             )}
             {budgetLabel && (
-              <div className={styles.stat}>
+              <div className={`${styles.stat} ${detail.statPlain}`}>
                 <p className={styles.statLabel}>Budget</p>
                 <p className={styles.statValue}>{budgetLabel}</p>
                 <p className={styles.statHint}>project budget</p>
               </div>
             )}
             {project.manager_id && (
-              <div className={styles.stat}>
+              <div className={`${styles.stat} ${detail.statPlain}`}>
                 <p className={styles.statLabel}>Manager</p>
                 <p className={styles.statValue}>
                   {memberName.get(project.manager_id) ?? "Team member"}
@@ -642,7 +647,7 @@ export default async function ProjectDetailPage({
               </div>
             )}
             {project.priority && (
-              <div className={styles.stat}>
+              <div className={`${styles.stat} ${detail.statPlain}`}>
                 <p className={styles.statLabel}>Priority</p>
                 <p className={styles.statValue}>{project.priority}</p>
                 <p className={styles.statHint}>delivery priority</p>
@@ -657,9 +662,9 @@ export default async function ProjectDetailPage({
         )}
       </section>
 
-      <details className={styles.panel}>
+      <details className={detail.section}>
         <summary
-          className={styles.panelTitle}
+          className={detail.sectionTitle}
           style={{ cursor: "pointer" }}
         >
           Budget &amp; description
@@ -720,8 +725,8 @@ export default async function ProjectDetailPage({
         </form>
       </details>
 
-      <section className={styles.panel}>
-        <h2 className={styles.panelTitle}>Milestones</h2>
+      <section className={detail.section}>
+        <h2 className={detail.sectionTitle}>Milestones</h2>
         {milestones === null ? (
           <MigrationNote>
             Milestones arrive with the Projects depth migration.
@@ -838,8 +843,8 @@ export default async function ProjectDetailPage({
         )}
       </section>
 
-      <section className={styles.panel}>
-        <h2 className={styles.panelTitle}>Team</h2>
+      <section className={detail.section}>
+        <h2 className={detail.sectionTitle}>Team</h2>
         <p className={styles.panelHint}>
           The creator and manager are always on the project; add other
           workspace members below.
@@ -917,8 +922,8 @@ export default async function ProjectDetailPage({
         )}
       </section>
 
-      <section className={styles.panel}>
-        <h2 className={styles.panelTitle}>Files</h2>
+      <section className={detail.section}>
+        <h2 className={detail.sectionTitle}>Files</h2>
         {projectFiles === null ? (
           <MigrationNote>
             Project files arrive with the Projects depth migration.
@@ -1002,8 +1007,8 @@ export default async function ProjectDetailPage({
           currentUserId={context.userId}
         />
       ) : tab === "timeline" ? (
-        <section className={styles.panel}>
-          <h2 className={styles.panelTitle}>Timeline</h2>
+        <section className={detail.section}>
+          <h2 className={detail.sectionTitle}>Timeline</h2>
           <ProjectTimeline
             projectId={project.id}
             initialTasks={tasks.map((task) => ({
@@ -1026,8 +1031,8 @@ export default async function ProjectDetailPage({
         </section>
       ) : (
         <>
-          <section className={styles.panel}>
-            <h2 className={styles.panelTitle}>Docs</h2>
+          <section className={detail.section}>
+            <h2 className={detail.sectionTitle}>Docs</h2>
             <p className={styles.panelHint}>
               Project notes and documents, Notion-style — Markdown with
               in-place editing and autosave, kept with the project.
@@ -1113,6 +1118,7 @@ export default async function ProjectDetailPage({
           )}
         </>
       )}
+      </div>
     </div>
   );
 }
