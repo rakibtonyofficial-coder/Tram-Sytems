@@ -145,10 +145,9 @@ export function parseNodes(raw: unknown): WorkflowNode[] {
 export function countActionNodes(nodes: WorkflowNode[]): number {
   let count = 0;
   for (const node of nodes) {
+    count += 1;
     if (isConditionNode(node)) {
       count += countActionNodes(node.then) + countActionNodes(node.else);
-    } else {
-      count += 1;
     }
   }
   return count;
