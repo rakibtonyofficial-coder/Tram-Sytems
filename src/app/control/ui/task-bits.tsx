@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { formatMinutes } from "@/lib/control/people";
 import type { TaskPriority } from "@/types/control/projects";
 import {
@@ -152,6 +152,16 @@ const DUE_FORMAT_YEAR = new Intl.DateTimeFormat("en-US", {
 
 export function todayStr(): string {
   return new Date().toISOString().slice(0, 10);
+}
+
+/** Stable during prerender; hydrate the local day after mount. */
+export function useToday(): string {
+  const [today, setToday] = useState("1970-01-01");
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => setToday(todayStr()));
+    return () => window.cancelAnimationFrame(frame);
+  }, []);
+  return today;
 }
 
 export function dueLabel(dueDate: string, today: string): string {
@@ -354,7 +364,7 @@ export function DatePickerMenu({
   label: string;
   onPick: (date: string | null) => void;
 }) {
-  const today = todayStr();
+  const today = useToday();
   return (
     <div className={styles.menuPad}>
       <p className={styles.menuLabel}>{label}</p>

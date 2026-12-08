@@ -95,3 +95,42 @@
   .detailSidebar { grid-template-columns: minmax(0,1fr); padding: 15px 14px; }
   .sidebarTitle { grid-column: auto; }
 }
+
+/* A quieter, document-first task page: title, properties, discussion,
+   then the editable body, while keeping project tools in the side rail. */
+.detailFrame { max-width: 1260px; border-color: #eceef1; border-radius: 12px; box-shadow: 0 5px 22px rgba(27,35,52,.035); }
+.detailGrid { grid-template-columns: minmax(0, 1fr) 270px; }
+.detailMain { max-width: 880px; padding: 38px clamp(24px, 7vw, 96px) 72px; }
+.detailTitle { min-height: 0; margin: 0 0 10px -10px; padding: 2px 10px; font-size: clamp(34px, 4.2vw, 48px); line-height: 1.12; letter-spacing: -.05em; }
+.taskEyebrow { margin: 0 0 6px; }
+.descriptionCard { margin-top: 22px; padding: 18px 0 0; border: 0; border-top: 1px solid #e9eaee; border-radius: 0; background: transparent; box-shadow: none; }
+.descriptionCard .sectionHeading { gap: 0; margin: 0 0 11px; }
+.descriptionCard .sectionIcon, .descriptionCard .sectionHeading p { display: none; }
+.descriptionCard .sectionHeading h2 { color: #868c97; font-size: 11px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; }
+.descriptionCard .taskEditorToolbar { border: 0; border-bottom: 1px solid #eceef1; border-radius: 0; background: transparent; }
+.descriptionCard .taskEditorArea { min-height: 245px; padding: 15px 3px; border: 0; border-radius: 0; background: transparent; font-size: 15px; line-height: 1.8; }
+.descriptionCard .taskEditorArea:focus { border: 0; box-shadow: none; }
+.descriptionCard .descriptionPreview { min-height: 220px; padding: 16px 3px; font-size: 15px; line-height: 1.8; }
+.editorFoot { border: 0; padding-top: 0; }
+.inlineComments { max-width: 780px; margin-top: 5px; padding: 4px 0 21px; border-bottom: 1px solid #eceef1; }
+.inlineComments .sectionHeading { margin-bottom: 8px; }
+.inlineComments .sectionHeading h2 { color: #868c97; font-size: 11px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; }
+.inlineComments .sectionIcon { display: none; }
+.inlineComments .progressCount { margin-left: auto; }
+.contentSection { margin-top: 28px; }
+.detailSidebar { border-left-color: #f0f1f3; background: #fcfcfd; }
+.detailSidebar .duplicateProperty { display: none; }
+
+@media (max-width: 900px) {
+  .detailMain { padding: 30px clamp(20px, 6vw, 54px) 45px; }
+  .detailSidebar { padding-top: 12px; }
+}
+@media (max-width: 560px) {
+  .detailFrame { border-radius: 10px; }
+  .detailMain { padding: 24px 18px 34px; }
+  .detailTitle { font-size: clamp(32px, 9vw, 42px); }
+  .descriptionCard { margin-top: 18px; }
+  .descriptionCard .taskEditorArea { min-height: 220px; font-size: 15px; }
+  .inlineComments { padding-bottom: 17px; }
+  .detailSidebar { display: grid; grid-template-columns: 1fr; }
+}

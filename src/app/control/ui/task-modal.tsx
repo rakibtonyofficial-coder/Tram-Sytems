@@ -30,7 +30,7 @@ import {
   StatusPickerMenu,
   StatusPill,
   dueLabel,
-  todayStr,
+  useToday,
 } from "./task-bits";
 import {
   CommentsSection,
@@ -384,7 +384,7 @@ export default function TaskModal({
     }
   }
 
-  const today = todayStr();
+  const today = useToday();
 
   return (
     <div className={styles.modalOverlay}>
@@ -499,6 +499,8 @@ export default function TaskModal({
             taskId={task.id}
             taskTypeId={task.taskTypeId}
             values={task.customFieldValues}
+            task={task}
+            members={members}
             applyPatch={applyPatch}
           />
 

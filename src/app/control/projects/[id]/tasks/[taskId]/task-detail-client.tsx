@@ -28,10 +28,8 @@ import {
   Menu,
   PriorityFlag,
   PriorityPickerMenu,
-  StatusPickerMenu,
-  StatusPill,
   dueLabel,
-  todayStr,
+  useToday,
 } from "../../../../ui/task-bits";
 import {
   CommentsSection,
@@ -49,7 +47,6 @@ import TaskDescriptionEditor from "../../../../ui/task-description-editor";
 import pageStyles from "./task-detail-page.module.css";
 
 type MenuKind =
-  | "status"
   | "assignee"
   | "priority"
   | "due"
@@ -260,7 +257,7 @@ export default function TaskDetailClient({
     }
   }
 
-  const today = todayStr();
+  const today = useToday();
 
   return (
     <div className={`${styles.pageDetail} ${pageStyles.detailFrame}`}>
@@ -278,20 +275,6 @@ export default function TaskDetailClient({
       </div>
       <div className={`${styles.modalBody} ${pageStyles.detailGrid}`}>
         <div className={`${styles.modalMain} ${pageStyles.detailMain}`}>
-          <div className={pageStyles.taskEyebrow}>
-            <span className={styles.menuWrap}>
-              <StatusPill
-                status={task.status}
-                onClick={() => setMenu(menu === "status" ? null : "status")}
-              />
-              <Menu open={menu === "status"} onClose={() => setMenu(null)}>
-                <StatusPickerMenu current={task.status} openBlockerCount={task.openBlockerCount} onPick={(status) => { setMenu(null); void applyPatch(task.id, { status }); }} />
-              </Menu>
-            </span>
-            <span className={pageStyles.eyebrowDivider} />
-            <span className={pageStyles.eyebrowHint}>Keep the work and context together</span>
-          </div>
-
           <textarea
             className={`${styles.modalTitle} ${pageStyles.detailTitle}`}
             value={titleDraft}
@@ -301,6 +284,28 @@ export default function TaskDetailClient({
             onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); (event.target as HTMLTextAreaElement).blur(); } }}
             aria-label="Task title"
           />
+
+          <TaskCustomFields
+            taskId={task.id}
+            taskTypeId={task.taskTypeId}
+            values={task.customFieldValues}
+            task={task}
+            members={members}
+            showCoreProperties
+            applyPatch={applyPatch}
+          />
+
+          <section className={`${pageStyles.contentSection} ${pageStyles.inlineComments}`}>
+            <div className={pageStyles.sectionHeading}><div><h2>Comments</h2></div><span className={pageStyles.progressCount}>{detail.comments.length} updates</span></div>
+            <CommentsSection
+              key={task.id}
+              taskId={task.id}
+              currentUserId={currentUserId}
+              currentUserName={memberName(currentUserId)}
+              initialComments={detail.comments}
+              onError={onError}
+            />
+          </section>
 
           <section className={pageStyles.descriptionCard}>
             <div className={pageStyles.sectionHeading}>
@@ -318,13 +323,6 @@ export default function TaskDetailClient({
             />
             <div className={pageStyles.editorFoot}><span>Changes save when you leave the editor</span><span>{descDraft.length} characters</span></div>
           </section>
-
-          <TaskCustomFields
-            taskId={task.id}
-            taskTypeId={task.taskTypeId}
-            values={task.customFieldValues}
-            applyPatch={applyPatch}
-          />
 
           <section className={pageStyles.contentSection}>
             <div className={pageStyles.sectionHeading}>
@@ -390,22 +388,11 @@ export default function TaskDetailClient({
           </div>
 
           </section>
-          <section className={pageStyles.contentSection}>
-          <div className={pageStyles.sectionHeading}><div className={pageStyles.sectionIcon}><Users size={16} /></div><div><h2>Updates</h2><p>Comments and decisions for this task</p></div><span className={pageStyles.progressCount}>{detail.comments.length} updates</span></div>
-          <CommentsSection
-            key={task.id}
-            taskId={task.id}
-            currentUserId={currentUserId}
-            currentUserName={memberName(currentUserId)}
-            initialComments={detail.comments}
-            onError={onError}
-          />
-          </section>
         </div>
 
         <aside className={`${styles.modalRail} ${pageStyles.detailSidebar}`}>
-          <div className={pageStyles.sidebarTitle}>Task properties</div>
-          <div>
+          <div className={pageStyles.sidebarTitle}>More task details</div>
+          <div className={pageStyles.duplicateProperty}>
             <p className={styles.railLabel}><Users size={13} /> People</p>
             <span className={styles.menuWrap}>
               <button
@@ -451,7 +438,7 @@ export default function TaskDetailClient({
             )}
           </div>
 
-          <div>
+          <div className={pageStyles.duplicateProperty}>
             <p className={styles.railLabel}>Priority</p>
             <span className={styles.menuWrap}>
               <button
@@ -475,7 +462,7 @@ export default function TaskDetailClient({
             </span>
           </div>
 
-          <div>
+          <div className={pageStyles.duplicateProperty}>
             <p className={styles.railLabel}><CalendarDays size={13} /> Start date</p>
             <span className={styles.menuWrap}>
               <button
@@ -502,7 +489,7 @@ export default function TaskDetailClient({
             </span>
           </div>
 
-          <div>
+          <div className={pageStyles.duplicateProperty}>
             <p className={styles.railLabel}><CalendarDays size={13} /> Due date</p>
             <span className={styles.menuWrap}>
               <button

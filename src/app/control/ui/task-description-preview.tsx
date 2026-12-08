@@ -1,3 +1,4 @@
+import Image from "next/image";
 import styles from "./task-list.module.css";
 
 function inlineContent(text: string, keyPrefix: string) {
@@ -34,7 +35,7 @@ export default function TaskDescriptionPreview({ value, onChange }: { value: str
     if (!line.trim()) { blocks.push(<div key={key} className={styles.previewSpacer} />); continue; }
     if (/^---+$/.test(line.trim())) { blocks.push(<hr key={key} />); continue; }
     const image = line.match(/^!\[([^\]]*)\]\((https:\/\/[^)]+)\)$/);
-    if (image) { blocks.push(<figure key={key} className={styles.previewImage}><img src={image[2]} alt={image[1] || "Task attachment"} /><figcaption>{image[1]}</figcaption></figure>); continue; }
+    if (image) { blocks.push(<figure key={key} className={styles.previewImage}><Image src={image[2]} alt={image[1] || "Task attachment"} width={1200} height={800} unoptimized /><figcaption>{image[1]}</figcaption></figure>); continue; }
     const toggle = line.match(/^> \[!toggle\] (.*)$/);
     if (toggle) {
       const details: string[] = [];

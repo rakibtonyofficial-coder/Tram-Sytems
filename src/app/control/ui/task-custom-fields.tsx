@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { TaskCustomFieldValue, TaskCustomFieldValues } from "@/types/control/task-view";
+import { PRIORITY_META, TASK_STATUS_META, type TaskCustomFieldValue, type TaskCustomFieldValues, type TaskViewMember, type TaskViewTask } from "@/types/control/task-view";
 import { createTaskCustomFieldInline, getTaskFieldConfigInline } from "../tasks/inline-actions";
 import type { TaskPatch } from "@/types/control/task-view";
 import type { TaskCustomFieldType } from "@/types/control/task-view";
@@ -22,11 +22,17 @@ export default function TaskCustomFields({
   taskId,
   taskTypeId,
   values,
+  task,
+  members,
+  showCoreProperties = false,
   applyPatch,
 }: {
   taskId: string;
   taskTypeId: string | null;
   values: TaskCustomFieldValues;
+  task: TaskViewTask;
+  members: TaskViewMember[];
+  showCoreProperties?: boolean;
   applyPatch: (taskId: string, patch: TaskPatch) => Promise<boolean>;
 }) {
   const [config, setConfig] = useState<Awaited<ReturnType<typeof getTaskFieldConfigInline>> | null>(null);
@@ -96,7 +102,7 @@ export default function TaskCustomFields({
   return (
     <section className={styles.taskProperties} aria-label="Task type and custom fields">
       <div className={styles.taskPropertiesHeading}>
-        <p className={styles.modalSectionLabel}>Task properties</p>
+        <p className={styles.modalSectionLabel}>Properties</p>
         <button type="button" className={styles.addPropertyButton} onClick={() => { setPropertyMenuOpen((open) => !open); setPropertyType(null); setPropertyError(null); }} aria-expanded={propertyMenuOpen || propertyType !== null}>
           <span aria-hidden="true">＋</span> Add a property
         </button>
@@ -120,7 +126,36 @@ export default function TaskCustomFields({
           <div className={styles.propertyCreateActions}><button type="button" onClick={() => setPropertyType(null)}>Cancel</button><button type="button" disabled={creatingProperty || !propertyName.trim() || (propertyType === "dropdown" && !propertyOptions.trim())} onClick={() => void addProperty()}>{creatingProperty ? "Adding…" : "Add property"}</button></div>
         </div>
       )}
-      <label style={{ display: "grid", gap: 6, maxWidth: 360 }}>
+      {showCoreProperties && <>
+      <label className={styles.taskPropertyRow}>
+        <span className={styles.railLabel}>Status</span>
+        <select className={styles.taskPropertyControl} value={task.status} onChange={(event) => void applyPatch(taskId, { status: event.target.value as TaskViewTask["status"] })}>
+          {TASK_STATUS_META.map((status) => <option key={status.value} value={status.value}>{status.label}</option>)}
+        </select>
+      </label>
+      <label className={styles.taskPropertyRow}>
+        <span className={styles.railLabel}>Assign</span>
+        <select className={styles.taskPropertyControl} value={task.assignedTo ?? ""} onChange={(event) => void applyPatch(taskId, { assigned_to: event.target.value || null })}>
+          <option value="">Unassigned</option>
+          {members.map((member) => <option key={member.id} value={member.id}>{member.name}</option>)}
+        </select>
+      </label>
+      <label className={styles.taskPropertyRow}>
+        <span className={styles.railLabel}>Date</span>
+        <input className={styles.taskPropertyControl} type="date" value={task.dueDate ?? ""} onChange={(event) => void applyPatch(taskId, { due_date: event.target.value || null })} />
+      </label>
+      <label className={styles.taskPropertyRow}>
+        <span className={styles.railLabel}>Start date</span>
+        <input className={styles.taskPropertyControl} type="date" value={task.startDate ?? ""} onChange={(event) => void applyPatch(taskId, { start_date: event.target.value || null })} />
+      </label>
+      <label className={styles.taskPropertyRow}>
+        <span className={styles.railLabel}>Priority</span>
+        <select className={styles.taskPropertyControl} value={task.priority} onChange={(event) => void applyPatch(taskId, { priority: event.target.value as TaskViewTask["priority"] })}>
+          {PRIORITY_META.map((priority) => <option key={priority.value} value={priority.value}>{priority.label}</option>)}
+        </select>
+      </label>
+      </>}
+      <label className={styles.taskPropertyRow}>
         <span className={styles.railLabel}>Task type</span>
         <select
           className={styles.railBtn}
@@ -137,11 +172,11 @@ export default function TaskCustomFields({
       </label>
 
       {visibleFields.length > 0 && (
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 12, marginTop: 12 }}>
+        <div className={styles.taskCustomFieldGrid}>
           {visibleFields.map((field) => {
             const value = values[field.id];
             return (
-              <label key={field.id} style={{ display: "grid", gap: 6 }}>
+              <label key={field.id} className={styles.taskPropertyRow}>
                 <span className={styles.railLabel}>{field.name}</span>
                 {field.fieldType === "checkbox" ? (
                   <input

@@ -38,7 +38,7 @@ import {
   StatusPill,
   dueLabel,
   isOverdue,
-  todayStr,
+  useToday,
 } from "./task-bits";
 import TaskModal from "./task-modal";
 import {
@@ -418,7 +418,7 @@ function TaskRow({
   gridStyle: CSSProperties;
 }) {
   const [menu, setMenu] = useState<CellMenu>(null);
-  const today = todayStr();
+  const today = useToday();
   const done = task.status === "done";
   const overdue = isOverdue(task.dueDate, task.status, today);
   const subtaskDone = task.subtasks.filter((s) => s.status === "done").length;
@@ -667,14 +667,16 @@ function CustomFieldCell({ field, task, applyPatch }: {
   applyPatch: (taskId: string, patch: TaskPatch) => Promise<boolean>;
 }) {
   const value = task.customFieldValues[field.id] ?? null;
-  const [draft, setDraft] = useState(value == null ? "" : String(value));
-  useEffect(() => setDraft(value == null ? "" : String(value)), [value]);
+  const [draft, setDraft] = useState<{ source: typeof value; value: string } | null>(null);
+  const visibleDraft = draft && Object.is(draft.source, value)
+    ? draft.value
+    : value == null ? "" : String(value);
   const save = (next: string | number | boolean | null) => {
     void applyPatch(task.id, { custom_field_values: { ...task.customFieldValues, [field.id]: next } });
   };
   if (field.fieldType === "checkbox") return <span className={styles.customFieldCell}><input aria-label={field.name} type="checkbox" checked={value === true} onChange={(event) => save(event.target.checked)} /></span>;
   if (field.fieldType === "dropdown") return <span className={styles.customFieldCell}><select aria-label={field.name} value={typeof value === "string" ? value : ""} onChange={(event) => save(event.target.value || null)}><option value="">—</option>{field.options.map((option) => <option key={option} value={option}>{option}</option>)}</select></span>;
-  return <span className={styles.customFieldCell}><input aria-label={field.name} type={field.fieldType === "number" ? "number" : field.fieldType === "date" ? "date" : field.fieldType === "url" ? "url" : field.fieldType === "email" ? "email" : field.fieldType === "phone" ? "tel" : "text"} value={draft} placeholder="—" onChange={(event) => setDraft(event.target.value)} onBlur={() => save(draft === "" ? null : field.fieldType === "number" ? Number(draft) : draft)} onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} /></span>;
+  return <span className={styles.customFieldCell}><input aria-label={field.name} type={field.fieldType === "number" ? "number" : field.fieldType === "date" ? "date" : field.fieldType === "url" ? "url" : field.fieldType === "email" ? "email" : field.fieldType === "phone" ? "tel" : "text"} value={visibleDraft} placeholder="—" onChange={(event) => setDraft({ source: value, value: event.target.value })} onBlur={() => save(visibleDraft === "" ? null : field.fieldType === "number" ? Number(visibleDraft) : visibleDraft)} onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} /></span>;
 }
 
 /**
@@ -701,7 +703,7 @@ function SubtaskRow({
   const [menu, setMenu] = useState<CellMenu>(null);
   const [editingTitle, setEditingTitle] = useState(false);
   const [titleDraft, setTitleDraft] = useState(subtask.title);
-  const today = todayStr();
+  const today = useToday();
   const done = subtask.status === "done";
   const overdue = isOverdue(subtask.dueDate, subtask.status, today);
 
@@ -1161,7 +1163,7 @@ export function TaskListView({
     ? (tasks.find((task) => task.id === modalTaskId) ?? null)
     : null;
 
-  const today = todayStr();
+  const today = useToday();
   const visibleTasks = filterTaskList(tasks, controls, currentUserId, today);
   const groups = groupTaskList(visibleTasks, controls.groupBy, members).map(
     (group) => ({ ...group, tasks: sortTaskList(group.tasks, controls.sortBy) })

@@ -41,19 +41,25 @@ export default function TaskDescriptionEditor({
   ariaLabel?: string;
 }) {
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const blockButtonRef = useRef<HTMLButtonElement>(null);
+  const selectionRef = useRef({ start: 0, end: 0 });
   const [preview, setPreview] = useState(false);
   const [blockMenu, setBlockMenu] = useState(false);
+  const [blockSearch, setBlockSearch] = useState("");
+  const [blockMenuPosition, setBlockMenuPosition] = useState({ top: 72, left: 24 });
   const [driveLinkOpen, setDriveLinkOpen] = useState(false);
   const [driveUrl, setDriveUrl] = useState("");
   const [linkOpen, setLinkOpen] = useState(false);
   const [linkLabel, setLinkLabel] = useState("");
   const [linkUrl, setLinkUrl] = useState("");
+  const filteredBlocks = BLOCKS.filter((block) =>
+    `${block.label} ${block.description}`.toLowerCase().includes(blockSearch.toLowerCase().trim())
+  );
 
   function insert(before: string, after = "", prefixLine = false): string {
     const input = inputRef.current;
-    if (!input) return value;
-    const start = input.selectionStart;
-    const end = input.selectionEnd;
+    const start = input?.selectionStart ?? selectionRef.current.start;
+    const end = input?.selectionEnd ?? selectionRef.current.end;
     const selected = value.slice(start, end);
     const lineStart = value.lastIndexOf("\n", start - 1) + 1;
     const prefix = prefixLine && start !== lineStart ? "\n" : "";
@@ -61,41 +67,62 @@ export default function TaskDescriptionEditor({
     const next = `${value.slice(0, start)}${prefix}${before}${body}${after}${value.slice(end)}`;
     const cursor = start + prefix.length + before.length + body.length + after.length;
     onChange(next);
+    onCommit?.(next);
+    selectionRef.current = { start: cursor, end: cursor };
     requestAnimationFrame(() => {
-      input.focus();
-      input.setSelectionRange(cursor, cursor);
+      const editor = inputRef.current;
+      if (editor) { editor.focus(); editor.setSelectionRange(cursor, cursor); }
     });
     return next;
   }
 
   function addBlock(markdown: string): string {
     const input = inputRef.current;
-    if (!input) return value;
-    const start = input.selectionStart;
-    const end = input.selectionEnd;
+    const start = input?.selectionStart ?? selectionRef.current.start;
+    const end = input?.selectionEnd ?? selectionRef.current.end;
     const beforeText = value.slice(0, start);
     const afterText = value.slice(end);
     const beforeBreak = beforeText && !beforeText.endsWith("\n") ? "\n" : "";
     const afterBreak = afterText && !afterText.startsWith("\n") ? "\n" : "";
     const next = `${beforeText}${beforeBreak}${markdown}${afterBreak}${afterText}`;
     onChange(next);
+    onCommit?.(next);
     setBlockMenu(false);
+    setBlockSearch("");
+    setPreview(false);
+    const cursor = start + beforeBreak.length + markdown.length;
+    selectionRef.current = { start: cursor, end: cursor };
     requestAnimationFrame(() => {
-      input.focus();
-      const cursor = start + beforeBreak.length + markdown.length;
-      input.setSelectionRange(cursor, cursor);
+      const editor = inputRef.current;
+      if (editor) { editor.focus(); editor.setSelectionRange(cursor, cursor); }
     });
     return next;
   }
 
+  function openBlockMenu(from: "button" | "slash") {
+    const anchor = from === "button" ? blockButtonRef.current : inputRef.current;
+    const rect = anchor?.getBoundingClientRect();
+    if (rect) {
+      const width = Math.min(310, window.innerWidth - 24);
+      setBlockMenuPosition({
+        top: Math.min(rect.bottom + 7, window.innerHeight - 180),
+        left: Math.max(12, Math.min(rect.left, window.innerWidth - width - 12)),
+      });
+    }
+    setBlockSearch("");
+    setBlockMenu(true);
+  }
+
   function handleSlash(event: KeyboardEvent<HTMLTextAreaElement>) {
-    if (event.key === "Escape") setBlockMenu(false);
+    if (event.key === "Escape") { setBlockMenu(false); setBlockSearch(""); }
     if (event.key !== "/" || event.currentTarget.selectionStart !== event.currentTarget.selectionEnd) return;
     const caret = event.currentTarget.selectionStart;
-    const lineStart = value.lastIndexOf("\n", caret - 1) + 1;
-    if (!value.slice(lineStart, caret).trim()) {
+    const previous = value[caret - 1] ?? "";
+    const insideWebAddress = /https?:\/\/\S*$/i.test(value.slice(0, caret));
+    if ((!previous || !/[\p{L}\p{N}_]/u.test(previous)) && !insideWebAddress) {
       event.preventDefault();
-      setBlockMenu(true);
+      selectionRef.current = { start: caret, end: caret };
+      openBlockMenu("slash");
     }
   }
 
@@ -125,8 +152,8 @@ export default function TaskDescriptionEditor({
     <div className={styles.taskDescriptionEditor} data-task-description-editor>
       <div className={`${styles.taskEditorToolbar} ${className ?? ""}`} aria-label="Description blocks and formatting">
         <span className={styles.menuWrap}>
-          <button type="button" className={styles.addBlockButton} onMouseDown={(event) => event.preventDefault()} onClick={() => setBlockMenu((open) => !open)} aria-expanded={blockMenu}><Plus size={15} /> Add block <ChevronDown size={13} /></button>
-          {blockMenu && <div className={styles.blockPicker} role="menu">{BLOCKS.map((block) => { const Icon = block.icon; return <button key={block.type} type="button" role="menuitem" onMouseDown={(event) => event.preventDefault()} onClick={() => addBlock(block.markdown)}><Icon size={16} /><span><strong>{block.label}</strong><small>{block.description}</small></span></button>; })}</div>}
+          <button ref={blockButtonRef} type="button" className={styles.addBlockButton} onMouseDown={(event) => event.preventDefault()} onClick={() => blockMenu ? setBlockMenu(false) : openBlockMenu("button")} aria-expanded={blockMenu}><Plus size={15} /> Add block <ChevronDown size={13} /></button>
+          {blockMenu && <div className={styles.blockPicker} style={{ position: "fixed", top: blockMenuPosition.top, left: blockMenuPosition.left }} role="menu"><input className={styles.blockSearch} autoFocus value={blockSearch} onChange={(event) => setBlockSearch(event.target.value)} placeholder="Search blocks…" aria-label="Search content blocks" />{filteredBlocks.length ? filteredBlocks.map((block) => { const Icon = block.icon; return <button key={block.type} type="button" role="menuitem" onMouseDown={(event) => event.preventDefault()} onClick={() => addBlock(block.markdown)}><Icon size={16} /><span><strong>{block.label}</strong><small>{block.description}</small></span></button>; }) : <p className={styles.blockEmpty}>No matching blocks</p>}</div>}
         </span>
         <i />
         <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => insert("# ", "", true)} title="Heading 1"><Heading1 size={16} /></button>
@@ -146,7 +173,7 @@ export default function TaskDescriptionEditor({
       {preview ? (
         <TaskDescriptionPreview value={value} onChange={(next) => { onChange(next); onCommit?.(next); }} />
       ) : (
-        <textarea ref={inputRef} className={`${styles.descArea} ${styles.taskEditorArea}`} value={value} placeholder={placeholder} onChange={(event) => onChange(event.target.value)} onBlur={(event) => { const editor = event.currentTarget.closest("[data-task-description-editor]"); if (!editor?.contains(event.relatedTarget as Node | null)) onBlur(); }} onKeyDown={handleSlash} aria-label={ariaLabel} />
+        <textarea ref={inputRef} className={`${styles.descArea} ${styles.taskEditorArea}`} value={value} placeholder={placeholder} onSelect={(event) => { selectionRef.current = { start: event.currentTarget.selectionStart, end: event.currentTarget.selectionEnd }; }} onClick={(event) => { selectionRef.current = { start: event.currentTarget.selectionStart, end: event.currentTarget.selectionEnd }; }} onChange={(event) => { selectionRef.current = { start: event.currentTarget.selectionStart, end: event.currentTarget.selectionEnd }; onChange(event.target.value); }} onBlur={(event) => { const editor = event.currentTarget.closest("[data-task-description-editor]"); if (!editor?.contains(event.relatedTarget as Node | null)) onBlur(); }} onKeyDown={handleSlash} aria-label={ariaLabel} />
       )}
       {!preview && <div className={styles.editorHelp}><span>Type <kbd>/</kbd> on a new line to add a block</span><span>{value.length} characters</span></div>}
     </div>
