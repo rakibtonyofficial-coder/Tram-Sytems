@@ -142,13 +142,15 @@
   margin: 0;
 }
 
-/* Embed mode (?embed=1): no page chrome at all — the form sits
-   directly on the host page's background. */
+/* Embed mode (?embed=1): no page chrome, but the form carries its
+   own warm-white background so labels stay readable on any host
+   page, light or dark. */
 .shellEmbed {
   font-family: var(--font-sans), Inter, -apple-system, "Segoe UI", sans-serif;
-  background: transparent;
+  background: #FAF6EF;
   color: #211D19;
-  padding: 4px;
+  min-height: 100vh;
+  padding: 16px;
 }
 
 .shellEmbed .form,
