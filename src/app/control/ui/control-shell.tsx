@@ -204,20 +204,25 @@ function groupsContaining(pathname: string) {
 }
 
 // Close-on-outside-click behaviour for the topbar dropdown menus.
-function useMenu() {
+// `anchorRef` marks a second trigger element as "inside" the menu:
+// the sidebar workspace switcher opens the profile menu but lives
+// outside the topbar wrapper, so without this its own mousedown
+// would close the menu before its click could toggle it.
+function useMenu(anchorRef?: React.RefObject<HTMLElement | null>) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!open) return;
     function onPointerDown(event: MouseEvent) {
-      if (ref.current && !ref.current.contains(event.target as Node)) {
-        setOpen(false);
-      }
+      const target = event.target as Node;
+      if (ref.current?.contains(target)) return;
+      if (anchorRef?.current?.contains(target)) return;
+      setOpen(false);
     }
     document.addEventListener("mousedown", onPointerDown);
     return () => document.removeEventListener("mousedown", onPointerDown);
-  }, [open ]);
+  }, [open, anchorRef]);
 
   return { open, setOpen, ref };
 }
@@ -278,6 +283,7 @@ export default function ControlShell({
   const [openGroups, setOpenGroups] = useState<string[]>(() =>
     groupsContaining(pathname),
   );
+  const profileAnchorRef = useRef<HTMLButtonElement>(null);
   const {
     open: createOpen,
     setOpen: setCreateOpen,
@@ -287,7 +293,7 @@ export default function ControlShell({
     open: profileOpen,
     setOpen: setProfileOpen,
     ref: profileRef,
-  } = useMenu();
+  } = useMenu(profileAnchorRef);
 
   // Keep the group containing the current route expanded, and close the
   // topbar menus whenever the route changes (render-time state reset).
@@ -363,7 +369,7 @@ export default function ControlShell({
           </button>
         </div>
 
-        <button type="button" className="tc-workspace" onClick={() => { setCreateOpen(false); setProfileOpen(true); }}>
+        <button type="button" className="tc-workspace" ref={profileAnchorRef} aria-expanded={profileOpen} onClick={() => { setCreateOpen(false); setProfileOpen(!profileOpen); }}>
           <div className="tc-workspace-icon">B</div>
           {!collapsed && (
             <>

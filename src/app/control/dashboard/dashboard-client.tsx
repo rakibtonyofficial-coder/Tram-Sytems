@@ -221,20 +221,25 @@ function groupsContainingActive() {
 }
 
 // Close-on-outside-click behaviour for the topbar dropdown menus.
-function useMenu() {
+// `anchorRef` marks a second trigger element as "inside" the menu:
+// the sidebar workspace switcher opens the profile menu but lives
+// outside the topbar wrapper, so without this its own mousedown
+// would close the menu before its click could toggle it.
+function useMenu(anchorRef?: React.RefObject<HTMLElement | null>) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!open) return;
     function onPointerDown(event: MouseEvent) {
-      if (ref.current && !ref.current.contains(event.target as Node)) {
-        setOpen(false);
-      }
+      const target = event.target as Node;
+      if (ref.current?.contains(target)) return;
+      if (anchorRef?.current?.contains(target)) return;
+      setOpen(false);
     }
     document.addEventListener("mousedown", onPointerDown);
     return () => document.removeEventListener("mousedown", onPointerDown);
-  }, [open ]);
+  }, [open, anchorRef]);
 
   return { open, setOpen, ref };
 }
@@ -432,6 +437,9 @@ function Sidebar({
   userName,
   userRole,
   userInitials,
+  workspaceMenuOpen,
+  workspaceButtonRef,
+  onWorkspaceClick,
 }: {
   collapsed: boolean;
   mobileOpen: boolean;
@@ -441,6 +449,9 @@ function Sidebar({
   userName: string;
   userRole: string;
   userInitials: string;
+  workspaceMenuOpen: boolean;
+  workspaceButtonRef: React.RefObject<HTMLButtonElement | null>;
+  onWorkspaceClick: () => void;
 }) {
   const [openGroups, setOpenGroups] = useState<string[]>(() =>
     groupsContainingActive(),
@@ -501,7 +512,7 @@ function Sidebar({
           </button>
         </div>
 
-        <button className="tc-workspace">
+        <button type="button" className="tc-workspace" ref={workspaceButtonRef} aria-expanded={workspaceMenuOpen} onClick={onWorkspaceClick}>
           <div className="tc-workspace-icon">T</div>
           {!collapsed && (
             <>
@@ -881,6 +892,7 @@ export default function ControlDashboard({
   const revenueView = revenueViewFor(period, revenue);
   const revenueChange = changeChip(revenueView.total, revenueView.previous);
   const revenueSeriesEmpty = revenueView.values.every((value) => value === 0);
+  const profileAnchorRef = useRef<HTMLButtonElement>(null);
   const {
     open: createOpen,
     setOpen: setCreateOpen,
@@ -890,7 +902,7 @@ export default function ControlDashboard({
     open: profileOpen,
     setOpen: setProfileOpen,
     ref: profileRef,
-  } = useMenu();
+  } = useMenu(profileAnchorRef);
 
   return (
     <div className="tc-app">
@@ -903,6 +915,12 @@ export default function ControlDashboard({
         userName={userName}
         userRole={userRole}
         userInitials={userInitials}
+        workspaceMenuOpen={profileOpen}
+        workspaceButtonRef={profileAnchorRef}
+        onWorkspaceClick={() => {
+          setCreateOpen(false);
+          setProfileOpen(!profileOpen);
+        }}
       />
 
       <main className="tc-main">

@@ -84,14 +84,14 @@
 }
 
 .viewToggle .viewActive {
-  color: #B42318;
-  background: rgba(217, 45, 32, 0.12);
+  color: #211d19;
+  background: rgba(87, 70, 44, 0.07);
   box-shadow: none;
 }
 
 .viewToggle .viewActive:hover {
-  color: #B42318;
-  background: rgba(217, 45, 32, 0.12);
+  color: #211d19;
+  background: rgba(87, 70, 44, 0.07);
 }
 
 .filters {
@@ -136,13 +136,13 @@
 }
 
 .filters .filterActive {
-  color: #a82024;
-  border-color: rgba(201, 52, 53, 0.13);
-  background: rgba(201, 52, 53, 0.07);
+  color: #211d19;
+  border-color: transparent;
+  background: rgba(33, 29, 25, 0.07);
 }
 
 .filters .filterActive span {
-  color: #a82024;
+  color: #8e8882;
 }
 
 .workspaceMeta {
