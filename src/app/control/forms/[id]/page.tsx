@@ -1,11 +1,13 @@
 import Link from "next/link";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { getWorkspaceContext } from "@/lib/control/workspace";
 import { createClient } from "@/lib/supabase/server";
 import { contactName } from "@/types/control/crm";
 import type { Form, FormSubmission } from "@/types/control/forms";
 import { deleteForm, updateForm } from "../actions";
-import FieldBuilder from "./field-builder";
+import FormBuilder from "./form-builder";
+import ConnectPanel from "./connect-panel";
 import SubmitButton from "../../ui/submit-button";
 import ui from "../../ui/ui.module.css";
 
@@ -54,6 +56,15 @@ export default async function FormEditorPage({
   const submissionCount = submissionsResult.count ?? submissions.length;
   const labelByKey = new Map(fields.map((field) => [field.key, field.label]));
 
+  // Absolute public URL for sharing / embedding (same origin
+  // derivation the client portal invite links use).
+  const headerStore = await headers();
+  const origin = `${headerStore.get("x-forwarded-proto") ?? "https"}://${
+    headerStore.get("host") ?? "localhost:3000"
+  }`;
+  const publicUrl = `${origin}/f/${form.id}`;
+  const embedCode = `<iframe src="${publicUrl}?embed=1" width="100%" height="640" style="border:0" title="${form.name.replace(/"/g, "'")}" loading="lazy"></iframe>`;
+
   return (
     <main className={ui.page}>
       <header className={ui.header}>
@@ -83,78 +94,34 @@ export default async function FormEditorPage({
       )}
 
       <section className={ui.panel}>
-        <div className={ui.linkRow} style={{ marginBottom: 18 }}>
+        <div className={ui.linkRow} style={{ marginBottom: 12 }}>
           <span className={`${ui.badge} ${form.is_active ? ui.badgeGreen : ""}`}>
             {form.is_active ? "Active" : "Off"}
           </span>
-          <span className={ui.cellMuted}>Public link:</span>
-          <input
-            className={`${ui.input} ${ui.mono}`}
-            readOnly
-            value={`/f/${form.id}`}
-            style={{ width: 220 }}
-            aria-label="Public form link"
-          />
+          <h2 className={ui.panelTitle} style={{ margin: 0 }}>
+            Share &amp; connect
+          </h2>
         </div>
-
-        <form action={updateForm} className={ui.form}>
-          <input type="hidden" name="id" value={form.id} />
-          <div className={ui.formRow}>
-            <label className={ui.field}>
-              <span className={ui.label}>Form name *</span>
-              <input className={ui.input} name="name" defaultValue={form.name} required />
-            </label>
-            <label className={ui.field}>
-              <span className={ui.label}>Description</span>
-              <input
-                className={ui.input}
-                name="description"
-                defaultValue={form.description ?? ""}
-              />
-            </label>
-            <label className={ui.field}>
-              <span className={ui.label}>Success message</span>
-              <input
-                className={ui.input}
-                name="success_message"
-                defaultValue={settings.success_message ?? ""}
-                placeholder="Thanks — we will be in touch shortly."
-              />
-            </label>
-            <label className={ui.field}>
-              <span className={ui.label}>Redirect URL (optional)</span>
-              <input
-                className={ui.input}
-                name="redirect_url"
-                defaultValue={settings.redirect_url ?? ""}
-                placeholder="https://…"
-              />
-            </label>
-          </div>
-
-          <div className={ui.toolbar}>
-            <label className={ui.checkbox}>
-              <input type="checkbox" name="is_active" defaultChecked={form.is_active} />
-              Form is active (public link accepts submissions)
-            </label>
-            <label className={ui.checkbox}>
-              <input
-                type="checkbox"
-                name="create_contact"
-                defaultChecked={settings.create_contact === true}
-              />
-              Create a CRM contact from each submission (matched by email)
-            </label>
-          </div>
-
-          <h3 className={ui.panelTitle} style={{ marginTop: 6 }}>Fields</h3>
-          <FieldBuilder initialFields={fields} />
-
-          <div>
-            <SubmitButton label="Save form" pendingLabel="Saving…" />
-          </div>
-        </form>
+        <ConnectPanel
+          publicUrl={publicUrl}
+          embedCode={embedCode}
+          isActive={form.is_active}
+        />
       </section>
+
+      <form action={updateForm}>
+        <input type="hidden" name="id" value={form.id} />
+        <FormBuilder
+          initialFields={fields}
+          initialName={form.name}
+          initialDescription={form.description ?? ""}
+          initialIsActive={form.is_active}
+          initialSettings={settings}
+        />
+        <div style={{ marginTop: 14 }}>
+          <SubmitButton label="Save form" pendingLabel="Saving…" />
+        </div>
+      </form>
 
       <section>
         <h2 className={ui.panelTitle}>Submissions</h2>

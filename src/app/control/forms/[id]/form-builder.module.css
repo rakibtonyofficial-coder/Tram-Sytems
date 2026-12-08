@@ -1,0 +1,314 @@
+/* Visual form builder: fields palette / live form canvas / field
+   + form settings. Same visual language as the page builder
+   (builder.module.css) — warm-white zones, red accents, dark
+   floating toolbars on the canvas. */
+
+.grid {
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr) 310px;
+  gap: 15px;
+  align-items: start;
+}
+
+.zone {
+  border: 1px solid var(--tc-border, #E6DCCB);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.88);
+  box-shadow: 0 8px 26px rgba(61, 41, 33, 0.045);
+  overflow: hidden;
+}
+
+.zoneHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 13px 15px;
+  border-bottom: 1px solid var(--tc-border, #E6DCCB);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--tc-muted, #6E6459);
+}
+
+.zoneBody {
+  padding: 12px;
+}
+
+/* ── Left zone: fields palette ──────────────────────────────── */
+
+.paletteList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.paletteCard {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 10px 11px;
+  border: 1px solid var(--tc-border, #E6DCCB);
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.75);
+  color: inherit;
+  text-align: left;
+  cursor: grab;
+  font: inherit;
+  touch-action: none;
+}
+
+.paletteCard:hover {
+  border-color: rgba(201, 52, 53, 0.35);
+  background: rgba(201, 52, 53, 0.05);
+}
+
+.paletteCard:active {
+  cursor: grabbing;
+}
+
+.paletteCardText {
+  flex: 1;
+  min-width: 0;
+}
+
+.paletteCardLabel {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.paletteCardBlurb {
+  display: block;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--tc-muted, #6E6459);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.paletteGroupLabel {
+  margin: 12px 2px 6px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--tc-muted, #6E6459);
+}
+
+.paletteGroupLabel:first-child {
+  margin-top: 0;
+}
+
+/* ── Center zone: live form canvas ──────────────────────────── */
+
+.canvasScroll {
+  max-height: 78vh;
+  overflow-y: auto;
+  padding: 18px 14px;
+  background:
+    radial-gradient(rgba(95, 69, 57, 0.075) 1px, transparent 1px),
+    linear-gradient(145deg, #f7f4f1, #f1eeea);
+  background-size: 18px 18px;
+}
+
+.canvasCard {
+  max-width: 560px;
+  margin: 0 auto;
+  border-radius: 14px;
+  outline: 2px solid transparent;
+  outline-offset: -2px;
+  transition: outline-color 0.15s ease;
+}
+
+.canvasCardOver {
+  outline-color: rgba(201, 52, 53, 0.45);
+}
+
+/* The rendered field itself never takes pointer events — every
+   click lands on the frame (selects the field) and the preview
+   inputs stay inert. */
+.canvasLeaf {
+  pointer-events: none;
+  user-select: none;
+}
+
+.canvasSubmit {
+  pointer-events: none;
+  user-select: none;
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+}
+
+.canvasEmpty {
+  padding: 40px 16px;
+  text-align: center;
+}
+
+.canvasEmptyTitle {
+  margin: 0 0 6px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.canvasEmptyText {
+  margin: 0 auto;
+  max-width: 320px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--tc-muted, #6E6459);
+}
+
+/* ── Right zone: tabs + settings ────────────────────────────── */
+
+.tabs {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.tabBtn {
+  padding: 5px 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--tc-muted, #6E6459);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.tabBtnActive {
+  color: #A82024;
+  border-color: rgba(201, 52, 53, 0.36);
+  background: rgba(201, 52, 53, 0.08);
+}
+
+.settingsStack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.optionRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.optionRow .optionInput {
+  flex: 1;
+  min-width: 0;
+}
+
+.iconBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--tc-muted, #6E6459);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.iconBtn:hover:not(:disabled) {
+  background: rgba(87, 70, 44, 0.08);
+  color: inherit;
+}
+
+.iconBtn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.segmented {
+  display: inline-flex;
+  border: 1px solid var(--tc-border, #E6DCCB);
+  border-radius: 9px;
+  overflow: hidden;
+}
+
+.segmentedBtn {
+  padding: 6px 12px;
+  border: 0;
+  background: transparent;
+  color: var(--tc-muted, #6E6459);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.segmentedBtnActive {
+  background: rgba(201, 52, 53, 0.1);
+  color: #A82024;
+}
+
+/* ── Drag overlay ───────────────────────────────────────────── */
+
+.dragChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border-radius: 10px;
+  background: #211D19;
+  color: #F3EDE4;
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 14px 34px rgba(33, 29, 25, 0.32);
+  pointer-events: none;
+}
+
+/* ── Connect panel ──────────────────────────────────────────── */
+
+.copyRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.copyRow .copyField {
+  flex: 1;
+  min-width: 0;
+}
+
+.copyField textarea {
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+}
+
+@media (max-width: 1180px) {
+  .grid {
+    grid-template-columns: 228px minmax(0, 1fr);
+  }
+  .zoneSettings {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 760px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .canvasScroll {
+    max-height: 60vh;
+    padding: 10px 8px;
+  }
+  .zone {
+    border-radius: 15px;
+  }
+  .zoneHead {
+    flex-wrap: wrap;
+  }
+}

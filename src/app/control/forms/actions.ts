@@ -5,7 +5,9 @@ import { redirect } from "next/navigation";
 import { getWorkspaceContext } from "@/lib/control/workspace";
 import { createClient } from "@/lib/supabase/server";
 import {
+  DISPLAY_ONLY_FIELD_TYPES,
   FORM_FIELD_TYPES,
+  fieldHasOptions,
   slugifyFieldKey,
   type FormField,
   type FormFieldType,
@@ -58,14 +60,29 @@ function parseFields(raw: string | null): FormField[] {
       key,
       label,
       type,
-      required: record.required === true,
+      // Display-only fields (heading / paragraph) are never required.
+      required: DISPLAY_ONLY_FIELD_TYPES.includes(type)
+        ? false
+        : record.required === true,
     };
 
-    if (type === "select" && Array.isArray(record.options)) {
+    if (fieldHasOptions(type) && Array.isArray(record.options)) {
       field.options = record.options.filter(
         (option): option is string =>
           typeof option === "string" && option.trim().length > 0
       );
+    }
+
+    // Optional builder extras: kept only when they carry a value,
+    // so older forms round-trip byte-identical.
+    if (typeof record.placeholder === "string" && record.placeholder.trim()) {
+      field.placeholder = record.placeholder.trim();
+    }
+    if (typeof record.helpText === "string" && record.helpText.trim()) {
+      field.helpText = record.helpText.trim();
+    }
+    if (record.width === "half") {
+      field.width = "half";
     }
 
     fields.push(field);
@@ -121,6 +138,8 @@ export async function updateForm(formData: FormData) {
   if (successMessage) settings.success_message = successMessage;
   const redirectUrl = text(formData, "redirect_url");
   if (redirectUrl) settings.redirect_url = redirectUrl;
+  const submitLabel = text(formData, "submit_label");
+  if (submitLabel) settings.submit_label = submitLabel;
 
   const { error } = await supabase
     .from("forms")

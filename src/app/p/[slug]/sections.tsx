@@ -17,7 +17,7 @@ import {
 } from "@/types/control/pages";
 import { safeHttpUrl } from "@/lib/control/safe-url";
 import { parseVideoEmbed } from "@/lib/control/video-embed";
-import type { PublicForm } from "@/types/control/forms";
+import { publicSubmitLabel, type PublicForm } from "@/types/control/forms";
 import PublicFormFields from "./public-form";
 import LeadFormFields from "./lead-form";
 import styles from "./page.module.css";
@@ -293,7 +293,7 @@ export default function SectionRenderer({
                         <input type="email" className={styles.input} disabled placeholder="jane@company.com" />
                       </label>
                       <button type="button" className={styles.formButton} disabled>
-                        Submit
+                        {publicSubmitLabel(form)}
                       </button>
                     </div>
                   ) : (

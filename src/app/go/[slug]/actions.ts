@@ -1,6 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import type { PublicFormData } from "@/types/control/forms";
 
 export type PublicSubmitResult = {
   ok: boolean;
@@ -11,7 +12,7 @@ export type PublicSubmitResult = {
 
 export async function submitPublicForm(
   formId: string,
-  data: Record<string, string>
+  data: PublicFormData
 ): Promise<PublicSubmitResult> {
   const supabase = await createClient();
 
