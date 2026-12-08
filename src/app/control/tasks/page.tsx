@@ -102,7 +102,10 @@ export default async function MyWorkPage() {
           <span className={styles.pageHeadIcon}>
             <ListTodo size={19} aria-hidden />
           </span>
-          <h1 className={styles.pageHeadTitle}>My Work</h1>
+          <div className={styles.pageHeadText}>
+            <h1 className={`${styles.pageHeadTitle} ${styles.pageHeadTitleLg}`}>My Work</h1>
+            <p className={styles.pageHeadSub}>Everything assigned to you, in one place.</p>
+          </div>
         </div>
       </header>
 

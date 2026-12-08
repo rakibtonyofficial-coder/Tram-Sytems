@@ -1,6 +1,15 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { File, FileText, Plus } from "lucide-react";
+import {
+  CalendarRange,
+  CircleDollarSign,
+  File,
+  FileText,
+  Flag,
+  Paperclip,
+  Plus,
+  Users,
+} from "lucide-react";
 import {
   assembleTaskViewTasks,
   loadOpenBlockerCounts,
@@ -677,7 +686,7 @@ export default async function ProjectDetailPage({
           className={detail.sectionTitle}
           style={{ cursor: "pointer" }}
         >
-          Budget &amp; description
+          <CircleDollarSign size={17} aria-hidden /> Budget &amp; description
         </summary>
         <p className={styles.panelHint}>
           Name, status, priority, manager, client and dates now edit
@@ -736,7 +745,7 @@ export default async function ProjectDetailPage({
       </details>
 
       <section className={detail.section}>
-        <h2 className={detail.sectionTitle}>Milestones</h2>
+        <h2 className={detail.sectionTitle}><Flag size={17} aria-hidden /> Milestones</h2>
         {milestones === null ? (
           <MigrationNote>
             Milestones arrive with the Projects depth migration.
@@ -854,7 +863,7 @@ export default async function ProjectDetailPage({
       </section>
 
       <section className={detail.section}>
-        <h2 className={detail.sectionTitle}>Team</h2>
+        <h2 className={detail.sectionTitle}><Users size={17} aria-hidden /> Team</h2>
         <p className={styles.panelHint}>
           The creator and manager are always on the project; add other
           workspace members below.
@@ -936,7 +945,7 @@ export default async function ProjectDetailPage({
       </section>
 
       <section className={detail.section}>
-        <h2 className={detail.sectionTitle}>Files</h2>
+        <h2 className={detail.sectionTitle}><Paperclip size={17} aria-hidden /> Files</h2>
         {projectFiles === null ? (
           <MigrationNote>
             Project files arrive with the Projects depth migration.
@@ -1021,7 +1030,7 @@ export default async function ProjectDetailPage({
         />
       ) : tab === "timeline" ? (
         <section className={detail.section}>
-          <h2 className={detail.sectionTitle}>Timeline</h2>
+          <h2 className={detail.sectionTitle}><CalendarRange size={17} aria-hidden /> Timeline</h2>
           <ProjectTimeline
             projectId={project.id}
             initialTasks={tasks.map((task) => ({
@@ -1045,7 +1054,7 @@ export default async function ProjectDetailPage({
       ) : (
         <>
           <section className={detail.section}>
-            <h2 className={detail.sectionTitle}>Docs</h2>
+            <h2 className={detail.sectionTitle}><FileText size={17} aria-hidden /> Docs</h2>
             <p className={styles.panelHint}>
               Project notes and documents, Notion-style — Markdown with
               in-place editing and autosave, kept with the project.

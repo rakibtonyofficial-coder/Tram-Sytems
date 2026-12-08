@@ -128,7 +128,10 @@ export default async function TeamTasksPage() {
           <span className={styles.pageHeadIcon}>
             <Users size={19} aria-hidden />
           </span>
-          <h1 className={styles.pageHeadTitle}>Team Tasks</h1>
+          <div className={styles.pageHeadText}>
+            <h1 className={`${styles.pageHeadTitle} ${styles.pageHeadTitleLg}`}>Team Tasks</h1>
+            <p className={styles.pageHeadSub}>Everything your team is working on, in one place.</p>
+          </div>
         </div>
       </header>
 

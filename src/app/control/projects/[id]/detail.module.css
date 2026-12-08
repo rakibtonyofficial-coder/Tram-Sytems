@@ -16,8 +16,9 @@
   position: relative;
   border: 0;
   border-radius: 0;
-  padding: 12px 4px 13px;
-  font-size: 14px;
+  min-height: 40px;
+  padding: 10px 6px 11px;
+  font-size: 15px;
   font-weight: 600;
   letter-spacing: 0;
   color: var(--tc-muted);
@@ -218,11 +219,18 @@
   grid-column: auto;
 }
 .widgetTitle {
-  font-size: 13px;
-  font-weight: 650;
-  letter-spacing: 0.02em;
-  color: var(--tc-muted);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--tc-text);
   margin: 0 0 12px;
+}
+.widgetTitle svg {
+  color: var(--tc-subtle);
+  flex: none;
 }
 .widgetBars {
   display: flex;
@@ -407,8 +415,8 @@
 
 /* ---------- Docs ---------- */
 .docBody {
-  font-size: 14px;
-  line-height: 1.65;
+  font-size: 15.5px;
+  line-height: 1.7;
   color: var(--tc-text);
 }
 .docBody p {
@@ -500,41 +508,72 @@
   color: var(--tc-text);
   text-decoration: underline;
 }
+/* Gradient cover band — brand red with a soft glow top-left,
+   square at the bottom like a Notion cover; the icon tile
+   overlaps its bottom edge. */
+.cover {
+  height: 110px;
+  border-radius: 20px 20px 0 0;
+  background:
+    radial-gradient(520px 220px at 10% -30%, rgba(255, 255, 255, 0.38), rgba(255, 255, 255, 0) 62%),
+    var(--tc-red-grad);
+}
+/* Anchor for the icon tile + its picker popover: pulls the
+   tile up over the cover's bottom edge. */
+.iconAnchor {
+  position: relative;
+  display: inline-flex;
+  margin-top: -28px;
+  margin-left: 2px;
+  z-index: 2;
+}
 .docIconSlot {
   appearance: none;
   display: grid;
   place-items: center;
-  width: 72px;
-  height: 72px;
-  border: 1px solid transparent;
+  width: 56px;
+  height: 56px;
+  border: 1px solid rgba(33, 29, 25, 0.07);
   border-radius: 16px;
-  background: transparent;
-  font-size: 54px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(33, 29, 25, 0.06), 0 10px 24px rgba(33, 29, 25, 0.12);
+  font-size: 30px;
   line-height: 1;
   cursor: pointer;
-  transition: background 0.13s ease, border-color 0.13s ease;
+  transition: border-color 0.13s ease, box-shadow 0.13s ease;
 }
 .docIconSlot:hover {
-  background: rgba(87, 70, 44, 0.045);
-  border-color: var(--tc-border);
+  border-color: rgba(217, 45, 32, 0.35);
+  box-shadow: 0 1px 2px rgba(33, 29, 25, 0.06), 0 12px 28px rgba(33, 29, 25, 0.16);
 }
 .docIconPlaceholder {
-  color: #c9cdd4;
+  color: #b9af9f;
+}
+.docIconSlot:hover .docIconPlaceholder {
+  color: #d92d20;
 }
 .docTitle {
   font-family: var(--font-display), "Plus Jakarta Sans", Inter, sans-serif;
-  font-size: clamp(30px, 4vw, 40px);
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  font-size: 36px;
+  font-weight: 800;
+  letter-spacing: -0.015em;
   line-height: 1.15;
-  margin-top: 6px;
+  margin-top: 10px;
+}
+/* One-line plain summary under the title: status · manager · progress */
+.summaryLine {
+  margin: 8px 0 0;
+  font-size: 14.5px;
+  line-height: 1.5;
+  font-weight: 500;
+  color: var(--tc-muted);
 }
 
 /* Property list — same pattern as the task page: 170px muted
    label column with a small type icon, value on the right, the
    whole row washing warm-grey on hover. */
 .propList {
-  margin-top: 18px;
+  margin-top: 26px;
   display: flex;
   flex-direction: column;
 }
@@ -543,7 +582,7 @@
   grid-template-columns: 170px minmax(0, 1fr);
   align-items: center;
   gap: 12px;
-  min-height: 42px;
+  min-height: 46px;
   padding: 2px 8px;
   margin-left: -8px;
   margin-right: -8px;
@@ -612,11 +651,27 @@
   border-top: 1px solid var(--tc-border);
 }
 .sectionTitle {
-  font-size: 15px;
-  font-weight: 650;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 700;
   letter-spacing: -0.01em;
   color: var(--tc-text);
   margin: 0 0 6px;
+}
+.sectionTitle svg {
+  color: var(--tc-subtle);
+  flex: none;
+}
+/* The "Budget & description" heading is a <summary>: keep its
+   disclosure marker instead of the flex row the h2s use. */
+summary.sectionTitle {
+  display: block;
+}
+summary.sectionTitle svg {
+  vertical-align: -3px;
+  margin-right: 8px;
 }
 /* Stat tiles inside the de-carded progress section lose their
    card chrome too (doubled class to beat the shared .stat rule
@@ -637,18 +692,32 @@
   .propRow {
     grid-template-columns: minmax(0, 1fr);
     gap: 3px;
-    min-height: 42px;
+    min-height: 46px;
     padding: 7px 8px;
   }
 
+  .cover {
+    height: 72px;
+    border-radius: 16px 16px 0 0;
+  }
+
+  .iconAnchor {
+    margin-top: -24px;
+  }
+
   .docTitle {
-    font-size: 26px;
+    font-size: 28px;
+  }
+
+  .summaryLine {
+    font-size: 13.5px;
   }
 
   .docIconSlot {
-    width: 60px;
-    height: 60px;
-    font-size: 44px;
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    font-size: 25px;
   }
 
   .tabs {

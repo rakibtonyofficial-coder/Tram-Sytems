@@ -123,7 +123,10 @@ export default async function ProjectsPage({
           <span className={styles.pageHeadIcon}>
             <FolderKanban size={19} aria-hidden />
           </span>
-          <h1 className={styles.pageHeadTitle}>Projects</h1>
+          <div className={styles.pageHeadText}>
+            <h1 className={`${styles.pageHeadTitle} ${styles.pageHeadTitleLg}`}>Projects</h1>
+            <p className={styles.pageHeadSub}>All your projects, in one place.</p>
+          </div>
         </div>
         <div className={styles.headerActions}>
           <Link href="/control/tasks" className={styles.btnGhost}>

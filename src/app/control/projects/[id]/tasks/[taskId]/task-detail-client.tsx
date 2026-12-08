@@ -3,7 +3,15 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Check, ChevronRight, SmilePlus } from "lucide-react";
+import {
+  Check,
+  ChevronRight,
+  Clock,
+  FileText,
+  Link2,
+  MessageSquare,
+  SmilePlus,
+} from "lucide-react";
 import { formatMinutes } from "@/lib/control/people";
 import {
   addSubtaskInline,
@@ -13,6 +21,7 @@ import {
   stopTimerInline,
 } from "../../../../tasks/inline-actions";
 import {
+  statusMeta,
   type TaskBlock,
   type TaskDetail,
   type TaskStatusValue,
@@ -36,6 +45,29 @@ import TaskBlockEditor from "../../../../ui/task-block-editor";
 import styles from "../../../../ui/task-list.module.css";
 import TaskCustomFields from "../../../../ui/task-custom-fields";
 import pageStyles from "./task-detail-page.module.css";
+
+/** Plain-words due label for the header summary line. */
+function dueInWords(dueDate: string): string {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const due = new Date(`${dueDate}T00:00:00`);
+  if (Number.isNaN(due.getTime())) return `Due ${dueDate}`;
+  const diffDays = Math.round(
+    (due.getTime() - today.getTime()) / 86400000
+  );
+  if (diffDays === 0) return "Due today";
+  if (diffDays === 1) return "Due tomorrow";
+  if (diffDays > 1 && diffDays <= 13) return `Due in ${diffDays} days`;
+  if (diffDays === -1) return "Overdue by 1 day";
+  if (diffDays < -1) return `Overdue by ${-diffDays} days`;
+  return `Due ${due.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    ...(due.getFullYear() !== today.getFullYear()
+      ? { year: "numeric" as const }
+      : {}),
+  })}`;
+}
 
 /**
  * The full task page: a Notion-style document on the shared
@@ -113,6 +145,17 @@ export default function TaskDetailClient({
     task.subtasks.length > 0
       ? Math.round((subtaskDone / task.subtasks.length) * 100)
       : 0;
+
+  // Header summary line: only real fields, empty segments omitted.
+  const summarySegments: string[] = [statusMeta(task.status).label];
+  if (task.projectName) summarySegments.push(task.projectName);
+  if (
+    task.dueDate &&
+    task.status !== "done" &&
+    task.status !== "cancelled"
+  ) {
+    summarySegments.push(dueInWords(task.dueDate));
+  }
 
   async function commitTitle() {
     const trimmed = titleDraft.trim();
@@ -257,6 +300,7 @@ export default function TaskDetailClient({
       </div>
 
       <div className={pageStyles.detailMain}>
+        <div className={pageStyles.cover} aria-hidden />
         <div className={pageStyles.iconRow}>
           <span className={styles.menuWrap}>
             <button
@@ -291,6 +335,9 @@ export default function TaskDetailClient({
           onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); (event.target as HTMLTextAreaElement).blur(); } }}
           aria-label="Task title"
         />
+        <p className={pageStyles.summaryLine}>
+          {summarySegments.join(" · ")}
+        </p>
 
         <TaskCustomFields
           taskId={task.id}
@@ -304,6 +351,7 @@ export default function TaskDetailClient({
 
         <section className={`${pageStyles.contentSection} ${pageStyles.contentDivider}`}>
           <div className={pageStyles.sectionHeading}>
+            <div className={pageStyles.sectionIcon}><FileText size={17} /></div>
             <div><h2>Content</h2><p>Brief, notes and checklists — hover a row for + and drag controls; blocks autosave</p></div>
           </div>
           <TaskBlockEditor
@@ -380,6 +428,7 @@ export default function TaskDetailClient({
 
         <section className={pageStyles.contentSection}>
           <div className={pageStyles.sectionHeading}>
+            <div className={pageStyles.sectionIcon}><Link2 size={17} /></div>
             <div><h2>Dependencies</h2></div>
           </div>
           <DependenciesSection
@@ -404,7 +453,7 @@ export default function TaskDetailClient({
         </section>
 
         <section className={`${pageStyles.contentSection} ${pageStyles.inlineComments}`}>
-          <div className={pageStyles.sectionHeading}><div><h2>Comments</h2></div><span className={pageStyles.progressCount}>{detail.comments.length} updates</span></div>
+          <div className={pageStyles.sectionHeading}><div className={pageStyles.sectionIcon}><MessageSquare size={17} /></div><div><h2>Comments</h2></div><span className={pageStyles.progressCount}>{detail.comments.length} updates</span></div>
           <div className={styles.notionComments}>
             <CommentsSection
               key={task.id}
@@ -419,6 +468,7 @@ export default function TaskDetailClient({
 
         <section className={pageStyles.contentSection}>
           <div className={pageStyles.sectionHeading}>
+            <div className={pageStyles.sectionIcon}><Clock size={17} /></div>
             <div><h2>Time tracked</h2></div>
             <span className={pageStyles.progressCount}>
               Logged {formatMinutes(stoppedMinutes)}

@@ -39,13 +39,17 @@
 
 /* ================= List shell =================
    Notion-database look: a plain white table with hairline
-   borders — no card shadow, no blur, lots of air. */
+   borders and lots of air, lifted off the page by one very
+   soft shadow so the table reads as the page's main object. */
 
 .list {
   background: #fff;
   border: 1px solid #E9E1D3;
-  border-radius: 14px;
+  border-radius: 16px;
   overflow: hidden;
+  box-shadow:
+    0 1px 2px rgba(33, 29, 25, 0.04),
+    0 8px 24px rgba(33, 29, 25, 0.05);
 }
 
 .listScroll {
@@ -202,14 +206,21 @@
 .customFieldCell input::placeholder { color: var(--tc-subtle); }
 .customFieldCell input:focus, .customFieldCell select:focus { border-color: rgba(217,45,32,.35); background: #fff; }
 
-/* ================= Groups ================= */
+/* ================= Groups =================
+   Group headers read as real section titles — big, dark and
+   unmissable — with a clear breath of space above each group
+   after the first. */
+
+.group + .group {
+  margin-top: 20px;
+}
 
 .groupHead {
   display: flex;
   align-items: center;
   gap: 9px;
   width: 100%;
-  padding: 10px 14px 4px;
+  padding: 12px 14px 6px;
   background: #fff;
 }
 
@@ -256,30 +267,36 @@
 }
 
 .groupDot {
-  width: 8px;
-  height: 8px;
-  border-radius: 3px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
   flex: none;
 }
 
 .groupLabel {
-  font-size: 13.5px;
-  font-weight: 650;
-  color: #57504A;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--tc-text);
 }
 
 .groupCount {
-  font-size: 12px;
-  color: #A79B8A;
-  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(87, 70, 44, 0.08);
+  font-size: 12.5px;
+  color: var(--tc-muted);
+  font-weight: 650;
 }
 
 /* ================= Rows ================= */
 
 .row {
-  min-height: 46px;
+  min-height: 52px;
   border-bottom: 1px solid #EFE9DD;
-  font-size: 14px;
+  font-size: 14.5px;
   color: var(--tc-text);
   transition: background 0.1s ease;
 }
@@ -364,8 +381,8 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 15px;
-  font-weight: 550;
+  font-size: 16px;
+  font-weight: 600;
   cursor: pointer;
   padding: 3px 5px;
   margin-left: -5px;
@@ -1800,9 +1817,15 @@
   color: var(--tc-text);
 }
 
+/* The selected scope is a solid dark pill — unmistakable at a
+   glance, unlike the faint wash the view tabs use. */
 .scopeTabActive {
-  background: rgba(87, 70, 44, 0.07);
-  color: var(--tc-text);
+  background: var(--tc-text);
+  color: #fff;
+}
+
+.scopeTabActive:hover {
+  color: #fff;
 }
 
 /* ================= Selection + bulk bar ================= */
@@ -2147,7 +2170,7 @@
 .taskPropertiesPage { max-width: none; margin: 2px 0 0; padding: 0; }
 .taskPropertiesPage .taskPropertyRow {
   grid-template-columns: 170px minmax(0, 1fr);
-  min-height: 42px;
+  min-height: 46px;
   border-bottom: none;
   border-radius: 6px;
   padding: 2px 8px;

@@ -34,6 +34,18 @@ const STATUS_OPTIONS = [
 
 const PRIORITY_OPTIONS = ["low", "medium", "high", "urgent"];
 
+/** Friendly status words for the header summary line. */
+const STATUS_LABELS: Record<string, string> = {
+  planning: "Planning",
+  not_started: "Not started",
+  active: "Active",
+  on_hold: "On hold",
+  at_risk: "At risk",
+  completed: "Completed",
+  cancelled: "Cancelled",
+  archived: "Archived",
+};
+
 function statusBadgeClass(status: string): string {
   switch (status) {
     case "active":
@@ -112,6 +124,19 @@ export default function ProjectHeader({
     ? (members.find((member) => member.id === managerId) ?? null)
     : null;
 
+  // Header summary line: only real fields, empty segments omitted.
+  const summarySegments: string[] = [
+    STATUS_LABELS[status] ?? status.replaceAll("_", " "),
+  ];
+  if (manager) summarySegments.push(`Managed by ${manager.name}`);
+  if (totalTasks !== undefined) {
+    summarySegments.push(
+      totalTasks > 0
+        ? `${doneCount ?? 0} of ${totalTasks} tasks done`
+        : "No tasks yet"
+    );
+  }
+
   async function save(patch: ProjectPatch, revert: () => void) {
     setError(null);
     const result = await updateProjectInline(projectId, patch);
@@ -143,7 +168,8 @@ export default function ProjectHeader({
           ← All projects
         </Link>
       </div>
-      <span style={{ position: "relative", display: "inline-flex" }}>
+      <div className={detail.cover} aria-hidden />
+      <span className={detail.iconAnchor}>
         <button
           type="button"
           className={detail.docIconSlot}
@@ -186,9 +212,10 @@ export default function ProjectHeader({
           }}
           aria-label="Project name"
           style={{
-            fontSize: 32,
-            fontWeight: 700,
+            fontSize: 36,
+            fontWeight: 800,
             maxWidth: 640,
+            marginTop: 10,
             fontFamily: 'var(--font-display), "Plus Jakarta Sans", Inter, sans-serif',
           }}
         />
@@ -202,6 +229,7 @@ export default function ProjectHeader({
           {name}
         </h1>
       )}
+      <p className={detail.summaryLine}>{summarySegments.join(" · ")}</p>
 
       <div className={detail.propList}>
         <div className={detail.propRow}>

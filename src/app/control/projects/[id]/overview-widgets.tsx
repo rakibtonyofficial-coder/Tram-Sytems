@@ -1,6 +1,13 @@
 "use client";
 
 import { statusMeta } from "@/types/control/task-view";
+import {
+  Activity,
+  AlarmClock,
+  CalendarDays,
+  Flag,
+  ListChecks,
+} from "lucide-react";
 import Link from "next/link";
 import detail from "./detail.module.css";
 import styles from "../../ui/ui.module.css";
@@ -82,7 +89,7 @@ export default function OverviewWidgets({
   return (
     <div className={detail.widgetGrid}>
       <section className={detail.widget}>
-        <h3 className={detail.widgetTitle}>Tasks by status</h3>
+        <h3 className={detail.widgetTitle}><ListChecks size={17} aria-hidden /> Tasks by status</h3>
         {data.totalTasks === 0 ? (
           <p className={styles.cellMuted}>No tasks yet.</p>
         ) : (
@@ -111,7 +118,7 @@ export default function OverviewWidgets({
 
       <section className={detail.widget}>
         <h3 className={detail.widgetTitle}>
-          Overdue{data.overdueCount > 0 ? ` · ${data.overdueCount}` : ""}
+          <AlarmClock size={17} aria-hidden /> Overdue{data.overdueCount > 0 ? ` · ${data.overdueCount}` : ""}
         </h3>
         {data.overdue.length === 0 ? (
           <p className={styles.cellMuted}>Nothing overdue. 🎉</p>
@@ -136,7 +143,7 @@ export default function OverviewWidgets({
       </section>
 
       <section className={detail.widget}>
-        <h3 className={detail.widgetTitle}>Upcoming deadlines</h3>
+        <h3 className={detail.widgetTitle}><CalendarDays size={17} aria-hidden /> Upcoming deadlines</h3>
         {data.upcoming.length === 0 ? (
           <p className={styles.cellMuted}>No dated open tasks ahead.</p>
         ) : (
@@ -150,7 +157,7 @@ export default function OverviewWidgets({
 
       <section className={detail.widget}>
         <h3 className={detail.widgetTitle}>
-          Milestones · {data.milestonePct}%
+          <Flag size={17} aria-hidden /> Milestones · {data.milestonePct}%
         </h3>
         {data.milestones.length === 0 ? (
           <p className={styles.cellMuted}>No milestones yet.</p>
@@ -186,7 +193,7 @@ export default function OverviewWidgets({
       </section>
 
       <section className={`${detail.widget} ${detail.widgetWide}`}>
-        <h3 className={detail.widgetTitle}>Recent activity</h3>
+        <h3 className={detail.widgetTitle}><Activity size={17} aria-hidden /> Recent activity</h3>
         {data.activity.length === 0 ? (
           <p className={styles.cellMuted}>
             No activity yet — completed tasks, comments and logged time

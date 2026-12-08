@@ -97,6 +97,26 @@
   white-space: nowrap;
 }
 
+/* Large list-page head (Tasks / Projects): a 32px title with a
+   one-line plain-language summary under it, so a first-time owner
+   knows what the page is before reading anything else. */
+.pageHeadText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.pageHeadTitleLg {
+  font-size: 32px;
+  font-weight: 800;
+}
+.pageHeadSub {
+  margin: 4px 0 0;
+  font-size: 14.5px;
+  line-height: 1.45;
+  font-weight: 500;
+  color: var(--tc-muted);
+}
+
 /* On phones the page head stacks: the title row first, then the
    actions as a full-width row of big tap targets. */
 @media (max-width: 700px) {
@@ -108,6 +128,12 @@
   .pageHeadTitle {
     font-size: 24px;
     white-space: normal;
+  }
+  .pageHeadTitleLg {
+    font-size: 26px;
+  }
+  .pageHeadSub {
+    font-size: 13.5px;
   }
   .headerActions {
     width: 100%;

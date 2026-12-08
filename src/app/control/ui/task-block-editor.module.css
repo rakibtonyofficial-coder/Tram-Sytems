@@ -115,8 +115,8 @@
 }
 
 .bodyText {
-  font-size: 15px;
-  line-height: 1.65;
+  font-size: 15.5px;
+  line-height: 1.7;
 }
 
 .headingText {
@@ -129,8 +129,8 @@
 }
 
 .quoteText {
-  font-size: 15px;
-  line-height: 1.65;
+  font-size: 15.5px;
+  line-height: 1.7;
   font-style: italic;
   border-left: 3px solid #d92d20;
   padding-left: 12px;
@@ -138,8 +138,8 @@
 }
 
 .todoDoneText {
-  font-size: 15px;
-  line-height: 1.65;
+  font-size: 15.5px;
+  line-height: 1.7;
   color: #9aa0aa;
   text-decoration: line-through;
 }
@@ -158,8 +158,8 @@
   width: 18px;
   text-align: center;
   color: #6e6459;
-  font-size: 15px;
-  line-height: 1.65;
+  font-size: 15.5px;
+  line-height: 1.7;
   padding-top: 3px;
 }
 
