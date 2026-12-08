@@ -308,7 +308,7 @@ export default function ContactsTable({
             <tr>
               <td colSpan={8} style={{ padding: 0, borderBottom: "none" }}>
                 <a href="#add-contact" className={styles.ghostRow}>
-                  + New contact
+                  New contact
                 </a>
               </td>
             </tr>

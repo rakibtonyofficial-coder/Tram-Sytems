@@ -241,7 +241,7 @@ export default async function CompaniesPage({
                 <tr>
                   <td colSpan={8} style={{ padding: 0, borderBottom: "none" }}>
                     <a href="#add-company" className={styles.ghostRow}>
-                      + New company
+                      New company
                     </a>
                   </td>
                 </tr>

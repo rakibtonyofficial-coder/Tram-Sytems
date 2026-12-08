@@ -176,7 +176,7 @@ export default async function ProductsPage({
               <tr>
                 <td colSpan={5} style={{ padding: 0, borderBottom: "none" }}>
                   <a href="#add-product" className={ui.ghostRow}>
-                    + New product
+                    New product
                   </a>
                 </td>
               </tr>

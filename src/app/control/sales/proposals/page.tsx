@@ -297,7 +297,7 @@ export default async function ProposalsPage({
               <tr>
                 <td colSpan={8} style={{ padding: 0, borderBottom: "none" }}>
                   <a href="#create-proposal" className={ui.ghostRow}>
-                    + New proposal
+                    New proposal
                   </a>
                 </td>
               </tr>

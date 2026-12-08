@@ -654,7 +654,7 @@ export default async function LeadsPage({
                 <tr>
                   <td colSpan={9} style={{ padding: 0, borderBottom: "none" }}>
                     <a href="#add-lead" className={styles.ghostRow}>
-                      + New lead
+                      New lead
                     </a>
                   </td>
                 </tr>

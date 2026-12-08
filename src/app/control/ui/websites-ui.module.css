@@ -264,7 +264,7 @@
 .resourceTitle {
   margin: 0;
   color: var(--tc-text);
-  font-family: var(--font-display), Fraunces, Georgia, serif;
+  font-family: var(--font-display), "Plus Jakarta Sans", Inter, sans-serif;
   font-size: 19px;
   font-weight: 650;
   letter-spacing: -.3px;
@@ -298,7 +298,7 @@
   flex-wrap: wrap;
 }
 .filterTitle {
-  font-family: var(--font-display), Fraunces, Georgia, serif;
+  font-family: var(--font-display), "Plus Jakarta Sans", Inter, sans-serif;
   font-size: 20px;
   font-weight: 600;
   letter-spacing: -0.4px;

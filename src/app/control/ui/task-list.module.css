@@ -183,9 +183,12 @@
 .columnMenu {
   position: absolute; z-index: 50; top: calc(100% + 8px); right: 0; width: 230px;
   max-height: 320px; overflow-y: auto; padding: 12px; display: grid; gap: 9px;
-  border: 1px solid var(--tc-border); border-radius: 12px; background: #fff;
+  border: 1px solid rgba(33, 29, 25, 0.08); border-radius: 12px;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(16px) saturate(1.5);
+  -webkit-backdrop-filter: blur(16px) saturate(1.5);
   box-shadow: 0 14px 36px rgba(45,35,25,.16); color: var(--tc-text);
-  font-size: 12px; letter-spacing: normal; text-transform: none;
+  font-size: 13px; letter-spacing: normal; text-transform: none;
 }
 .columnMenu strong { font-size: 12px; }
 .columnMenu label { display: flex; align-items: center; gap: 8px; font-weight: 500; cursor: pointer; }
@@ -194,7 +197,7 @@
 .customFieldCell { min-width: 0; display: block; }
 .customFieldCell input:not([type="checkbox"]), .customFieldCell select {
   width: 100%; min-width: 0; padding: 4px 7px; border: 1px solid transparent; border-radius: 6px;
-  outline: none; background: transparent; color: inherit; font: inherit; font-size: 12px;
+  outline: none; background: transparent; color: inherit; font: inherit; font-size: 13px;
 }
 .customFieldCell input::placeholder { color: var(--tc-subtle); }
 .customFieldCell input:focus, .customFieldCell select:focus { border-color: rgba(217,45,32,.35); background: #fff; }
@@ -206,7 +209,7 @@
   align-items: center;
   gap: 9px;
   width: 100%;
-  padding: 16px 14px 5px;
+  padding: 10px 14px 4px;
   background: #fff;
 }
 
@@ -216,7 +219,8 @@
   gap: 9px;
   flex: 1;
   min-width: 0;
-  padding: 0;
+  min-height: 36px;
+  padding: 2px 0;
   background: none;
   border: none;
   cursor: pointer;
@@ -259,13 +263,13 @@
 }
 
 .groupLabel {
-  font-size: 12.5px;
+  font-size: 13.5px;
   font-weight: 650;
   color: #57504A;
 }
 
 .groupCount {
-  font-size: 11.5px;
+  font-size: 12px;
   color: #A79B8A;
   font-weight: 500;
 }
@@ -273,9 +277,9 @@
 /* ================= Rows ================= */
 
 .row {
-  min-height: 44px;
+  min-height: 46px;
   border-bottom: 1px solid #EFE9DD;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--tc-text);
   transition: background 0.1s ease;
 }
@@ -360,6 +364,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-size: 15px;
   font-weight: 550;
   cursor: pointer;
   padding: 3px 5px;
@@ -423,7 +428,7 @@
   background: transparent;
   color: var(--tc-muted);
   font: inherit;
-  font-size: 12px;
+  font-size: 13px;
   padding: 4px 7px;
   border-radius: 8px;
   cursor: pointer;
@@ -453,10 +458,10 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 650;
   letter-spacing: 0.02em;
-  padding: 3px 9px;
+  padding: 4px 10px;
   border-radius: 999px;
   border: 1px solid;
   white-space: nowrap;
@@ -528,7 +533,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--tc-muted);
   text-decoration: none;
   padding: 3px 5px;
@@ -604,8 +609,10 @@
   left: 0;
   z-index: 61;
   min-width: 208px;
-  background: #FFFFFF;
-  border: 1px solid var(--tc-border-bright);
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(16px) saturate(1.5);
+  -webkit-backdrop-filter: blur(16px) saturate(1.5);
+  border: 1px solid rgba(33, 29, 25, 0.08);
   border-radius: 13px;
   box-shadow: 0 18px 44px rgba(60, 45, 20, 0.22);
   padding: 6px;
@@ -633,13 +640,14 @@
   align-items: center;
   gap: 9px;
   width: 100%;
+  min-height: 36px;
   padding: 7px 9px;
   border: none;
   border-radius: 8px;
   background: transparent;
   color: var(--tc-text);
   font: inherit;
-  font-size: 12.5px;
+  font-size: 13px;
   cursor: pointer;
   text-align: left;
 }
@@ -659,7 +667,7 @@
 }
 
 .menuLabel {
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--tc-subtle);
@@ -722,6 +730,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  min-height: 44px;
   padding: 5px 14px 7px 44px;
   border-bottom: 1px solid #E6DCCB;
 }
@@ -729,13 +738,13 @@
 .quickAddPlus {
   display: grid;
   place-items: center;
-  width: 22px;
-  height: 22px;
+  width: 26px;
+  height: 26px;
   padding: 0;
-  border: 1px solid var(--tc-border);
-  border-radius: 7px;
-  background: #fff;
-  color: var(--tc-subtle);
+  border: none;
+  border-radius: 50%;
+  background: rgba(217, 45, 32, 0.08);
+  color: #B42318;
   font-size: 15px;
   line-height: 1;
   flex: none;
@@ -744,8 +753,7 @@
 
 .quickAddPlus:hover {
   color: #B42318;
-  border-color: rgba(217,45,32,.4);
-  background: #fff7f6;
+  background: rgba(217, 45, 32, 0.14);
 }
 
 .quickAddInput {
@@ -756,7 +764,8 @@
   outline: none;
   color: var(--tc-text);
   font: inherit;
-  font-size: 13px;
+  font-size: 14px;
+  font-weight: 550;
   padding: 4px 2px;
 }
 
@@ -844,8 +853,10 @@
   flex-direction: column;
   background:
     linear-gradient(165deg, rgba(217, 45, 32, 0.05), transparent 38%),
-    #FFFFFF;
-  border: 1px solid var(--tc-border-bright);
+    rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(16px) saturate(1.5);
+  -webkit-backdrop-filter: blur(16px) saturate(1.5);
+  border: 1px solid rgba(33, 29, 25, 0.08);
   border-radius: 20px;
   box-shadow: 0 32px 80px rgba(60, 45, 20, 0.28);
   animation: tl-modal-in 0.2s cubic-bezier(0.32, 0.72, 0.35, 1);
@@ -1131,7 +1142,7 @@
 .progressFill {
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, #D92D20, #B42318);
+  background: linear-gradient(90deg, #E63329, #C81E1E);
   transition: width 0.2s ease;
 }
 
@@ -1504,7 +1515,7 @@
 }
 
 .boardCardTitle {
-  font-size: 13px;
+  font-size: 14.5px;
   font-weight: 600;
   line-height: 1.4;
   color: var(--tc-text);
@@ -1513,7 +1524,7 @@
 }
 
 .boardCardProject {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--tc-subtle);
   margin: 0 0 7px;
   overflow: hidden;
@@ -1536,7 +1547,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--tc-muted);
   background: rgba(87, 70, 44, 0.05);
@@ -1562,7 +1573,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--tc-muted);
   white-space: nowrap;
 }
@@ -1571,7 +1582,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--tc-muted);
 }
 
@@ -1586,7 +1597,7 @@
 
 .subProgressFill {
   height: 100%;
-  background: linear-gradient(90deg, #D92D20, #B42318);
+  background: linear-gradient(90deg, #E63329, #C81E1E);
   border-radius: 999px;
 }
 
@@ -1635,13 +1646,13 @@
 .toolbarSearch {
   flex: 1 1 180px;
   min-width: 140px;
-  height: 32px;
+  height: 40px;
   padding: 0 12px;
   border-radius: 9px;
   border: 1px solid var(--tc-border);
   background: rgba(87, 70, 44, 0.03);
   color: var(--tc-text);
-  font-size: 13px;
+  font-size: 14px;
   font-family: inherit;
 }
 
@@ -1654,13 +1665,13 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  height: 32px;
-  padding: 0 10px;
+  height: 36px;
+  padding: 0 12px;
   border-radius: 7px;
   border: 1px solid transparent;
   background: transparent;
   color: var(--tc-text);
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   font-family: inherit;
   cursor: pointer;
@@ -1681,7 +1692,7 @@
   height: 17px;
   padding: 0 5px;
   border-radius: 999px;
-  background: #D92D20;
+  background: linear-gradient(135deg, #E63329, #C81E1E);
   color: #fff;
   font-size: 10.5px;
   font-weight: 700;
@@ -1732,7 +1743,7 @@
 }
 
 .toolbarSelectLabel {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -1740,13 +1751,13 @@
 }
 
 .toolbarSelect {
-  height: 32px;
+  height: 36px;
   padding: 0 8px;
   border-radius: 7px;
   border: 1px solid transparent;
   background: transparent;
   color: var(--tc-text);
-  font-size: 12.5px;
+  font-size: 13px;
   font-family: inherit;
   cursor: pointer;
 }
@@ -1770,12 +1781,15 @@
 }
 
 .scopeTab {
-  padding: 5px 11px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 5px 12px;
   border: none;
   border-radius: 7px;
   background: none;
   color: var(--tc-muted);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   font-family: inherit;
   cursor: pointer;
@@ -1890,9 +1904,9 @@
 }
 
 .listEmpty {
-  padding: 18px 16px;
+  padding: 20px 16px;
   color: var(--tc-muted);
-  font-size: 13px;
+  font-size: 14px;
   margin: 0;
 }
 
@@ -1901,7 +1915,7 @@
   background: none;
   padding: 0;
   color: #B42318;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   font-family: inherit;
   cursor: pointer;
@@ -2133,7 +2147,7 @@
 .taskPropertiesPage { max-width: none; margin: 2px 0 0; padding: 0; }
 .taskPropertiesPage .taskPropertyRow {
   grid-template-columns: 170px minmax(0, 1fr);
-  min-height: 38px;
+  min-height: 42px;
   border-bottom: none;
   border-radius: 6px;
   padding: 2px 8px;
@@ -2145,7 +2159,7 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 450;
   color: var(--tc-muted);
   text-transform: none;
@@ -2155,8 +2169,8 @@
 .taskPropertiesPage .taskPropertyControl,
 .taskPropertiesPage .taskPropertyRow .railBtn,
 .taskPropertiesPage .taskPropertyRow .modalAddInput {
-  font-size: 14px;
-  min-height: 32px;
+  font-size: 15px;
+  min-height: 34px;
 }
 .taskPropertiesPage .taskPropertyControl:hover,
 .taskPropertiesPage .taskPropertyRow .railBtn:hover {
@@ -2175,6 +2189,7 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
+  min-height: 40px;
   margin: 6px 0 0 -8px;
   padding: 6px 8px;
   border: 0;
@@ -2239,10 +2254,11 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-height: 36px;
   padding: 5px 12px;
   border-radius: 7px;
   color: var(--tc-muted);
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
@@ -2283,10 +2299,11 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-height: 36px;
   padding: 5px 9px;
   border-radius: 7px;
   color: var(--tc-subtle);
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 550;
   text-decoration: none;
   white-space: nowrap;
@@ -2306,22 +2323,23 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 34px;
-  padding: 0 16px;
+  height: 40px;
+  padding: 0 18px;
   border: none;
-  border-radius: 9px;
-  background: #D92D20;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #E63329, #C81E1E);
   color: #fff;
   font: inherit;
-  font-size: 13px;
-  font-weight: 650;
+  font-size: 14px;
+  font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 4px 12px rgba(217, 45, 32, 0.25);
-  transition: background 0.12s ease, transform 0.12s ease;
+  box-shadow: 0 2px 8px rgba(200, 30, 30, 0.18);
+  transition: background 0.12s ease, box-shadow 0.12s ease, transform 0.12s ease;
 }
 
 .newBtn:hover:not(:disabled) {
-  background: #B42318;
+  background: linear-gradient(135deg, #D92D20, #A81616);
+  box-shadow: 0 4px 14px rgba(200, 30, 30, 0.25);
 }
 
 .newBtn:active:not(:disabled) {
@@ -2379,7 +2397,7 @@
 
 /* Read-only date / timestamp cells */
 .dateCell {
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--tc-muted);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
@@ -2403,7 +2421,7 @@
   background: rgba(87, 70, 44, 0.07);
   border: 1px solid var(--tc-border);
   color: var(--tc-text);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -2525,14 +2543,14 @@
 }
 
 .chipBtnPrimary {
-  background: #D92D20;
-  border-color: #D92D20;
+  background: linear-gradient(135deg, #E63329, #C81E1E);
+  border-color: transparent;
   color: #fff;
 }
 
 .chipBtnPrimary:hover:not(:disabled) {
-  background: #B42318;
-  border-color: #B42318;
+  background: linear-gradient(135deg, #D92D20, #A81616);
+  border-color: transparent;
   color: #fff;
 }
 
@@ -2582,7 +2600,8 @@
 }
 
 /* Ghost quick-add row — a clean Notion "+ New" text row:
-   a plain plus icon and the muted input, nothing else. */
+   the plus sits in a soft-red circle so the row reads as one
+   obvious add target; the input beside it is 14px/550. */
 .quickAdd {
   border-bottom-color: #EFE9DD;
 }
@@ -2591,11 +2610,234 @@
   background: #FBF9F5;
 }
 
-.quickAddPlus {
-  border-color: transparent;
-  background: transparent;
+/* ================= Touch devices =================
+   Hover-revealed affordances (the OPEN peek, the quick-view
+   button, empty-cell prompts, the ghost subtask chip, the group
+   select box) are simply visible on touch screens, where there
+   is no hover to reveal them. The task title remains the
+   always-available path into the full task page. */
+@media (hover: none) {
+  .openBtn,
+  .peekBtn,
+  .cellBtnEmpty,
+  .cellEmptyText,
+  .subChipGhost,
+  .groupSelect {
+    opacity: 1;
+  }
+
+  .peekBtn {
+    pointer-events: auto;
+  }
+
+  .groupSelect {
+    width: 20px;
+    height: 20px;
+  }
 }
 
-.quickAdd:hover .quickAddPlus {
-  color: var(--tc-text);
+/* ================= Mobile card list (≤820px) =================
+   The database table becomes a stack of comfortable card rows:
+   line one is the completion checkbox, the task name (up to two
+   lines) and the assignee; line two is the meta cluster — status,
+   due date, priority, project. Estimate, Created time, Last
+   edited time, custom fields and quick-view are hidden here
+   (they all live on the task page itself), the column header row
+   goes away, and nothing scrolls sideways. Cells are placed by
+   the data-col hooks in task-list.tsx; the inline desktop grid
+   template is overridden with !important. */
+@media (max-width: 820px) {
+  .listScroll {
+    overflow-x: visible;
+  }
+
+  .listInner {
+    min-width: 0 !important;
+  }
+
+  .colHead {
+    display: none;
+  }
+
+  /* The old "swipe to see more fields" hint no longer applies —
+     cards show everything that matters in full. */
+  .list::after {
+    content: none;
+    display: none;
+  }
+
+  .row {
+    grid-template-columns: 40px auto auto auto minmax(0, 1fr) auto !important;
+    grid-template-areas:
+      "check title title title title assignee"
+      "check status due priority project project";
+    align-items: center;
+    column-gap: 10px;
+    row-gap: 7px;
+    min-height: 0;
+    padding: 12px 14px;
+  }
+
+  /* No sticky columns in card mode. */
+  .row > :nth-child(1),
+  .row > :nth-child(2) {
+    position: static;
+    background: transparent;
+  }
+
+  .row:hover > :nth-child(1),
+  .row:hover > :nth-child(2) {
+    background: transparent;
+  }
+
+  .row > [data-col="check"] {
+    grid-area: check;
+    align-self: start;
+  }
+
+  .row > [data-col="title"] {
+    grid-area: title;
+  }
+
+  .row > [data-col="status"] {
+    grid-area: status;
+  }
+
+  .row > [data-col="assignee"] {
+    grid-area: assignee;
+    justify-self: end;
+    align-self: start;
+  }
+
+  .row > [data-col="due"] {
+    grid-area: due;
+  }
+
+  .row > [data-col="priority"] {
+    grid-area: priority;
+  }
+
+  .row > [data-col="project"] {
+    grid-area: project;
+  }
+
+  .row > [data-col="estimate"],
+  .row > [data-col="created"],
+  .row > [data-col="updated"],
+  .row > [data-col="custom"],
+  .row > [data-col="open"] {
+    display: none !important;
+  }
+
+  /* A 28px completion target. */
+  .check {
+    width: 28px;
+    height: 28px;
+    font-size: 14px;
+  }
+
+  /* Names wrap to two lines instead of truncating to one. */
+  .titleText {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    line-height: 1.35;
+  }
+
+  /* Hover peeks have no place on the card — tapping the title
+     opens the task page. */
+  .peekBtn,
+  .openBtn {
+    display: none;
+  }
+
+  .subRow .titleCell {
+    padding-left: 0;
+  }
+
+  .quickAdd {
+    padding: 6px 14px;
+  }
+
+  .subAdd {
+    padding-left: 30px;
+  }
+
+  /* Toolbars and view bars: one row that scrolls sideways
+     instead of wrapping or squeezing. The New button stays
+     pinned at the right edge of the tasks view bar. */
+  .viewBar {
+    flex-wrap: nowrap;
+  }
+
+  .viewBarLeft {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    min-width: 0;
+    scrollbar-width: none;
+  }
+
+  .viewBarLeft::-webkit-scrollbar {
+    display: none;
+  }
+
+  .viewTabs,
+  .viewLinks {
+    flex: none;
+  }
+
+  .newBtn {
+    flex: none;
+  }
+
+  .scopeTabs {
+    overflow-x: auto;
+    max-width: 100%;
+    scrollbar-width: none;
+  }
+
+  .scopeTabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .scopeTab {
+    flex: none;
+  }
+
+  /* Task page properties: one column, label above value. */
+  .taskPropertiesPage .taskPropertyRow {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3px;
+    min-height: 42px;
+    padding: 7px 8px;
+  }
+}
+
+/* Larger touch targets for the small in-row controls on phones:
+   the priority flag and the assignee button grow padding so a
+   fingertip lands on them first try. */
+@media (max-width: 820px) {
+  .flagBtn {
+    padding: 7px;
+  }
+
+  .avatarBtn {
+    padding: 5px;
+  }
+}
+
+/* The floating bulk-action bar must never spill off a phone
+   screen — it scrolls sideways within the viewport instead. */
+@media (max-width: 820px) {
+  .bulkBar {
+    max-width: calc(100vw - 20px);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .bulkBar::-webkit-scrollbar {
+    display: none;
+  }
 }

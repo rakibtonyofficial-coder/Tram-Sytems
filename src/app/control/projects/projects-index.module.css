@@ -24,7 +24,7 @@
   flex: 1;
   min-width: 180px;
   max-width: 420px;
-  height: 38px;
+  height: 40px;
   padding: 0 11px;
   border: 1px solid rgba(33, 29, 25, 0.1);
   border-radius: 10px;
@@ -45,7 +45,7 @@
   color: #211d19;
   background: transparent;
   font: inherit;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 /* Notion-style view tabs — same language as the tasks view bar:
@@ -66,14 +66,14 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 29px;
+  min-height: 36px;
   padding: 0 12px;
   border: 0;
   border-radius: 7px;
   color: #77716c;
   background: transparent;
   font: inherit;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -112,14 +112,14 @@
   align-items: center;
   gap: 7px;
   flex: 0 0 auto;
-  min-height: 30px;
-  padding: 0 10px;
+  min-height: 36px;
+  padding: 0 11px;
   border: 1px solid transparent;
   border-radius: 8px;
   color: #716b66;
   background: transparent;
   font: inherit;
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 600;
   text-transform: capitalize;
   cursor: pointer;
@@ -131,7 +131,7 @@
 
 .filters button span {
   color: #8e8882;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 650;
 }
 
@@ -152,7 +152,7 @@
   min-height: 42px;
   padding: 0 16px;
   color: #77716c;
-  font-size: 11px;
+  font-size: 12.5px;
 }
 
 .workspaceMeta > span:first-child {
@@ -258,7 +258,7 @@
   min-width: 1102px;
   border-collapse: separate;
   border-spacing: 0;
-  font-size: 12.5px;
+  font-size: 14px;
 }
 
 /* Per-column minimum widths (Project / Client / Status /
@@ -286,19 +286,19 @@
   position: sticky;
   top: 0;
   z-index: 1;
-  height: 40px;
+  height: 42px;
   padding: 0 14px;
   color: #8a8175;
   background: #fff;
   border-bottom: 1px solid #E9E1D3;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 550;
   text-align: left;
   white-space: nowrap;
 }
 
 .table td {
-  height: 52px;
+  height: 56px;
   padding: 7px 14px;
   color: #312b27;
   border-bottom: 1px solid #EFE9DD;
@@ -318,7 +318,7 @@
 }
 
 .mobileCard {
-  padding: 13px;
+  padding: 16px;
   border: 1px solid rgba(33, 29, 25, 0.09);
   border-radius: 12px;
   background: #fff;
@@ -343,8 +343,8 @@
 .mobileProjectTitle a {
   overflow: hidden;
   color: #28231f;
-  font-size: 13px;
-  font-weight: 650;
+  font-size: 15px;
+  font-weight: 600;
   text-decoration: none;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -354,7 +354,7 @@
 .mobileProgress > span:last-child,
 .mobileCardMeta > span:last-child {
   color: #8a837d;
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .mobileCardMeta {
@@ -382,8 +382,8 @@
   max-width: 300px;
   overflow: hidden;
   color: #28231f;
-  font-size: 13px;
-  font-weight: 650;
+  font-size: 15px;
+  font-weight: 600;
   text-overflow: ellipsis;
   text-decoration: none;
   white-space: nowrap;
@@ -397,12 +397,12 @@
   display: block;
   margin-top: 3px;
   color: #958e88;
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .muted {
   color: #8a837d !important;
-  font-size: 11px;
+  font-size: 12.5px;
 }
 
 .statusSelect,
@@ -410,13 +410,13 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  min-height: 25px;
-  padding: 0 8px;
+  min-height: 30px;
+  padding: 0 10px;
   border: 1px solid rgba(33, 29, 25, 0.1);
   border-radius: 7px;
   color: #68615b;
   background: #f9f8f7;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 650;
   text-transform: capitalize;
   white-space: nowrap;
@@ -500,13 +500,13 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, #d94b4b, #a82024);
+  background: linear-gradient(90deg, #E63329, #C81E1E);
   transition: width 180ms ease;
 }
 
 .progressLine small {
   color: #5e5852;
-  font-size: 10px;
+  font-size: 11.5px;
   font-weight: 650;
 }
 
@@ -517,17 +517,17 @@
 .progressCell > .muted {
   display: inline-block;
   margin-top: 3px;
-  font-size: 9px;
+  font-size: 11px;
 }
 
 .owner {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  max-width: 140px;
+  max-width: 160px;
   overflow: hidden;
   color: #514a45;
-  font-size: 11px;
+  font-size: 12.5px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -537,7 +537,7 @@
   align-items: center;
   gap: 6px;
   color: #706963;
-  font-size: 10px;
+  font-size: 12px;
   white-space: nowrap;
 }
 
@@ -548,8 +548,8 @@
 .archiveButton {
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: 36px;
+  height: 36px;
   border: 1px solid transparent;
   border-radius: 8px;
   color: #938c86;
@@ -655,7 +655,7 @@
 
 .boardCardTitle {
   margin: 10px 0 3px;
-  font-size: 13px;
+  font-size: 14.5px;
   line-height: 1.4;
 }
 
@@ -666,7 +666,7 @@
   margin: 0;
   overflow: hidden;
   color: #8a837d;
-  font-size: 10px;
+  font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -682,8 +682,8 @@
   margin-top: 10px;
 }
 
-.unassigned { color: #9a938d; font-size: 10px; }
-.columnEmpty { margin: 0; padding: 24px 8px; color: #a09993; font-size: 10px; text-align: center; }
+.unassigned { color: #9a938d; font-size: 12px; }
+.columnEmpty { margin: 0; padding: 24px 8px; color: #a09993; font-size: 12px; text-align: center; }
 
 .spin { color: #a82024; animation: spin 0.9s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
@@ -699,9 +699,8 @@
   .board { grid-auto-columns: minmax(78vw, 290px); margin-inline: -2px; }
 }
 
-@media (max-width: 700px) {
+@media (max-width: 820px) {
   .tableWrap { display: none; }
-  .mobileCards { display: grid; gap: 8px; }
-  .workspaceMeta { font-size: 10px; }
+  .mobileCards { display: grid; gap: 10px; }
   .templatePicker .templateLink { margin-left: 0; }
 }

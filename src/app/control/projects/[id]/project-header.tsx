@@ -189,7 +189,7 @@ export default function ProjectHeader({
             fontSize: 32,
             fontWeight: 700,
             maxWidth: 640,
-            fontFamily: "var(--font-display), Fraunces, Georgia, serif",
+            fontFamily: 'var(--font-display), "Plus Jakarta Sans", Inter, sans-serif',
           }}
         />
       ) : (

@@ -139,17 +139,21 @@ const menuPanelStyle: React.CSSProperties = {
   top: "calc(100% + 10px)",
   right: 0,
   minWidth: 232,
-  background: "linear-gradient(145deg, #F4EEE3, #FFFFFF)",
-  border: "1px solid var(--tc-border-bright)",
+  /* Glass popover: frosted white with a hairline edge, matching
+     the topbar/sidebar chrome. */
+  background: "rgba(255, 255, 255, 0.85)",
+  backdropFilter: "blur(16px) saturate(1.5)",
+  WebkitBackdropFilter: "blur(16px) saturate(1.5)",
+  border: "1px solid rgba(33, 29, 25, 0.08)",
   borderRadius: 12,
-  boxShadow: "0 18px 50px rgba(0,0,0,.55)",
+  boxShadow: "0 18px 50px rgba(45,35,28,.16)",
   padding: 6,
   zIndex: 60,
 };
 
 const menuLabelStyle: React.CSSProperties = {
   color: "#9A8F83",
-  fontSize: 9,
+  fontSize: 10.5,
   fontWeight: 750,
   letterSpacing: 1.7,
   padding: "8px 11px 5px",

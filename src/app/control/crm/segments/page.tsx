@@ -196,7 +196,7 @@ export default async function SegmentsPage({
                   <tr>
                     <td colSpan={5} style={{ padding: 0, borderBottom: "none" }}>
                       <a href="#create-segment" className={styles.ghostRow}>
-                        + New segment
+                        New segment
                       </a>
                     </td>
                   </tr>

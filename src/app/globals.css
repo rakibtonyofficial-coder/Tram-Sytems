@@ -1142,6 +1142,15 @@ button {
   --tc-red-hover: #A82024;
   --tc-red-deep: #7C1D20;
   --tc-red-tint: rgba(201,52,53,.10);
+  /* Brand finish (Ireland launch pass): one red gradient for every
+     primary surface, and a glass recipe reserved for chrome —
+     topbar, sidebar, menus, modal, drawers. Content surfaces stay
+     solid warm white so text is always easy to read. */
+  --tc-red-grad: linear-gradient(135deg, #E63329, #C81E1E);
+  --tc-red-grad-deep: linear-gradient(135deg, #D92D20, #A81616);
+  --tc-red-shadow: 0 4px 14px rgba(200, 30, 30, .25);
+  --tc-glass-bg: rgba(255, 255, 255, .75);
+  --tc-glass-border: rgba(33, 29, 25, .08);
   --tc-green: #12805C;
   --tc-amber: #B54708;
   --tc-blue: #175CD3;
@@ -1153,14 +1162,18 @@ button {
     var(--tc-bg);
   color: var(--tc-text);
   font-family: var(--font-sans), Inter, -apple-system, "Segoe UI", sans-serif;
-  font-size: 14px;
+  /* Base UI text is 15px — sized for owners who should never have
+     to squint (or zoom) to run their business. */
+  font-size: 15px;
 }
 
-/* Premium display type for headings inside the app */
+/* Display type for headings inside the app: Plus Jakarta Sans via
+   --font-display, tight-but-gentle tracking, always bold. */
 .tram-control h1,
 .tram-control h2 {
-  font-family: var(--font-display), Fraunces, Georgia, serif;
+  font-family: var(--font-display), "Plus Jakarta Sans", Inter, sans-serif;
   letter-spacing: -0.01em;
+  font-weight: 700;
 }
 
 .tram-control * {
@@ -1182,10 +1195,13 @@ button {
   display: flex;
   flex-direction: column;
   padding: 12px 10px 12px;
-  /* Notion sidebar: a warm light-grey panel, one step deeper
-     than the content area, flat — no blur, no shadow. */
-  background: #F5F1EA;
-  border-right: 1px solid var(--tc-border);
+  /* Glass chrome: frosted white over the warm app backdrop, with
+     a hairline edge. (Supersedes the earlier flat warm-grey panel;
+     nav rows keep their quiet Notion wash states.) */
+  background: var(--tc-glass-bg);
+  backdrop-filter: blur(16px) saturate(1.5);
+  -webkit-backdrop-filter: blur(16px) saturate(1.5);
+  border-right: 1px solid var(--tc-glass-border);
   z-index: 50;
   transition: width .24s ease, min-width .24s ease, transform .24s ease;
 }
@@ -1210,7 +1226,7 @@ button {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(145deg, #E45454, #A82024);
+  background: var(--tc-red-grad);
   color: white;
   font-size: 13px;
   font-weight: 800;
@@ -1267,7 +1283,7 @@ button {
   height: 26px;
   display: grid;
   place-items: center;
-  background: linear-gradient(140deg, #C93435, #A82024);
+  background: var(--tc-red-grad);
   color: white;
   border-radius: 7px;
   font-weight: 800;
@@ -1301,7 +1317,7 @@ button {
 
 .tc-workspace-copy span, .tc-profile-copy span {
   color: var(--tc-muted);
-  font-size: 10.5px;
+  font-size: 12px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1349,7 +1365,7 @@ button {
 
 .tc-nav-label {
   color: var(--tc-subtle);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: .08em;
   text-transform: uppercase;
@@ -1404,7 +1420,7 @@ button {
 
 .tc-nav-item small {
   flex: 0 0 auto;
-  font-size: 9px;
+  font-size: 10.5px;
   line-height: 1;
   font-weight: 650;
   letter-spacing: .04em;
@@ -1454,7 +1470,7 @@ button {
 .tc-avatar-owner, .tc-top-avatar {
   width: 34px;
   height: 34px;
-  background: linear-gradient(145deg, #E45454, #A82024);
+  background: var(--tc-red-grad);
   color: white;
 }
 
@@ -1471,13 +1487,13 @@ button {
   justify-content: space-between;
   align-items: center;
   padding: 0 38px;
-  border-bottom: 1px solid var(--tc-border);
-  background: rgba(250, 249, 247, .82);
-  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--tc-glass-border);
+  background: var(--tc-glass-bg);
+  backdrop-filter: blur(16px) saturate(1.5);
   position: sticky;
   top: 0;
   z-index: 30;
-  -webkit-backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(16px) saturate(1.5);
 }
 
 .tc-topbar-left, .tc-topbar-right, .tc-breadcrumb {
@@ -1524,7 +1540,7 @@ button {
   border: 1px solid var(--tc-border);
   border-radius: 9px;
   color: var(--tc-muted);
-  font-size: 11px;
+  font-size: 12.5px;
   cursor: pointer;
 }
 
@@ -1607,14 +1623,14 @@ button {
 .tc-welcome-actions { display: flex; gap: 9px; }
 
 .tc-button {
-  height: 39px;
+  height: 40px;
   padding: 0 13px;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   border-radius: 9px;
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
   transition: .2s;
@@ -1628,12 +1644,16 @@ button {
 
 .tc-button-primary {
   color: white;
-  background: linear-gradient(115deg, #C93435, #A82024);
+  background: var(--tc-red-grad);
   border: 1px solid rgba(201, 52, 53,.18);
-  box-shadow: 0 5px 24px rgba(217,45,32,.24), inset 0 1px rgba(255,255,255,.24);
+  box-shadow: inset 0 1px rgba(255,255,255,.24);
 }
 
-.tc-button-primary:hover { filter: brightness(1.12); transform: translateY(-1px); }
+.tc-button-primary:hover {
+  background: var(--tc-red-grad-deep);
+  box-shadow: var(--tc-red-shadow), inset 0 1px rgba(255,255,255,.24);
+  transform: translateY(-1px);
+}
 
 .tc-metrics {
   display: grid;
@@ -1682,7 +1702,7 @@ button {
 }
 
 .tc-metric-value {
-  font-family: var(--font-display), Fraunces, Georgia, serif;
+  font-family: var(--font-display), "Plus Jakarta Sans", Inter, sans-serif;
   font-size: 27px;
   font-weight: 650;
   letter-spacing: -1px;
@@ -1974,7 +1994,7 @@ button {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, #A82024, #C93435);
+  background: linear-gradient(90deg, #E63329, #C81E1E);
 }
 
 .tc-project-progress small {
@@ -2140,7 +2160,9 @@ button {
   }
 
   .tc-sidebar-mobile-open { transform: translateX(0); }
-  .tc-sidebar { background: rgba(245, 241, 234, .98); }
+  /* The mobile drawer slides over page content, so it takes a
+     denser glass than the desktop sidebar to stay readable. */
+  .tc-sidebar { background: rgba(255, 255, 255, .92); }
   .tc-overlay {
     display: block;
     position: fixed;
@@ -2158,8 +2180,8 @@ button {
     color: #756D68;
     background: none;
     border: none;
-    width: 32px;
-    height: 32px;
+    width: 40px;
+    height: 40px;
   }
 
   .tc-desktop-toggle { display: none; }
@@ -2171,11 +2193,14 @@ button {
   }
 
   .tc-topbar-left, .tc-topbar-right { gap: 9px; }
-  .tc-breadcrumb { font-size: 11px; gap: 6px; }
-  .tc-search { width: 36px; justify-content: center; padding: 0; }
+  .tc-breadcrumb { font-size: 12px; gap: 6px; }
+  /* Every topbar target is at least 40px on touch screens —
+     menu, search, create, notifications, account. */
+  .tc-icon-button { width: 40px; height: 40px; }
+  .tc-search { width: 40px; height: 40px; justify-content: center; padding: 0; }
   .tc-search span, .tc-search kbd { display: none; }
-  .tc-top-avatar { width: 31px; height: 31px; }
-  .tc-notification { width: 32px; height: 32px; }
+  .tc-top-avatar { width: 36px; height: 36px; }
+  .tc-notification { width: 40px; height: 40px; }
 
   .tc-content { padding: 22px 15px calc(28px + env(safe-area-inset-bottom)); }
 
@@ -2341,7 +2366,7 @@ button {
   display: grid;
   place-items: center;
   border-radius: 12px;
-  background: linear-gradient(145deg, #E45454, #A82024);
+  background: var(--tc-red-grad);
   color: white;
   font-size: 22px;
   font-weight: 700;
@@ -2512,7 +2537,7 @@ button {
   align-items: center;
   border: 1px solid rgba(201, 52, 53,0.16);
   border-radius: 12px;
-  background: linear-gradient(110deg, #C93435, #A82024);
+  background: var(--tc-red-grad);
   color: white;
   font-size: 13px;
   font-weight: 600;
@@ -2771,7 +2796,7 @@ button {
   margin-top: 14px;
   border: 0;
   border-radius: 11px;
-  background: #C93435;
+  background: var(--tc-red-grad);
   color: #FFFFFF;
   font-weight: 700;
   font-size: 13px;

@@ -507,7 +507,7 @@ function TaskRow({
 
   return (
     <div style={gridStyle} className={`${styles.row} ${done ? styles.rowDone : ""} ${selected ? styles.rowSelected : ""} ${selectionActive ? styles.selectionActive : ""}`}>
-      <span className={styles.checkCell}>
+      <span className={styles.checkCell} data-col="check">
         <input
           type="checkbox"
           className={styles.selectCheck}
@@ -553,7 +553,7 @@ function TaskRow({
         </Menu>
       </span>
 
-      <div className={styles.titleCell}>
+      <div className={styles.titleCell} data-col="title">
         {task.icon && (
           <span className={styles.rowIcon} aria-hidden="true">
             {task.icon}
@@ -594,7 +594,7 @@ function TaskRow({
       </div>
 
       {cols.status && (
-        <span className={styles.menuWrap}>
+        <span className={styles.menuWrap} data-col="status">
           <StatusPill
             status={task.status}
             onClick={() => setMenu(menu === "status" ? null : "status")}
@@ -613,7 +613,7 @@ function TaskRow({
       )}
 
       {cols.assignee && (
-        <span className={styles.menuWrap}>
+        <span className={styles.menuWrap} data-col="assignee">
           <button
             type="button"
             className={styles.avatarBtn}
@@ -645,7 +645,7 @@ function TaskRow({
       )}
 
       {cols.due && (
-        <span className={styles.menuWrap}>
+        <span className={styles.menuWrap} data-col="due">
           <button
             type="button"
             className={`${styles.cellBtn} ${!task.dueDate ? styles.cellBtnEmpty : ""}`}
@@ -675,7 +675,7 @@ function TaskRow({
       )}
 
       {cols.priority && (
-        <span className={styles.menuWrap}>
+        <span className={styles.menuWrap} data-col="priority">
           <button
             type="button"
             className={styles.flagBtn}
@@ -701,6 +701,7 @@ function TaskRow({
         <Link
           href={`/control/projects/${task.projectId}`}
           className={styles.projectCell}
+          data-col="project"
           title={task.projectName ?? undefined}
         >
           {task.projectName ?? "—"}
@@ -708,7 +709,7 @@ function TaskRow({
       )}
 
       {cols.estimate && (
-        <span className={styles.menuWrap}>
+        <span className={styles.menuWrap} data-col="estimate">
           <button
             type="button"
             className={`${styles.cellBtn} ${task.estimateMinutes == null ? styles.cellBtnEmpty : ""}`}
@@ -736,10 +737,10 @@ function TaskRow({
       )}
 
       {cols.created && (
-        <span className={styles.dateCell}>{formatStamp(task.createdAt)}</span>
+        <span className={styles.dateCell} data-col="created">{formatStamp(task.createdAt)}</span>
       )}
       {cols.updated && (
-        <span className={styles.dateCell}>{formatStamp(task.updatedAt)}</span>
+        <span className={styles.dateCell} data-col="updated">{formatStamp(task.updatedAt)}</span>
       )}
 
       {customFields.map((field) => (
@@ -749,6 +750,7 @@ function TaskRow({
       <button
         type="button"
         className={styles.openBtn}
+        data-col="open"
         onClick={onOpen}
         aria-label={`Quick view of ${task.title}`}
         title="Quick view"
@@ -773,14 +775,14 @@ function CustomFieldCell({ field, task, applyPatch }: {
   const save = (next: string | number | boolean | string[] | null) => {
     void applyPatch(task.id, { custom_field_values: { ...task.customFieldValues, [field.id]: next } });
   };
-  if (field.fieldType === "checkbox") return <span className={styles.customFieldCell}><input aria-label={field.name} type="checkbox" checked={value === true} onChange={(event) => save(event.target.checked)} /></span>;
-  if (field.fieldType === "dropdown") return <span className={styles.customFieldCell}><select aria-label={field.name} value={typeof value === "string" ? value : ""} onChange={(event) => save(event.target.value || null)}><option value="">—</option>{field.options.map((option) => <option key={option} value={option}>{option}</option>)}</select></span>;
+  if (field.fieldType === "checkbox") return <span className={styles.customFieldCell} data-col="custom"><input aria-label={field.name} type="checkbox" checked={value === true} onChange={(event) => save(event.target.checked)} /></span>;
+  if (field.fieldType === "dropdown") return <span className={styles.customFieldCell} data-col="custom"><select aria-label={field.name} value={typeof value === "string" ? value : ""} onChange={(event) => save(event.target.value || null)}><option value="">—</option>{field.options.map((option) => <option key={option} value={option}>{option}</option>)}</select></span>;
   if (field.fieldType === "multi_select") {
     const selected = Array.isArray(value)
       ? value.filter((item): item is string => typeof item === "string")
       : [];
     return (
-      <span className={`${styles.customFieldCell} ${styles.menuWrap}`}>
+      <span className={`${styles.customFieldCell} ${styles.menuWrap}`} data-col="custom">
         <button
           type="button"
           className={styles.multiCellBtn}
@@ -809,7 +811,7 @@ function CustomFieldCell({ field, task, applyPatch }: {
       </span>
     );
   }
-  return <span className={styles.customFieldCell}><input aria-label={field.name} type={field.fieldType === "number" ? "number" : field.fieldType === "date" ? "date" : field.fieldType === "url" ? "url" : field.fieldType === "email" ? "email" : field.fieldType === "phone" ? "tel" : "text"} value={visibleDraft} placeholder="—" onChange={(event) => setDraft({ source: value, value: event.target.value })} onBlur={() => save(visibleDraft === "" ? null : field.fieldType === "number" ? Number(visibleDraft) : visibleDraft)} onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} /></span>;
+  return <span className={styles.customFieldCell} data-col="custom"><input aria-label={field.name} type={field.fieldType === "number" ? "number" : field.fieldType === "date" ? "date" : field.fieldType === "url" ? "url" : field.fieldType === "email" ? "email" : field.fieldType === "phone" ? "tel" : "text"} value={visibleDraft} placeholder="—" onChange={(event) => setDraft({ source: value, value: event.target.value })} onBlur={() => save(visibleDraft === "" ? null : field.fieldType === "number" ? Number(visibleDraft) : visibleDraft)} onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} /></span>;
 }
 
 /**
@@ -856,7 +858,7 @@ function SubtaskRow({
       style={gridStyle}
       className={`${styles.row} ${styles.subRow} ${done ? styles.rowDone : ""}`}
     >
-      <span className={styles.checkCell}>
+      <span className={styles.checkCell} data-col="check">
         <button
           type="button"
           className={`${styles.check} ${done ? styles.checkDone : ""}`}
@@ -868,7 +870,7 @@ function SubtaskRow({
           ✓
         </button>
       </span>
-      <div className={styles.titleCell}>
+      <div className={styles.titleCell} data-col="title">
         {editingTitle ? (
           <input
             className={styles.titleInput}
@@ -902,7 +904,7 @@ function SubtaskRow({
         )}
       </div>
       {cols.status && (
-        <span className={styles.menuWrap}>
+        <span className={styles.menuWrap} data-col="status">
           <StatusPill
             status={subtask.status}
             onClick={() => setMenu(menu === "status" ? null : "status")}
@@ -919,7 +921,7 @@ function SubtaskRow({
         </span>
       )}
       {cols.assignee && (
-        <span className={styles.menuWrap}>
+        <span className={styles.menuWrap} data-col="assignee">
           <button
             type="button"
             className={styles.avatarBtn}
@@ -950,7 +952,7 @@ function SubtaskRow({
         </span>
       )}
       {cols.due && (
-        <span className={styles.menuWrap}>
+        <span className={styles.menuWrap} data-col="due">
           <button
             type="button"
             className={`${styles.cellBtn} ${!subtask.dueDate ? styles.cellBtnEmpty : ""}`}
@@ -979,7 +981,7 @@ function SubtaskRow({
         </span>
       )}
       {cols.priority && (
-        <span className={styles.menuWrap}>
+        <span className={styles.menuWrap} data-col="priority">
           <button
             type="button"
             className={styles.flagBtn}
@@ -1000,9 +1002,9 @@ function SubtaskRow({
           </Menu>
         </span>
       )}
-      {cols.project && <span />}
+      {cols.project && <span data-col="project" />}
       {cols.estimate && (
-        <span className={styles.menuWrap}>
+        <span className={styles.menuWrap} data-col="estimate">
           <button
             type="button"
             className={`${styles.cellBtn} ${subtask.estimateMinutes == null ? styles.cellBtnEmpty : ""}`}
@@ -1029,11 +1031,11 @@ function SubtaskRow({
         </span>
       )}
       {cols.created && (
-        <span className={styles.dateCell}>{formatStamp(subtask.createdAt)}</span>
+        <span className={styles.dateCell} data-col="created">{formatStamp(subtask.createdAt)}</span>
       )}
-      {cols.updated && <span />}
-      {Array.from({ length: customColumnCount }, (_, index) => <span key={index} />)}
-      <span />
+      {cols.updated && <span data-col="updated" />}
+      {Array.from({ length: customColumnCount }, (_, index) => <span key={index} data-col="custom" />)}
+      <span data-col="open" />
     </div>
   );
 }
@@ -2150,8 +2152,8 @@ export function TaskListView({
 
             {tasks.length === 0 && (
               <p className={styles.listEmpty}>
-                No tasks yet — use the “Add task…” row above to create the
-                first one.
+                No tasks yet — type in the “New task” row above to create
+                the first one.
               </p>
             )}
             {tasks.length > 0 && visibleTasks.length === 0 && (
