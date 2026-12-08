@@ -75,6 +75,7 @@ const navigation: NavEntry[] = [
   { name: "Pipeline", icon: TrendingUp, href: "/control/pipeline" },
   { name: "Projects", icon: FolderKanban, href: "/control/projects" },
   { name: "Tasks", icon: CheckCircle2, href: "/control/tasks" },
+  { name: "Bookings", icon: CalendarDays, href: "/control/bookings" },
   { name: "Conversations", icon: MessageSquare, soon: true },
   { name: "Websites", icon: Globe, href: "/control/websites" },
   { name: "Automation", icon: Zap, href: "/control/automation" },

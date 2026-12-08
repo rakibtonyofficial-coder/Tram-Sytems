@@ -1,0 +1,134 @@
+/* Bookings calendar — a plain month grid in the app's Notion
+   language: white surface, hairline borders, quiet day numbers,
+   bookings as small tappable rows inside their day. */
+
+.calBar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 4px 0 14px;
+}
+
+.calMonth {
+  font-family: var(--font-display), "Plus Jakarta Sans", Inter, sans-serif;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--tc-text);
+  margin-right: auto;
+}
+
+.calWrap {
+  background: #FFFFFF;
+  border: 1px solid #E9E1D3;
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.calHead {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  border-bottom: 1px solid #E9E1D3;
+  background: #FBF9F5;
+}
+
+.calHeadCell {
+  padding: 8px 10px;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #8a8175;
+}
+
+.calGrid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+}
+
+.calCell {
+  min-height: 104px;
+  padding: 7px 8px 8px;
+  border-right: 1px solid #EFE9DC;
+  border-bottom: 1px solid #EFE9DC;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.calCell:nth-child(7n) {
+  border-right: none;
+}
+
+.calGrid > .calCell:nth-last-child(-n + 7) {
+  border-bottom: none;
+}
+
+.calCellOutside {
+  background: #FCFAF6;
+}
+
+.calDayNum {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--tc-text);
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+}
+
+.calCellOutside .calDayNum {
+  color: #b3a893;
+  font-weight: 500;
+}
+
+.calDayToday {
+  background: var(--tc-red-grad, #D92D20);
+  color: #FFFFFF;
+}
+
+.calItem {
+  display: block;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--tc-text);
+  text-decoration: none;
+  background: rgba(217, 45, 32, 0.07);
+  border-radius: 6px;
+  padding: 3px 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.calItem:hover {
+  background: rgba(217, 45, 32, 0.13);
+}
+
+.calItemTime {
+  font-weight: 650;
+  color: #B42318;
+  margin-right: 4px;
+}
+
+.calMore {
+  font-size: 11.5px;
+  color: var(--tc-muted);
+  padding: 0 6px;
+}
+
+@media (max-width: 700px) {
+  .calCell {
+    min-height: 76px;
+    padding: 5px 5px 6px;
+  }
+
+  .calItem {
+    font-size: 11px;
+    padding: 2px 4px;
+  }
+}

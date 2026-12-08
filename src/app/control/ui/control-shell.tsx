@@ -9,6 +9,7 @@ import {
   BellRing,
   Blocks,
   BriefcaseBusiness,
+  CalendarDays,
   Check,
   CheckCircle2,
   ChevronRight,
@@ -74,6 +75,7 @@ const navigation: NavEntry[] = [
   },
   { name: "Projects", icon: FolderKanban, href: "/control/projects" },
   { name: "Tasks", icon: CheckCircle2, href: "/control/tasks" },
+  { name: "Bookings", icon: CalendarDays, href: "/control/bookings" },
   { name: "Conversations", icon: MessageSquare, soon: true },
   {
     name: "Websites",
