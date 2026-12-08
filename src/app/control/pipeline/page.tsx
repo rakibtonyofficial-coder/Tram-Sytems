@@ -5,6 +5,7 @@ import PipelineBoard, {
   type PipelineDeal,
   type PipelineStage,
 } from "./pipeline-board";
+import { SquareKanban } from "lucide-react";
 import styles from "../ui/ui.module.css";
 
 // Authenticated route: it reads the session and workspace data on every
@@ -81,17 +82,19 @@ export default async function ControlPipelinePage({
   if (!pipeline) {
     return (
       <main className={styles.page}>
-        <div className={styles.header}>
-          <div>
-            <p className={styles.kicker}>Brand You Brain / Sales Pipeline</p>
-            <h1 className={styles.title}>
-              Sales <em>Pipeline</em>
-            </h1>
+        <div className={styles.pageHead}>
+          <div className={styles.pageHeadMain}>
+            <span className={styles.pageHeadIcon}>
+              <SquareKanban size={19} strokeWidth={1.8} />
+            </span>
+            <h1 className={styles.pageHeadTitle}>Pipeline</h1>
           </div>
         </div>
-        <div className={styles.empty}>
-          <p className={styles.emptyTitle}>Your pipeline is not set up yet</p>
-          <p className={styles.emptyText}>
+        <div className={styles.emptyPlain}>
+          <p className={styles.emptyPlainTitle}>
+            Your pipeline is not set up yet
+          </p>
+          <p className={styles.emptyPlainText}>
             Once a pipeline is created for this workspace, your deals will
             appear here as a board.
           </p>

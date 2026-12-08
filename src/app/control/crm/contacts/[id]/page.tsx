@@ -19,6 +19,17 @@ import {
   type Tag,
   type TagColor,
 } from "../types";
+import {
+  Briefcase,
+  Building2,
+  CalendarDays,
+  CircleDot,
+  Clock,
+  Compass,
+  Mail,
+  Phone,
+  Tag as TagIcon,
+} from "lucide-react";
 import styles from "../../../ui/ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
@@ -158,46 +169,44 @@ export default async function ContactProfilePage({
 
   const isLead = contact.lifecycle_stage === "lead";
 
+  const initials =
+    `${contact.first_name?.[0] ?? ""}${contact.last_name?.[0] ?? ""}`.toUpperCase() ||
+    "?";
+
   return (
     <main className={styles.page}>
-      <div className={styles.header}>
-        <div>
-          <p className={styles.kicker}>Brand You Brain / CRM / Contact</p>
-          <h1 className={styles.title}>{contactName(contact)}</h1>
-          <p className={styles.subtitle}>
-            {contact.companies
-              ? `at ${contact.companies.name}`
-              : "No company linked"}
-            {contact.job_title ? ` · ${contact.job_title}` : ""}
-          </p>
-        </div>
-        <div className={styles.headerActions}>
-          <span className={stageBadgeClass(contact.lifecycle_stage)}>
-            {contact.lifecycle_stage}
-          </span>
-          {isArchived && <span className={styles.badge}>Archived</span>}
-          {isArchived ? (
-            <form action={restoreContact}>
-              <input type="hidden" name="contact_id" value={contact.id} />
-              <button
-                type="submit"
-                className={`${styles.btnGhost} ${styles.btnSmall}`}
-              >
-                Restore
-              </button>
-            </form>
-          ) : (
-            <form action={archiveContact}>
-              <input type="hidden" name="contact_id" value={contact.id} />
-              <button
-                type="submit"
-                className={`${styles.btnGhost} ${styles.btnSmall}`}
-              >
-                Archive
-              </button>
-            </form>
-          )}
-        </div>
+      <div className={styles.docWrap}>
+      <Link href="/control/crm/contacts" className={styles.docBack}>
+        ← All contacts
+      </Link>
+      <div className={styles.docIconSlot}>{initials}</div>
+      <h1 className={styles.docTitle}>{contactName(contact)}</h1>
+      <p className={styles.docSubtitle}>
+        {contact.companies
+          ? `at ${contact.companies.name}`
+          : "No company linked"}
+        {contact.job_title ? ` · ${contact.job_title}` : ""}
+      </p>
+      <div className={styles.docActions}>
+        <span className={stageBadgeClass(contact.lifecycle_stage)}>
+          {contact.lifecycle_stage}
+        </span>
+        {isArchived && <span className={styles.badge}>Archived</span>}
+        {isArchived ? (
+          <form action={restoreContact}>
+            <input type="hidden" name="contact_id" value={contact.id} />
+            <button type="submit" className={styles.btnQuiet}>
+              Restore
+            </button>
+          </form>
+        ) : (
+          <form action={archiveContact}>
+            <input type="hidden" name="contact_id" value={contact.id} />
+            <button type="submit" className={styles.btnQuiet}>
+              Archive
+            </button>
+          </form>
+        )}
       </div>
 
       {pageError && (
@@ -212,10 +221,120 @@ export default async function ContactProfilePage({
         </div>
       )}
 
-      <div className={styles.grid2}>
-        <section className={styles.panel}>
-          <h2 className={styles.panelTitle}>Details</h2>
-          <p className={styles.panelHint}>
+      <div className={styles.propList}>
+        <div className={styles.propRow}>
+          <span className={styles.propLabel}>
+            <CircleDot size={15} /> Stage
+          </span>
+          <span className={styles.propValue}>
+            <span className={stageBadgeClass(contact.lifecycle_stage)}>
+              {contact.lifecycle_stage}
+            </span>
+          </span>
+        </div>
+        <div className={styles.propRow}>
+          <span className={styles.propLabel}>
+            <Building2 size={15} /> Company
+          </span>
+          <span className={styles.propValue}>
+            {contact.companies ? (
+              <Link href={`/control/crm/companies/${contact.companies.id}`}>
+                {contact.companies.name}
+              </Link>
+            ) : (
+              <span className={styles.propMuted}>Empty</span>
+            )}
+          </span>
+        </div>
+        <div className={styles.propRow}>
+          <span className={styles.propLabel}>
+            <Mail size={15} /> Email
+          </span>
+          <span className={styles.propValue}>
+            {contact.email ? (
+              <a href={`mailto:${contact.email}`}>{contact.email}</a>
+            ) : (
+              <span className={styles.propMuted}>Empty</span>
+            )}
+          </span>
+        </div>
+        <div className={styles.propRow}>
+          <span className={styles.propLabel}>
+            <Phone size={15} /> Phone
+          </span>
+          <span className={styles.propValue}>
+            {contact.phone ? (
+              <a href={`tel:${contact.phone}`}>{contact.phone}</a>
+            ) : (
+              <span className={styles.propMuted}>Empty</span>
+            )}
+          </span>
+        </div>
+        <div className={styles.propRow}>
+          <span className={styles.propLabel}>
+            <Briefcase size={15} /> Job title
+          </span>
+          <span className={styles.propValue}>
+            {contact.job_title ?? (
+              <span className={styles.propMuted}>Empty</span>
+            )}
+          </span>
+        </div>
+        <div className={styles.propRow}>
+          <span className={styles.propLabel}>
+            <Compass size={15} /> Source
+          </span>
+          <span className={styles.propValue}>
+            {contact.source ?? <span className={styles.propMuted}>Empty</span>}
+          </span>
+        </div>
+        <div className={styles.propRow}>
+          <span className={styles.propLabel}>
+            <TagIcon size={15} /> Tags
+          </span>
+          <span className={styles.propValue}>
+            {contactTags.length === 0 ? (
+              <span className={styles.propMuted}>Empty</span>
+            ) : (
+              <span className={styles.linkRow} style={{ flexWrap: "wrap" }}>
+                {contactTags.map((tag) => (
+                  <span key={tag.id} className={tagBadgeClass(tag.color)}>
+                    {tag.name}
+                  </span>
+                ))}
+              </span>
+            )}
+          </span>
+        </div>
+        <div className={styles.propRow}>
+          <span className={styles.propLabel}>
+            <Clock size={15} /> Last contacted
+          </span>
+          <span className={styles.propValue}>
+            <span className={styles.linkRow}>
+              <span>{formatDate(contact.last_contacted_at)}</span>
+              <form action={logContacted}>
+                <input type="hidden" name="contact_id" value={contact.id} />
+                <button type="submit" className={styles.btnQuiet}>
+                  Log contact
+                </button>
+              </form>
+            </span>
+          </span>
+        </div>
+        <div className={styles.propRow}>
+          <span className={styles.propLabel}>
+            <CalendarDays size={15} /> Contact since
+          </span>
+          <span className={styles.propValue}>
+            {formatDate(contact.created_at)}
+          </span>
+        </div>
+      </div>
+
+        <section className={styles.docSection}>
+          <h2 className={styles.docSectionTitle}>Details</h2>
+          <p className={styles.docSectionHint}>
             Profile information for this contact.
           </p>
           <form action={updateContact} className={styles.form}>
@@ -409,38 +528,12 @@ export default async function ContactProfilePage({
             </div>
           </form>
 
-          <hr className={styles.divider} />
-
-          <h3 className={styles.panelTitle}>Overview</h3>
-          <div className={styles.listRow}>
-            <span className={styles.cellMuted}>Last contacted</span>
-            <div className={styles.linkRow}>
-              <span className={styles.cellStrong}>
-                {formatDate(contact.last_contacted_at)}
-              </span>
-              <form action={logContacted}>
-                <input type="hidden" name="contact_id" value={contact.id} />
-                <button
-                  type="submit"
-                  className={`${styles.btnGhost} ${styles.btnSmall}`}
-                >
-                  Log contact
-                </button>
-              </form>
-            </div>
-          </div>
-          <div className={styles.listRow}>
-            <span className={styles.cellMuted}>Contact since</span>
-            <span className={styles.cellStrong}>
-              {formatDate(contact.created_at)}
-            </span>
-          </div>
+        </section>
 
           {isLead && (
-            <>
-              <hr className={styles.divider} />
-              <h3 className={styles.panelTitle}>Lead details</h3>
-              <p className={styles.panelHint}>
+            <section className={styles.docSection}>
+              <h3 className={styles.docSectionTitle}>Lead details</h3>
+              <p className={styles.docSectionHint}>
                 Qualification fields — edited on the Leads page.
               </p>
               <div className={styles.listRow}>
@@ -477,13 +570,12 @@ export default async function ContactProfilePage({
                   </span>
                 </div>
               )}
-            </>
+            </section>
           )}
 
-          <hr className={styles.divider} />
-
-          <h3 className={styles.panelTitle}>Deals</h3>
-          <p className={styles.panelHint}>
+        <section className={styles.docSection}>
+          <h3 className={styles.docSectionTitle}>Deals</h3>
+          <p className={styles.docSectionHint}>
             Pipeline deals linked to this contact.
           </p>
           {deals.length === 0 ? (
@@ -508,10 +600,9 @@ export default async function ContactProfilePage({
           )}
         </section>
 
-        <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
-          <section className={styles.panel}>
-            <h2 className={styles.panelTitle}>Tags</h2>
-            <p className={styles.panelHint}>
+          <section className={styles.docSection}>
+            <h2 className={styles.docSectionTitle}>Tags</h2>
+            <p className={styles.docSectionHint}>
               Labels for segmenting and filtering this contact.
             </p>
             {!tagsReady ? (
@@ -613,9 +704,9 @@ export default async function ContactProfilePage({
             )}
           </section>
 
-          <section className={styles.panel}>
-            <h2 className={styles.panelTitle}>Activity</h2>
-            <p className={styles.panelHint}>
+          <section className={styles.docSection}>
+            <h2 className={styles.docSectionTitle}>Activity</h2>
+            <p className={styles.docSectionHint}>
               Calls, emails, notes and follow ups — the full story.
             </p>
             <form action={addContactNote} className={styles.form}>
@@ -721,7 +812,6 @@ export default async function ContactProfilePage({
               </div>
             )}
           </section>
-        </div>
       </div>
     </main>
   );

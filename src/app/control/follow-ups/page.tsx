@@ -8,6 +8,7 @@ import {
   markFollowUpDone,
   snoozeFollowUp,
 } from "./actions";
+import { CalendarClock } from "lucide-react";
 import ui from "../ui/ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
@@ -169,13 +170,13 @@ function FollowUpRow({
           </form>
           <form action={snoozeFollowUp}>
             <input type="hidden" name="id" value={activity.id} />
-            <button type="submit" className={`${ui.btnGhost} ${ui.btnSmall}`}>
+            <button type="submit" className={ui.btnQuiet}>
               +1 day
             </button>
           </form>
           <form action={deleteFollowUp}>
             <input type="hidden" name="id" value={activity.id} />
-            <button type="submit" className={`${ui.btnDanger} ${ui.btnSmall}`}>
+            <button type="submit" className={ui.btnQuietDanger}>
               Delete
             </button>
           </form>
@@ -341,16 +342,12 @@ export default async function FollowUpsPage({
 
   return (
     <main className={ui.page}>
-      <header className={ui.header}>
-        <div>
-          <p className={ui.kicker}>Brand You Brain / Follow-ups</p>
-          <h1 className={ui.title}>
-            Follow-ups, <em>never dropped.</em>
-          </h1>
-          <p className={ui.subtitle}>
-            Every scheduled call, meeting and follow-up across{" "}
-            {context.workspace.name} — oldest first, nothing slips.
-          </p>
+      <header className={ui.pageHead}>
+        <div className={ui.pageHeadMain}>
+          <span className={ui.pageHeadIcon}>
+            <CalendarClock size={19} strokeWidth={1.8} />
+          </span>
+          <h1 className={ui.pageHeadTitle}>Follow-ups</h1>
         </div>
       </header>
 
@@ -368,36 +365,19 @@ export default async function FollowUpsPage({
         </div>
       )}
 
-      <div className={ui.stats}>
-        <div className={ui.stat}>
-          <p className={ui.statLabel}>Overdue</p>
-          <p
-            className={ui.statValue}
-            style={groups.overdue.length > 0 ? { color: "#B42318" } : undefined}
-          >
-            {groups.overdue.length}
-          </p>
-          <p className={ui.statHint}>Waiting past their due time</p>
-        </div>
-        <div className={ui.stat}>
-          <p className={ui.statLabel}>Due today</p>
-          <p className={ui.statValue}>{groups.today.length}</p>
-          <p className={ui.statHint}>To clear before the day ends</p>
-        </div>
-        <div className={ui.stat}>
-          <p className={ui.statLabel}>Upcoming this week</p>
-          <p className={ui.statValue}>{groups.upcoming.length}</p>
-          <p className={ui.statHint}>Due in the next 7 days</p>
-        </div>
-        <div className={ui.stat}>
-          <p className={ui.statLabel}>Total open</p>
-          <p className={ui.statValue}>{open.length}</p>
-          <p className={ui.statHint}>Across every contact and deal</p>
-        </div>
-      </div>
+      <p className={ui.summaryLine}>
+        <strong
+          style={groups.overdue.length > 0 ? { color: "#B42318" } : undefined}
+        >
+          {groups.overdue.length} overdue
+        </strong>{" "}
+        · <strong>{groups.today.length}</strong> due today ·{" "}
+        <strong>{groups.upcoming.length}</strong> upcoming this week ·{" "}
+        <strong>{open.length}</strong> total open
+      </p>
 
-      <section className={ui.panel}>
-        <h2 className={ui.panelTitle}>Schedule a follow-up</h2>
+      <section className={ui.plainSection}>
+        <h2 className={ui.plainSectionTitle}>Schedule a follow-up</h2>
         <p className={ui.panelHint}>
           Pick a contact, set the moment — it lands here and on the
           contact&apos;s timeline.
@@ -468,9 +448,9 @@ export default async function FollowUpsPage({
       </section>
 
       {!error && open.length === 0 ? (
-        <div className={ui.empty}>
-          <p className={ui.emptyTitle}>All caught up.</p>
-          <p className={ui.emptyText}>
+        <div className={ui.emptyPlain}>
+          <p className={ui.emptyPlainTitle}>All caught up.</p>
+          <p className={ui.emptyPlainText}>
             No open follow-ups in this workspace. Schedule the next one above —
             or straight from a contact&apos;s page — and it will wait for you
             here.
@@ -478,18 +458,10 @@ export default async function FollowUpsPage({
         </div>
       ) : (
         groupSections.map((section) => (
-          <section
-            key={section.key}
-            className={ui.panel}
-            style={
-              section.danger
-                ? { borderColor: "rgba(248, 113, 113, 0.35)" }
-                : undefined
-            }
-          >
+          <section key={section.key} className={ui.plainSection}>
             <div className={ui.linkRow} style={{ gap: 10 }}>
               <h2
-                className={ui.panelTitle}
+                className={ui.plainSectionTitle}
                 style={section.danger ? { color: "#B42318" } : undefined}
               >
                 {section.title}
@@ -517,8 +489,8 @@ export default async function FollowUpsPage({
       )}
 
       {completed.length > 0 && (
-        <section className={ui.panel}>
-          <h2 className={ui.panelTitle}>Recently completed</h2>
+        <section className={ui.plainSection}>
+          <h2 className={ui.plainSectionTitle}>Recently completed</h2>
           <p className={ui.panelHint}>
             The last follow-ups this workspace closed out.
           </p>

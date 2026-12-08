@@ -6,6 +6,7 @@ import { createContact, importContacts } from "./actions";
 import ContactsTable, { type ContactTableRow, type TagOption } from "./contacts-table";
 import type { ContactDepth } from "./types";
 import SubmitButton from "../../ui/submit-button";
+import { Users } from "lucide-react";
 import styles from "../../ui/ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
@@ -220,18 +221,16 @@ export default async function ContactsPage({
 
   return (
     <main className={styles.page}>
-      <div className={styles.header}>
-        <div>
-          <p className={styles.kicker}>Brand You Brain / CRM</p>
-          <h1 className={styles.title}>
-            Contacts, <em>connected.</em>
-          </h1>
-          <p className={styles.subtitle}>
-            {contacts.length} contact{contacts.length === 1 ? "" : "s"} in{" "}
-            {context.workspace.name} — every lead, prospect and client in one
-            place.
-          </p>
+      <div className={styles.pageHead}>
+        <div className={styles.pageHeadMain}>
+          <span className={styles.pageHeadIcon}>
+            <Users size={19} strokeWidth={1.8} />
+          </span>
+          <h1 className={styles.pageHeadTitle}>Contacts</h1>
         </div>
+        <a href="#add-contact" className={styles.btnPrimary}>
+          Add contact
+        </a>
       </div>
 
       {(error || !depthReady) && <CrmNotReadyNotice />}
@@ -250,40 +249,25 @@ export default async function ContactsPage({
         </div>
       )}
 
-      <div className={styles.stats}>
-        <div className={styles.stat}>
-          <p className={styles.statLabel}>Contacts in view</p>
-          <p className={styles.statValue}>{contacts.length}</p>
-          <p className={styles.statHint}>in {context.workspace.name}</p>
-        </div>
-        <div className={styles.stat}>
-          <p className={styles.statLabel}>Leads</p>
-          <p className={styles.statValue}>{leadCount}</p>
-          <p className={styles.statHint}>waiting for a first touch</p>
-        </div>
-        <div className={styles.stat}>
-          <p className={styles.statLabel}>Customers</p>
-          <p className={styles.statValue}>{customerCount}</p>
-          <p className={styles.statHint}>converted and active</p>
-        </div>
-        <div className={styles.stat}>
-          <p className={styles.statLabel}>Companies</p>
-          <p className={styles.statValue}>{(companies ?? []).length}</p>
-          <p className={styles.statHint}>available to link</p>
-        </div>
-      </div>
+      <p className={styles.summaryLine}>
+        <strong>{contacts.length}</strong> contact
+        {contacts.length === 1 ? "" : "s"} in view ·{" "}
+        <strong>{leadCount}</strong> leads · <strong>{customerCount}</strong>{" "}
+        customers · <strong>{(companies ?? []).length}</strong> companies
+        available to link
+      </p>
 
-      <section className={styles.panel}>
+      <div>
         <div className={styles.toolbar}>
         <form method="get" className={styles.toolbar} style={{ flex: 1 }}>
           <input
-            className={`${styles.input} ${styles.grow}`}
+            className={`${styles.quietInput} ${styles.grow}`}
             name="q"
             placeholder="Search name, email, phone..."
             defaultValue={params.q ?? ""}
           />
           <select
-            className={styles.select}
+            className={styles.quietSelect}
             name="stage"
             defaultValue={params.stage ?? ""}
           >
@@ -294,13 +278,13 @@ export default async function ContactsPage({
               </option>
             ))}
           </select>
-          <select className={styles.select} name="view" defaultValue={view}>
+          <select className={styles.quietSelect} name="view" defaultValue={view}>
             <option value="active">Active</option>
             <option value="archived">Archived</option>
             <option value="all">All</option>
           </select>
           <select
-            className={styles.select}
+            className={styles.quietSelect}
             name="tag"
             defaultValue={tagFilter ?? ""}
           >
@@ -311,31 +295,25 @@ export default async function ContactsPage({
               </option>
             ))}
           </select>
-          <button
-            type="submit"
-            className={`${styles.btnGhost} ${styles.btnSmall}`}
-          >
+          <button type="submit" className={styles.btnQuiet}>
             Filter
           </button>
         </form>
         <form method="get" action="/control/crm/contacts/export">
-          <button
-            type="submit"
-            className={`${styles.btnGhost} ${styles.btnSmall}`}
-          >
+          <button type="submit" className={styles.btnQuiet}>
             Export CSV
           </button>
         </form>
         </div>
 
-        <div style={{ height: 18 }} />
+        <div style={{ height: 10 }} />
 
         {contacts.length === 0 && !error ? (
-          <div className={styles.empty}>
-            <p className={styles.emptyTitle}>
+          <div className={styles.emptyPlain}>
+            <p className={styles.emptyPlainTitle}>
               {hasFilters ? "No contacts match" : "No contacts yet"}
             </p>
-            <p className={styles.emptyText}>
+            <p className={styles.emptyPlainText}>
               {hasFilters
                 ? "Try a different search, stage, tag or view — or clear the filters to see everyone."
                 : "Add your first contact below — every lead, prospect and client lives here."}
@@ -346,10 +324,10 @@ export default async function ContactsPage({
             <ContactsTable rows={tableRows} bulkTags={allTags} />
           )
         )}
-      </section>
+      </div>
 
-      <section className={styles.panel}>
-        <h2 className={styles.panelTitle}>Import contacts from CSV</h2>
+      <section className={styles.plainSection}>
+        <h2 className={styles.plainSectionTitle}>Import contacts from CSV</h2>
         <p className={styles.panelHint}>
           Upload a .csv with a header row — First name, Last name, Email,
           Phone, Company, Job title, Source, Stage. Company names are matched
@@ -371,8 +349,12 @@ export default async function ContactsPage({
         </form>
       </section>
 
-      <section className={styles.panel}>
-        <h2 className={styles.panelTitle}>Add a contact</h2>
+      <section
+        className={styles.plainSection}
+        id="add-contact"
+        style={{ scrollMarginTop: 90 }}
+      >
+        <h2 className={styles.plainSectionTitle}>Add a contact</h2>
         <p className={styles.panelHint}>
           New leads start as a contact — move them through stages as the
           relationship grows.

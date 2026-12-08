@@ -2,6 +2,15 @@
 
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import Link from "next/link";
+import {
+  Building2,
+  CircleDot,
+  Compass,
+  Mail,
+  Phone,
+  Tag,
+  User,
+} from "lucide-react";
 import Drawer from "../../ui/drawer";
 import styles from "../../ui/ui.module.css";
 import { bulkAddTag, bulkArchive } from "./actions";
@@ -175,11 +184,21 @@ export default function ContactsTable({
         </div>
       )}
 
-      <div className={styles.tableWrap}>
-        <table className={styles.table}>
+      <div className={styles.dbWrap}>
+        <table className={styles.dbTable}>
+          <colgroup>
+            <col style={{ width: 36 }} />
+            <col style={{ minWidth: 200 }} />
+            <col style={{ minWidth: 150 }} />
+            <col style={{ minWidth: 130 }} />
+            <col style={{ minWidth: 150 }} />
+            <col style={{ minWidth: 190 }} />
+            <col style={{ minWidth: 130 }} />
+            <col style={{ minWidth: 120 }} />
+          </colgroup>
           <thead>
             <tr>
-              <th style={{ width: 36 }}>
+              <th>
                 <input
                   ref={selectAllRef}
                   type="checkbox"
@@ -188,13 +207,41 @@ export default function ContactsTable({
                   aria-label="Select all contacts"
                 />
               </th>
-              <th>Name</th>
-              <th>Company</th>
-              <th>Stage</th>
-              <th>Tags</th>
-              <th>Email</th>
-              <th>Phone</th>
-              <th>Source</th>
+              <th>
+                <span className={styles.dbTh}>
+                  <User size={13} /> Name
+                </span>
+              </th>
+              <th>
+                <span className={styles.dbTh}>
+                  <Building2 size={13} /> Company
+                </span>
+              </th>
+              <th>
+                <span className={styles.dbTh}>
+                  <CircleDot size={13} /> Stage
+                </span>
+              </th>
+              <th>
+                <span className={styles.dbTh}>
+                  <Tag size={13} /> Tags
+                </span>
+              </th>
+              <th>
+                <span className={styles.dbTh}>
+                  <Mail size={13} /> Email
+                </span>
+              </th>
+              <th>
+                <span className={styles.dbTh}>
+                  <Phone size={13} /> Phone
+                </span>
+              </th>
+              <th>
+                <span className={styles.dbTh}>
+                  <Compass size={13} /> Source
+                </span>
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -257,6 +304,15 @@ export default function ContactsTable({
               </tr>
             ))}
           </tbody>
+          <tfoot>
+            <tr>
+              <td colSpan={8} style={{ padding: 0, borderBottom: "none" }}>
+                <a href="#add-contact" className={styles.ghostRow}>
+                  + New contact
+                </a>
+              </td>
+            </tr>
+          </tfoot>
         </table>
       </div>
     </form>

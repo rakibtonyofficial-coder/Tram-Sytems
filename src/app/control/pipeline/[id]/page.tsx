@@ -13,6 +13,17 @@ import {
   markDealStatus,
   updateDeal,
 } from "./actions";
+import {
+  Building2,
+  CalendarDays,
+  CircleDot,
+  Compass,
+  Flag,
+  Gauge,
+  GitBranch,
+  User,
+  Wallet,
+} from "lucide-react";
 import styles from "../../ui/ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
@@ -174,26 +185,22 @@ export default async function DealDetailPage({
   if (!dealData) {
     return (
       <main className={styles.page}>
-        <div className={styles.header}>
-          <div>
-            <p className={styles.kicker}>Brand You Brain / Sales Pipeline</p>
-            <h1 className={styles.title}>Deal</h1>
-          </div>
-          <div className={styles.headerActions}>
-            <Link href="/control/pipeline" className={styles.btnGhost}>
-              ← Pipeline
+        <div className={styles.docWrap}>
+          <Link href="/control/pipeline" className={styles.docBack}>
+            ← Pipeline
+          </Link>
+          <h1 className={styles.docTitle} style={{ marginTop: 14 }}>
+            Deal not found
+          </h1>
+          <div className={styles.emptyPlain}>
+            <p className={styles.emptyPlainText}>
+              This deal does not exist in this workspace, or it may have been
+              deleted.
+            </p>
+            <Link href="/control/pipeline" className={styles.btnPrimary}>
+              Back to pipeline
             </Link>
           </div>
-        </div>
-        <div className={styles.empty}>
-          <p className={styles.emptyTitle}>Deal not found</p>
-          <p className={styles.emptyText}>
-            This deal does not exist in this workspace, or it may have been
-            deleted.
-          </p>
-          <Link href="/control/pipeline" className={styles.btnPrimary}>
-            Back to pipeline
-          </Link>
         </div>
       </main>
     );
@@ -325,116 +332,185 @@ export default async function DealDetailPage({
     deal.companies?.name ?? null,
   ].filter(Boolean);
 
+  const ownerName = deal.assigned_to
+    ? (members.find((member) => member.id === deal.assigned_to)?.name ??
+      "Team member")
+    : null;
+
   return (
     <main className={styles.page}>
-      <div className={styles.header}>
-        <div>
-          <p className={styles.kicker}>Brand You Brain / Sales Pipeline / Deal</p>
-          <h1 className={styles.title}>{deal.title}</h1>
-          <p className={styles.subtitle}>{subtitleParts.join(" · ")}</p>
-        </div>
-        <div className={styles.headerActions}>
-          <span className={statusBadgeClass(deal.status)}>{deal.status}</span>
-          <span className={priorityBadgeClass(priority)}>
-            {priority} priority
-          </span>
-          {deal.status === "open" ? (
-            <>
-              <form action={markDealStatus}>
-                <input type="hidden" name="id" value={deal.id} />
-                <input type="hidden" name="target_status" value="won" />
-                <button
-                  type="submit"
-                  className={`${styles.btnPrimary} ${styles.btnSmall}`}
-                >
-                  Mark won
-                </button>
-              </form>
-              <form
-                action={markDealStatus}
-                style={{ display: "flex", gap: 8, alignItems: "center" }}
-              >
-                <input type="hidden" name="id" value={deal.id} />
-                <input type="hidden" name="target_status" value="lost" />
-                <input
-                  className={styles.input}
-                  name="lost_reason"
-                  placeholder="Lost reason (optional)"
-                  defaultValue={deal.lost_reason ?? ""}
-                  style={{ width: 180 }}
-                />
-                <button
-                  type="submit"
-                  className={`${styles.btnDanger} ${styles.btnSmall}`}
-                >
-                  Mark lost
-                </button>
-              </form>
-            </>
-          ) : (
+      <div className={styles.docWrap}>
+      <Link href="/control/pipeline" className={styles.docBack}>
+        ← Pipeline
+      </Link>
+      <h1 className={styles.docTitle} style={{ marginTop: 14 }}>
+        {deal.title}
+      </h1>
+      <p className={styles.docSubtitle}>{subtitleParts.join(" · ")}</p>
+      <div className={styles.docActions}>
+        <span className={statusBadgeClass(deal.status)}>{deal.status}</span>
+        <span className={priorityBadgeClass(priority)}>
+          {priority} priority
+        </span>
+        {deal.status === "open" ? (
+          <>
             <form action={markDealStatus}>
               <input type="hidden" name="id" value={deal.id} />
-              <input type="hidden" name="target_status" value="open" />
+              <input type="hidden" name="target_status" value="won" />
               <button
                 type="submit"
-                className={`${styles.btnGhost} ${styles.btnSmall}`}
+                className={`${styles.btnPrimary} ${styles.btnSmall}`}
               >
-                Reopen
+                Mark won
               </button>
             </form>
-          )}
-          <Link href="/control/pipeline" className={styles.btnGhost}>
-            ← Pipeline
-          </Link>
-        </div>
+            <form
+              action={markDealStatus}
+              style={{ display: "flex", gap: 8, alignItems: "center" }}
+            >
+              <input type="hidden" name="id" value={deal.id} />
+              <input type="hidden" name="target_status" value="lost" />
+              <input
+                className={styles.quietInput}
+                name="lost_reason"
+                placeholder="Lost reason (optional)"
+                defaultValue={deal.lost_reason ?? ""}
+                style={{ width: 180 }}
+              />
+              <button type="submit" className={styles.btnQuietDanger}>
+                Mark lost
+              </button>
+            </form>
+          </>
+        ) : (
+          <form action={markDealStatus}>
+            <input type="hidden" name="id" value={deal.id} />
+            <input type="hidden" name="target_status" value="open" />
+            <button type="submit" className={styles.btnQuiet}>
+              Reopen
+            </button>
+          </form>
+        )}
       </div>
 
-      <div className={styles.stats}>
-        <div className={styles.stat}>
-          <p className={styles.statLabel}>Value</p>
-          <p className={styles.statValue}>
+      <div className={styles.propList}>
+        <div className={styles.propRow}>
+          <span className={styles.propLabel}>
+            <GitBranch size={15} /> Stage
+          </span>
+          <span className={styles.propValue}>
+            {currentStage ? (
+              <>
+                {currentStage.name}{" "}
+                <span className={styles.propMuted}>
+                  · {probability}% probability
+                </span>
+              </>
+            ) : (
+              <span className={styles.propMuted}>Empty</span>
+            )}
+          </span>
+        </div>
+        <div className={styles.propRow}>
+          <span className={styles.propLabel}>
+            <CircleDot size={15} /> Status
+          </span>
+          <span className={styles.propValue}>
+            <span className={statusBadgeClass(deal.status)}>
+              {deal.status}
+            </span>
+          </span>
+        </div>
+        <div className={styles.propRow}>
+          <span className={styles.propLabel}>
+            <Wallet size={15} /> Value
+          </span>
+          <span className={styles.propValue}>
             {formatMoney(Number(deal.value), deal.currency)}
-          </p>
-          <p className={styles.statHint}>
-            {deal.contacts
-              ? contactName(deal.contacts)
-              : "No contact linked"}
-            {deal.companies ? ` · ${deal.companies.name}` : ""}
-          </p>
+          </span>
         </div>
-        <div className={styles.stat}>
-          <p className={styles.statLabel}>Stage probability</p>
-          <p className={styles.statValue}>{probability}%</p>
-          <p className={styles.statHint}>
-            Weighted value {formatMoney(weightedValue, deal.currency)}
-          </p>
+        <div className={styles.propRow}>
+          <span className={styles.propLabel}>
+            <Gauge size={15} /> Weighted value
+          </span>
+          <span className={styles.propValue}>
+            {formatMoney(weightedValue, deal.currency)}
+          </span>
         </div>
-        <div className={styles.stat}>
-          <p className={styles.statLabel}>Expected close</p>
-          <p className={styles.statValue}>
-            {deal.expected_close_date
-              ? formatDate(deal.expected_close_date)
-              : "Not set"}
-          </p>
-          <p className={styles.statHint}>
-            {deal.expected_close_date
-              ? closeOverdue
-                ? "Overdue — still open"
-                : deal.status === "open"
-                  ? "Still open"
-                  : `Deal ${deal.status}`
-              : "Add a date to track this deal"}
-          </p>
+        <div className={styles.propRow}>
+          <span className={styles.propLabel}>
+            <User size={15} /> Contact
+          </span>
+          <span className={styles.propValue}>
+            {deal.contacts ? (
+              <Link href={`/control/crm/contacts/${deal.contacts.id}`}>
+                {contactName(deal.contacts)}
+              </Link>
+            ) : (
+              <span className={styles.propMuted}>Empty</span>
+            )}
+          </span>
+        </div>
+        <div className={styles.propRow}>
+          <span className={styles.propLabel}>
+            <Building2 size={15} /> Company
+          </span>
+          <span className={styles.propValue}>
+            {deal.companies ? (
+              <Link href={`/control/crm/companies/${deal.companies.id}`}>
+                {deal.companies.name}
+              </Link>
+            ) : (
+              <span className={styles.propMuted}>Empty</span>
+            )}
+          </span>
+        </div>
+        <div className={styles.propRow}>
+          <span className={styles.propLabel}>
+            <User size={15} /> Owner
+          </span>
+          <span className={styles.propValue}>
+            {ownerName ?? <span className={styles.propMuted}>Empty</span>}
+          </span>
+        </div>
+        <div className={styles.propRow}>
+          <span className={styles.propLabel}>
+            <Flag size={15} /> Priority
+          </span>
+          <span className={styles.propValue}>
+            <span className={priorityBadgeClass(priority)}>{priority}</span>
+          </span>
+        </div>
+        <div className={styles.propRow}>
+          <span className={styles.propLabel}>
+            <Compass size={15} /> Source
+          </span>
+          <span className={styles.propValue}>
+            {deal.source ?? <span className={styles.propMuted}>Empty</span>}
+          </span>
+        </div>
+        <div className={styles.propRow}>
+          <span className={styles.propLabel}>
+            <CalendarDays size={15} /> Expected close
+          </span>
+          <span className={styles.propValue}>
+            {deal.expected_close_date ? (
+              <>
+                {formatDate(deal.expected_close_date)}
+                {closeOverdue && (
+                  <span style={{ color: "#B42318" }}> · Overdue</span>
+                )}
+              </>
+            ) : (
+              <span className={styles.propMuted}>Empty</span>
+            )}
+          </span>
         </div>
       </div>
 
-      <div className={styles.grid2}>
-        <div
-          style={{ display: "flex", flexDirection: "column", gap: 22 }}
-        >
-          <section className={styles.panel}>
-            <h2 className={styles.panelTitle}>Details</h2>
-            <p className={styles.panelHint}>
+          <section className={styles.docSection}>
+            <h2 className={styles.docSectionTitle}>Details</h2>
+            <p className={styles.docSectionHint}>
               Deal information — changing the stage updates the deal status,
               just like dragging it on the board.
             </p>
@@ -592,9 +668,9 @@ export default async function DealDetailPage({
             </form>
           </section>
 
-          <section className={styles.panel}>
-            <h2 className={styles.panelTitle}>Danger zone</h2>
-            <p className={styles.panelHint}>
+          <section className={styles.docSection}>
+            <h2 className={styles.docSectionTitle}>Danger zone</h2>
+            <p className={styles.docSectionHint}>
               Deleting a deal also removes its activity history. This cannot
               be undone.
             </p>
@@ -605,11 +681,10 @@ export default async function DealDetailPage({
               </button>
             </form>
           </section>
-        </div>
 
-        <section className={styles.panel}>
-          <h2 className={styles.panelTitle}>Activity</h2>
-          <p className={styles.panelHint}>
+        <section className={styles.docSection}>
+          <h2 className={styles.docSectionTitle}>Activity</h2>
+          <p className={styles.docSectionHint}>
             Notes and follow ups for this deal — the full story.
           </p>
 

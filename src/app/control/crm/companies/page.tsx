@@ -11,6 +11,15 @@ import {
   type CompanyRow,
   type CompanyStatus,
 } from "./types";
+import {
+  Building2,
+  CircleDot,
+  Factory,
+  Globe,
+  Mail,
+  Phone,
+  Users,
+} from "lucide-react";
 import styles from "../../ui/ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
@@ -84,18 +93,16 @@ export default async function CompaniesPage({
 
   return (
     <main className={styles.page}>
-      <div className={styles.header}>
-        <div>
-          <p className={styles.kicker}>Brand You Brain / CRM</p>
-          <h1 className={styles.title}>
-            Companies, <em>organised.</em>
-          </h1>
-          <p className={styles.subtitle}>
-            {companies.length} compan{companies.length === 1 ? "y" : "ies"} in{" "}
-            {context.workspace.name} — the businesses behind your contacts and
-            deals.
-          </p>
+      <div className={styles.pageHead}>
+        <div className={styles.pageHeadMain}>
+          <span className={styles.pageHeadIcon}>
+            <Building2 size={19} strokeWidth={1.8} />
+          </span>
+          <h1 className={styles.pageHeadTitle}>Companies</h1>
         </div>
+        <a href="#add-company" className={styles.btnPrimary}>
+          Add company
+        </a>
       </div>
 
       {error && <CrmNotReadyNotice />}
@@ -106,57 +113,89 @@ export default async function CompaniesPage({
         </div>
       )}
 
-      <div className={styles.stats}>
-        <div className={styles.stat}>
-          <p className={styles.statLabel}>Companies in view</p>
-          <p className={styles.statValue}>{companies.length}</p>
-          <p className={styles.statHint}>in {context.workspace.name}</p>
-        </div>
-        <div className={styles.stat}>
-          <p className={styles.statLabel}>Linked contacts</p>
-          <p className={styles.statValue}>{linkedContacts}</p>
-          <p className={styles.statHint}>people tied to a company</p>
-        </div>
-      </div>
+      <p className={styles.summaryLine}>
+        <strong>{companies.length}</strong> compan
+        {companies.length === 1 ? "y" : "ies"} in view ·{" "}
+        <strong>{linkedContacts}</strong> linked contacts
+      </p>
 
-      <section className={styles.panel}>
+      <div>
         <form method="get" className={styles.toolbar}>
           <input
-            className={`${styles.input} ${styles.grow}`}
+            className={`${styles.quietInput} ${styles.grow}`}
             name="q"
             placeholder="Search companies..."
             defaultValue={params.q ?? ""}
           />
-          <button
-            type="submit"
-            className={`${styles.btnGhost} ${styles.btnSmall}`}
-          >
+          <button type="submit" className={styles.btnQuiet}>
             Search
           </button>
         </form>
 
-        <div style={{ height: 18 }} />
+        <div style={{ height: 10 }} />
 
         {companies.length === 0 && !error ? (
-          <div className={styles.empty}>
-            <p className={styles.emptyTitle}>No companies yet</p>
-            <p className={styles.emptyText}>
+          <div className={styles.emptyPlain}>
+            <p className={styles.emptyPlainTitle}>No companies yet</p>
+            <p className={styles.emptyPlainText}>
               Add the first business below, then link contacts to it.
             </p>
           </div>
         ) : (
-          <div className={styles.tableWrap}>
-            <table className={styles.table}>
+          <div className={styles.dbWrap}>
+            <table className={styles.dbTable}>
+              <colgroup>
+                <col style={{ minWidth: 220 }} />
+                <col style={{ minWidth: 110 }} />
+                <col style={{ minWidth: 130 }} />
+                <col style={{ minWidth: 90 }} />
+                <col style={{ minWidth: 110 }} />
+                <col style={{ minWidth: 90 }} />
+                <col style={{ minWidth: 180 }} />
+                <col style={{ minWidth: 130 }} />
+              </colgroup>
               <thead>
                 <tr>
-                  <th>Company</th>
-                  <th>Status</th>
-                  <th>Industry</th>
-                  <th>Size</th>
-                  <th>Country</th>
-                  <th>Contacts</th>
-                  <th>Email</th>
-                  <th>Phone</th>
+                  <th>
+                    <span className={styles.dbTh}>
+                      <Building2 size={13} /> Company
+                    </span>
+                  </th>
+                  <th>
+                    <span className={styles.dbTh}>
+                      <CircleDot size={13} /> Status
+                    </span>
+                  </th>
+                  <th>
+                    <span className={styles.dbTh}>
+                      <Factory size={13} /> Industry
+                    </span>
+                  </th>
+                  <th>
+                    <span className={styles.dbTh}>
+                      <Users size={13} /> Size
+                    </span>
+                  </th>
+                  <th>
+                    <span className={styles.dbTh}>
+                      <Globe size={13} /> Country
+                    </span>
+                  </th>
+                  <th>
+                    <span className={styles.dbTh}>
+                      <Users size={13} /> Contacts
+                    </span>
+                  </th>
+                  <th>
+                    <span className={styles.dbTh}>
+                      <Mail size={13} /> Email
+                    </span>
+                  </th>
+                  <th>
+                    <span className={styles.dbTh}>
+                      <Phone size={13} /> Phone
+                    </span>
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -198,13 +237,26 @@ export default async function CompaniesPage({
                   </tr>
                 ))}
               </tbody>
+              <tfoot>
+                <tr>
+                  <td colSpan={8} style={{ padding: 0, borderBottom: "none" }}>
+                    <a href="#add-company" className={styles.ghostRow}>
+                      + New company
+                    </a>
+                  </td>
+                </tr>
+              </tfoot>
             </table>
           </div>
         )}
-      </section>
+      </div>
 
-      <section className={styles.panel}>
-        <h2 className={styles.panelTitle}>Add a company</h2>
+      <section
+        className={styles.plainSection}
+        id="add-company"
+        style={{ scrollMarginTop: 90 }}
+      >
+        <h2 className={styles.plainSectionTitle}>Add a company</h2>
         <p className={styles.panelHint}>
           Create the business first, then link contacts and deals to it.
         </p>

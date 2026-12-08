@@ -7,6 +7,7 @@ import { evaluateSegment, SEGMENT_DISPLAY_LIMIT } from "../evaluate";
 import { parseSegmentFilters, type Segment } from "../model";
 import { updateSegmentInfo } from "../actions";
 import FilterBuilder, { type BuilderOption } from "./filter-builder";
+import { Building2, CircleDot, Mail, Phone, User } from "lucide-react";
 import styles from "../../../ui/ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
@@ -48,12 +49,9 @@ export default async function SegmentDetailPage({
   if (segmentError) {
     return (
       <main className={styles.page}>
-        <div className={styles.header}>
-          <div>
-            <p className={styles.kicker}>Brand You Brain / CRM / Segments</p>
-            <h1 className={styles.title}>
-              Segments, <em>sharper audiences.</em>
-            </h1>
+        <div className={styles.pageHead}>
+          <div className={styles.pageHeadMain}>
+            <h1 className={styles.pageHeadTitle}>Segments</h1>
           </div>
         </div>
         <div className={styles.notice}>
@@ -137,26 +135,24 @@ export default async function SegmentDetailPage({
 
   return (
     <main className={styles.page}>
-      <div className={styles.header}>
-        <div>
-          <p className={styles.kicker}>Brand You Brain / CRM / Segments</p>
-          <h1 className={styles.title}>{segment.name}</h1>
-          <p className={styles.subtitle}>
-            {segment.description ??
-              "A saved audience that updates itself as contacts change."}
-          </p>
-        </div>
-        <div className={styles.headerActions}>
-          <Link href="/control/crm/segments" className={styles.btnGhost}>
-            ← All segments
-          </Link>
-          <Link
-            href={`/control/crm/segments/${segment.id}/export`}
-            className={styles.btnPrimary}
-          >
-            Export CSV
-          </Link>
-        </div>
+      <div className={styles.docWrap}>
+      <Link href="/control/crm/segments" className={styles.docBack}>
+        ← All segments
+      </Link>
+      <h1 className={styles.docTitle} style={{ marginTop: 14 }}>
+        {segment.name}
+      </h1>
+      <p className={styles.docSubtitle}>
+        {segment.description ??
+          "A saved audience that updates itself as contacts change."}
+      </p>
+      <div className={styles.docActions}>
+        <Link
+          href={`/control/crm/segments/${segment.id}/export`}
+          className={styles.btnPrimary}
+        >
+          Export CSV
+        </Link>
       </div>
 
       {query.error && (
@@ -169,26 +165,16 @@ export default async function SegmentDetailPage({
         </div>
       )}
 
-      <div className={styles.stats}>
-        <div className={styles.stat}>
-          <p className={styles.statLabel}>Matching contacts</p>
-          <p className={styles.statValue}>
-            {evaluation.error ? "—" : evaluation.total}
-          </p>
-          <p className={styles.statHint}>evaluated live, just now</p>
-        </div>
-        <div className={styles.stat}>
-          <p className={styles.statLabel}>Conditions</p>
-          <p className={styles.statValue}>{filters.conditions.length}</p>
-          <p className={styles.statHint}>
-            combined with {filters.match === "any" ? "ANY (OR)" : "ALL (AND)"}
-          </p>
-        </div>
-      </div>
+      <p className={styles.summaryLine}>
+        <strong>{evaluation.error ? "—" : evaluation.total}</strong> matching
+        contacts, evaluated live · <strong>{filters.conditions.length}</strong>{" "}
+        condition{filters.conditions.length === 1 ? "" : "s"} combined with{" "}
+        {filters.match === "any" ? "ANY (OR)" : "ALL (AND)"}
+      </p>
 
-      <section className={styles.panel}>
-        <h2 className={styles.panelTitle}>Segment details</h2>
-        <p className={styles.panelHint}>Name and describe this audience.</p>
+      <section className={styles.docSection}>
+        <h2 className={styles.docSectionTitle}>Segment details</h2>
+        <p className={styles.docSectionHint}>Name and describe this audience.</p>
         <form action={updateSegmentInfo} className={styles.form}>
           <input type="hidden" name="id" value={segment.id} />
           <div className={styles.formRow}>
@@ -211,16 +197,16 @@ export default async function SegmentDetailPage({
             </label>
           </div>
           <div>
-            <button type="submit" className={styles.btnGhost}>
+            <button type="submit" className={styles.btnPrimary}>
               Save details
             </button>
           </div>
         </form>
       </section>
 
-      <section className={styles.panel}>
-        <h2 className={styles.panelTitle}>Filter conditions</h2>
-        <p className={styles.panelHint}>
+      <section className={styles.docSection}>
+        <h2 className={styles.docSectionTitle}>Filter conditions</h2>
+        <p className={styles.docSectionHint}>
           Contacts are matched again every time this page loads — segments are
           never stale snapshots. Archived contacts are always excluded.
         </p>
@@ -233,9 +219,9 @@ export default async function SegmentDetailPage({
         />
       </section>
 
-      <section className={styles.panel}>
-        <h2 className={styles.panelTitle}>Matching contacts</h2>
-        <p className={styles.panelHint}>
+      <section className={styles.docSection}>
+        <h2 className={styles.docSectionTitle}>Matching contacts</h2>
+        <p className={styles.docSectionHint}>
           {evaluation.error
             ? "Matching contacts could not be evaluated right now."
             : evaluation.total === 0
@@ -245,15 +231,42 @@ export default async function SegmentDetailPage({
                 : `${evaluation.total} contact${evaluation.total === 1 ? "" : "s"} in this segment.`}
         </p>
         {evaluation.contacts.length > 0 && (
-          <div className={styles.tableWrap}>
-            <table className={styles.table}>
+          <div className={styles.dbWrap}>
+            <table className={styles.dbTable}>
+              <colgroup>
+                <col style={{ minWidth: 180 }} />
+                <col style={{ minWidth: 190 }} />
+                <col style={{ minWidth: 130 }} />
+                <col style={{ minWidth: 110 }} />
+                <col style={{ minWidth: 150 }} />
+              </colgroup>
               <thead>
                 <tr>
-                  <th>Name</th>
-                  <th>Email</th>
-                  <th>Phone</th>
-                  <th>Stage</th>
-                  <th>Company</th>
+                  <th>
+                    <span className={styles.dbTh}>
+                      <User size={13} /> Name
+                    </span>
+                  </th>
+                  <th>
+                    <span className={styles.dbTh}>
+                      <Mail size={13} /> Email
+                    </span>
+                  </th>
+                  <th>
+                    <span className={styles.dbTh}>
+                      <Phone size={13} /> Phone
+                    </span>
+                  </th>
+                  <th>
+                    <span className={styles.dbTh}>
+                      <CircleDot size={13} /> Stage
+                    </span>
+                  </th>
+                  <th>
+                    <span className={styles.dbTh}>
+                      <Building2 size={13} /> Company
+                    </span>
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -283,6 +296,7 @@ export default async function SegmentDetailPage({
           </div>
         )}
       </section>
+      </div>
     </main>
   );
 }

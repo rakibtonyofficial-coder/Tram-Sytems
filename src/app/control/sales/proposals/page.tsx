@@ -6,6 +6,14 @@ import { createClient } from "@/lib/supabase/server";
 import { contactName } from "@/types/control/crm";
 import type { Proposal, ProposalStatus } from "@/types/control/proposals";
 import { createProposal, duplicateProposal } from "./actions";
+import {
+  Building2,
+  CalendarDays,
+  CircleDot,
+  FileText,
+  Hash,
+  Wallet,
+} from "lucide-react";
 import ui from "../../ui/ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
@@ -124,17 +132,16 @@ export default async function ProposalsPage({
 
   return (
     <main className={ui.page}>
-      <header className={ui.header}>
-        <div>
-          <p className={ui.kicker}>Brand You Brain / Sales / Proposals</p>
-          <h1 className={ui.title}>
-            Proposals, <em>that close.</em>
-          </h1>
-          <p className={ui.subtitle}>
-            {proposals.length} proposal{proposals.length === 1 ? "" : "s"} in{" "}
-            {context.workspace.name}
-          </p>
+      <header className={ui.pageHead}>
+        <div className={ui.pageHeadMain}>
+          <span className={ui.pageHeadIcon}>
+            <FileText size={19} strokeWidth={1.8} />
+          </span>
+          <h1 className={ui.pageHeadTitle}>Proposals</h1>
         </div>
+        <a href="#create-proposal" className={ui.btnPrimary}>
+          Create proposal
+        </a>
       </header>
 
       {error && (
@@ -146,53 +153,74 @@ export default async function ProposalsPage({
       )}
       {errorMessage && <div className={ui.error}>{errorMessage}</div>}
 
-      <div className={ui.stats}>
-        <div className={ui.stat}>
-          <p className={ui.statLabel}>Drafts</p>
-          <p className={ui.statValue}>{draftCount}</p>
-          <p className={ui.statHint}>Still being prepared</p>
-        </div>
-        <div className={ui.stat}>
-          <p className={ui.statLabel}>Awaiting response</p>
-          <p className={ui.statValue}>{awaitingCount}</p>
-          <p className={ui.statHint}>Sent or viewed, not yet answered</p>
-        </div>
-        <div className={ui.stat}>
-          <p className={ui.statLabel}>Accepted value</p>
-          <p className={ui.statValue}>{formatMoney(acceptedValueCents)}</p>
-          <p className={ui.statHint}>
-            Totals of accepted proposals, all currencies combined
-          </p>
-        </div>
-        <div className={ui.stat}>
-          <p className={ui.statLabel}>Acceptance rate</p>
-          <p className={ui.statValue}>
-            {acceptanceRate === null ? "—" : `${acceptanceRate}%`}
-          </p>
-          <p className={ui.statHint}>Accepted out of answered proposals</p>
-        </div>
-      </div>
+      <p className={ui.summaryLine}>
+        <strong>{draftCount}</strong> drafts ·{" "}
+        <strong>{awaitingCount}</strong> awaiting response · Accepted value{" "}
+        <strong>{formatMoney(acceptedValueCents)}</strong> (all currencies
+        combined) · Acceptance rate{" "}
+        <strong>
+          {acceptanceRate === null ? "—" : `${acceptanceRate}%`}
+        </strong>
+      </p>
 
       {proposals.length === 0 && !error ? (
-        <div className={ui.empty}>
-          <p className={ui.emptyTitle}>No proposals yet</p>
-          <p className={ui.emptyText}>
+        <div className={ui.emptyPlain}>
+          <p className={ui.emptyPlainTitle}>No proposals yet</p>
+          <p className={ui.emptyPlainText}>
             Create a draft below — add line items, mark it sent, and share the
             public link so the client can accept it online.
           </p>
         </div>
       ) : (
-        <div className={ui.tableWrap}>
-          <table className={ui.table}>
+        <div className={ui.dbWrap}>
+          <table className={ui.dbTable}>
+            <colgroup>
+              <col style={{ minWidth: 100 }} />
+              <col style={{ minWidth: 220 }} />
+              <col style={{ minWidth: 160 }} />
+              <col style={{ minWidth: 110 }} />
+              <col style={{ minWidth: 110 }} />
+              <col style={{ minWidth: 110 }} />
+              <col style={{ minWidth: 120 }} />
+              <col style={{ minWidth: 150 }} />
+            </colgroup>
             <thead>
               <tr>
-                <th>Number</th>
-                <th>Title</th>
-                <th>Client</th>
-                <th style={{ textAlign: "right" }}>Total</th>
-                <th>Status</th>
-                <th>Issued</th>
-                <th>Expires</th>
+                <th>
+                  <span className={ui.dbTh}>
+                    <Hash size={13} /> Number
+                  </span>
+                </th>
+                <th>
+                  <span className={ui.dbTh}>
+                    <FileText size={13} /> Title
+                  </span>
+                </th>
+                <th>
+                  <span className={ui.dbTh}>
+                    <Building2 size={13} /> Client
+                  </span>
+                </th>
+                <th style={{ textAlign: "right" }}>
+                  <span className={ui.dbTh}>
+                    <Wallet size={13} /> Total
+                  </span>
+                </th>
+                <th>
+                  <span className={ui.dbTh}>
+                    <CircleDot size={13} /> Status
+                  </span>
+                </th>
+                <th>
+                  <span className={ui.dbTh}>
+                    <CalendarDays size={13} /> Issued
+                  </span>
+                </th>
+                <th>
+                  <span className={ui.dbTh}>
+                    <CalendarDays size={13} /> Expires
+                  </span>
+                </th>
                 <th></th>
               </tr>
             </thead>
@@ -249,16 +277,13 @@ export default async function ProposalsPage({
                       >
                         <Link
                           href={`/control/sales/proposals/${proposal.id}`}
-                          className={`${ui.btnGhost} ${ui.btnSmall}`}
+                          className={ui.btnQuiet}
                         >
                           View
                         </Link>
                         <form action={duplicateProposal}>
                           <input type="hidden" name="id" value={proposal.id} />
-                          <button
-                            type="submit"
-                            className={`${ui.btnGhost} ${ui.btnSmall}`}
-                          >
+                          <button type="submit" className={ui.btnQuiet}>
                             Duplicate
                           </button>
                         </form>
@@ -268,12 +293,25 @@ export default async function ProposalsPage({
                 );
               })}
             </tbody>
+            <tfoot>
+              <tr>
+                <td colSpan={8} style={{ padding: 0, borderBottom: "none" }}>
+                  <a href="#create-proposal" className={ui.ghostRow}>
+                    + New proposal
+                  </a>
+                </td>
+              </tr>
+            </tfoot>
           </table>
         </div>
       )}
 
-      <section className={ui.panel}>
-        <h2 className={ui.panelTitle}>Create a proposal</h2>
+      <section
+        className={ui.plainSection}
+        id="create-proposal"
+        style={{ scrollMarginTop: 90 }}
+      >
+        <h2 className={ui.plainSectionTitle}>Create a proposal</h2>
         <p className={ui.panelHint}>
           Starts as a draft — add line items and terms on the next screen.
         </p>

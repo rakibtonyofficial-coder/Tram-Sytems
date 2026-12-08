@@ -18,6 +18,17 @@ import {
   toCompanyRow,
   type CompanyStatus,
 } from "../types";
+import {
+  Building2,
+  CircleDot,
+  Factory,
+  Globe,
+  Link2,
+  Mail,
+  Phone,
+  Users,
+  Wallet,
+} from "lucide-react";
 import styles from "../../../ui/ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
@@ -307,6 +318,7 @@ export default async function CompanyProfilePage({
 
   return (
     <main className={styles.page}>
+      <div className={styles.docWrapWide}>
       {portalError && (
         <div className={styles.error} style={{ marginBottom: 16 }}>
           {PORTAL_ADMIN_ERRORS[portalError] ?? "Something went wrong."}
@@ -317,70 +329,157 @@ export default async function CompanyProfilePage({
           {PORTAL_ADMIN_MESSAGES[portalMessage]}
         </div>
       )}
-      <div className={styles.header}>
-        <div>
-          <p className={styles.kicker}>Brand You Brain / CRM / Company</p>
-          <h1 className={styles.title}>{company.name}</h1>
-          <p className={styles.subtitle}>
-            {company.industry ?? "Company profile"}
-          </p>
+      <Link href="/control/crm/companies" className={styles.docBack}>
+        ← All companies
+      </Link>
+      <div className={styles.docIconSlot}>
+        {company.name.trim()[0]?.toUpperCase() ?? "?"}
+      </div>
+      <h1 className={styles.docTitle}>{company.name}</h1>
+      <p className={styles.docSubtitle}>
+        {company.industry ?? "Company profile"}
+      </p>
+      <div className={styles.docActions}>
+        <span className={companyStatusBadgeClass(company.status)}>
+          {company.status}
+        </span>
+        <span className={styles.badge}>
+          {contacts.length} contact{contacts.length === 1 ? "" : "s"}
+        </span>
+        <span className={styles.badge}>
+          {deals.length} deal{deals.length === 1 ? "" : "s"}
+        </span>
+      </div>
+
+      <p className={styles.summaryLine}>
+        Won revenue <strong>{wonSummary.value}</strong> ({wonDealCount} won
+        deal{wonDealCount === 1 ? "" : "s"}
+        {wonSummary.extra ? ` · ${wonSummary.extra}` : ""}) · Open pipeline{" "}
+        <strong>{openSummary.value}</strong> ({openDealCount} open deal
+        {openDealCount === 1 ? "" : "s"}
+        {openSummary.extra ? ` · ${openSummary.extra}` : ""}) · Invoiced{" "}
+        <strong>{invoicedSummary.value}</strong> ({companyInvoices.length}{" "}
+        invoice{companyInvoices.length === 1 ? "" : "s"} excl. void
+        {viaContactInvoices.length > 0
+          ? ` · incl. ${viaContactInvoices.length} via contacts`
+          : ""}
+        {invoicedSummary.extra ? ` · ${invoicedSummary.extra}` : ""}) ·
+        Collected <strong>{collectedSummary.value}</strong>
+        {collectedSummary.extra ? ` (${collectedSummary.extra})` : ""}
+      </p>
+
+      <div className={styles.propList}>
+        <div className={styles.propRow}>
+          <span className={styles.propLabel}>
+            <CircleDot size={15} /> Status
+          </span>
+          <span className={styles.propValue}>
+            <span className={companyStatusBadgeClass(company.status)}>
+              {company.status}
+            </span>
+          </span>
         </div>
-        <div className={styles.headerActions}>
-          <span className={companyStatusBadgeClass(company.status)}>
-            {company.status}
+        <div className={styles.propRow}>
+          <span className={styles.propLabel}>
+            <Factory size={15} /> Industry
           </span>
-          <span className={`${styles.badge} ${styles.badgePurple}`}>
-            {contacts.length} contact{contacts.length === 1 ? "" : "s"}
+          <span className={styles.propValue}>
+            {company.industry ?? (
+              <span className={styles.propMuted}>Empty</span>
+            )}
           </span>
-          <span className={styles.badge}>
-            {deals.length} deal{deals.length === 1 ? "" : "s"}
+        </div>
+        <div className={styles.propRow}>
+          <span className={styles.propLabel}>
+            <Link2 size={15} /> Website
+          </span>
+          <span className={styles.propValue}>
+            {company.website ? (
+              /^https?:\/\//i.test(company.website) ? (
+                <a href={company.website} target="_blank" rel="noreferrer">
+                  {company.website}
+                </a>
+              ) : (
+                company.website
+              )
+            ) : (
+              <span className={styles.propMuted}>Empty</span>
+            )}
+          </span>
+        </div>
+        <div className={styles.propRow}>
+          <span className={styles.propLabel}>
+            <Mail size={15} /> Email
+          </span>
+          <span className={styles.propValue}>
+            {company.email ? (
+              <a href={`mailto:${company.email}`}>{company.email}</a>
+            ) : (
+              <span className={styles.propMuted}>Empty</span>
+            )}
+          </span>
+        </div>
+        <div className={styles.propRow}>
+          <span className={styles.propLabel}>
+            <Phone size={15} /> Phone
+          </span>
+          <span className={styles.propValue}>
+            {company.phone ? (
+              <a href={`tel:${company.phone}`}>{company.phone}</a>
+            ) : (
+              <span className={styles.propMuted}>Empty</span>
+            )}
+          </span>
+        </div>
+        <div className={styles.propRow}>
+          <span className={styles.propLabel}>
+            <Globe size={15} /> Country
+          </span>
+          <span className={styles.propValue}>
+            {company.country ?? (
+              <span className={styles.propMuted}>Empty</span>
+            )}
+          </span>
+        </div>
+        <div className={styles.propRow}>
+          <span className={styles.propLabel}>
+            <Users size={15} /> Size
+          </span>
+          <span className={styles.propValue}>
+            {company.size ? (
+              `${company.size} people`
+            ) : (
+              <span className={styles.propMuted}>Empty</span>
+            )}
+          </span>
+        </div>
+        <div className={styles.propRow}>
+          <span className={styles.propLabel}>
+            <Wallet size={15} /> Annual revenue
+          </span>
+          <span className={styles.propValue}>
+            {company.annual_revenue != null ? (
+              Number(company.annual_revenue).toLocaleString()
+            ) : (
+              <span className={styles.propMuted}>Empty</span>
+            )}
+          </span>
+        </div>
+        <div className={styles.propRow}>
+          <span className={styles.propLabel}>
+            <Building2 size={15} /> Address
+          </span>
+          <span className={styles.propValue}>
+            {company.address ?? (
+              <span className={styles.propMuted}>Empty</span>
+            )}
           </span>
         </div>
       </div>
 
-      <div className={styles.stats}>
-        <div className={styles.stat}>
-          <p className={styles.statLabel}>Won revenue</p>
-          <p className={styles.statValue}>{wonSummary.value}</p>
-          <p className={styles.statHint}>
-            {wonDealCount} won deal{wonDealCount === 1 ? "" : "s"}
-            {wonSummary.extra ? ` · ${wonSummary.extra}` : ""}
-          </p>
-        </div>
-        <div className={styles.stat}>
-          <p className={styles.statLabel}>Open pipeline</p>
-          <p className={styles.statValue}>{openSummary.value}</p>
-          <p className={styles.statHint}>
-            {openDealCount} open deal{openDealCount === 1 ? "" : "s"}
-            {openSummary.extra ? ` · ${openSummary.extra}` : ""}
-          </p>
-        </div>
-        <div className={styles.stat}>
-          <p className={styles.statLabel}>Invoiced</p>
-          <p className={styles.statValue}>{invoicedSummary.value}</p>
-          <p className={styles.statHint}>
-            {companyInvoices.length} invoice
-            {companyInvoices.length === 1 ? "" : "s"} (excl. void)
-            {viaContactInvoices.length > 0
-              ? ` · incl. ${viaContactInvoices.length} via contacts`
-              : ""}
-            {invoicedSummary.extra ? ` · ${invoicedSummary.extra}` : ""}
-          </p>
-        </div>
-        <div className={styles.stat}>
-          <p className={styles.statLabel}>Collected</p>
-          <p className={styles.statValue}>{collectedSummary.value}</p>
-          <p className={styles.statHint}>
-            payments received on those invoices
-            {collectedSummary.extra ? ` · ${collectedSummary.extra}` : ""}
-          </p>
-        </div>
-      </div>
-
-      <div className={styles.grid2}>
-        <section className={styles.panel}>
-          <h2 className={styles.panelTitle}>Details</h2>
-          <p className={styles.panelHint}>
+        <section className={styles.docSection}>
+          <h2 className={styles.docSectionTitle}>Details</h2>
+          <p className={styles.docSectionHint}>
             Profile information for this company.
           </p>
           <form action={updateCompany} className={styles.form}>
@@ -509,9 +608,9 @@ export default async function CompanyProfilePage({
           </form>
         </section>
 
-        <section className={styles.panel}>
-          <h2 className={styles.panelTitle}>Contacts at this company</h2>
-          <p className={styles.panelHint}>
+        <section className={styles.docSection}>
+          <h2 className={styles.docSectionTitle}>Contacts at this company</h2>
+          <p className={styles.docSectionHint}>
             People linked to {company.name}.
           </p>
           {contacts.length === 0 ? (
@@ -539,10 +638,11 @@ export default async function CompanyProfilePage({
             ))
           )}
 
-          <hr className={styles.divider} />
+        </section>
 
-          <h3 className={styles.panelTitle}>Deals</h3>
-          <p className={styles.panelHint}>
+        <section className={styles.docSection}>
+          <h3 className={styles.docSectionTitle}>Deals</h3>
+          <p className={styles.docSectionHint}>
             Pipeline deals linked to this company.
           </p>
           {deals.length === 0 ? (
@@ -565,11 +665,10 @@ export default async function CompanyProfilePage({
             ))
           )}
         </section>
-      </div>
 
-      <section className={styles.panel}>
-        <h2 className={styles.panelTitle}>Projects</h2>
-        <p className={styles.panelHint}>
+      <section className={styles.docSection}>
+        <h2 className={styles.docSectionTitle}>Projects</h2>
+        <p className={styles.docSectionHint}>
           Delivery work linked to {company.name}.
         </p>
         {projects.length === 0 ? (
@@ -610,6 +709,7 @@ export default async function CompanyProfilePage({
         installed={portalInstalled}
         canManage={["owner", "admin", "manager"].includes(context.role)}
       />
+      </div>
     </main>
   );
 }

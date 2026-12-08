@@ -5,6 +5,7 @@ import { useRef, useState, type DragEvent, type MouseEvent } from "react";
 import Drawer from "../ui/drawer";
 import SubmitButton from "../ui/submit-button";
 import { createDeal, moveDeal } from "./actions";
+import { SquareKanban } from "lucide-react";
 import styles from "../ui/ui.module.css";
 
 export type PipelineStage = {
@@ -187,41 +188,32 @@ export default function PipelineBoard({
 
   return (
     <main className={styles.page}>
-      <div className={styles.header}>
-        <div>
-          <p className={styles.kicker}>Brand You Brain / Sales Pipeline</p>
-          <h1 className={styles.title}>{pipelineName}</h1>
-          <p className={styles.subtitle}>
-            {workspaceName} — drag deals between stages to keep the pipeline
-            honest.
-          </p>
+      <div className={styles.pageHead}>
+        <div className={styles.pageHeadMain}>
+          <span className={styles.pageHeadIcon}>
+            <SquareKanban size={19} strokeWidth={1.8} />
+          </span>
+          <h1 className={styles.pageHeadTitle}>{pipelineName}</h1>
         </div>
+        <Link href="/control/sales/pipelines" className={styles.btnQuiet}>
+          Manage pipelines
+        </Link>
       </div>
+      <p className={styles.docSubtitle}>
+        {workspaceName} — drag deals between stages to keep the pipeline
+        honest.
+      </p>
 
-      <div className={styles.stats}>
-        <div className={styles.stat}>
-          <p className={styles.statLabel}>Open deals</p>
-          <p className={styles.statValue}>{deals.length}</p>
-          <p className={styles.statHint}>across {stages.length} stages</p>
-        </div>
-        <div className={styles.stat}>
-          <p className={styles.statLabel}>Pipeline value</p>
-          <p className={styles.statValue}>
-            {formatMoney(boardTotal, boardCurrency)}
-          </p>
-          <p className={styles.statHint}>total open value</p>
-        </div>
-        <div className={styles.stat}>
-          <p className={styles.statLabel}>Weighted value</p>
-          <p className={styles.statValue}>
-            {formatMoney(weightedTotal, boardCurrency)}
-          </p>
-          <p className={styles.statHint}>adjusted by stage probability</p>
-        </div>
-      </div>
+      <p className={styles.summaryLine}>
+        <strong>{deals.length}</strong> open deal
+        {deals.length === 1 ? "" : "s"} across {stages.length} stages ·{" "}
+        <strong>{formatMoney(boardTotal, boardCurrency)}</strong> pipeline
+        value · <strong>{formatMoney(weightedTotal, boardCurrency)}</strong>{" "}
+        weighted
+      </p>
 
-      <section className={styles.panel}>
-        <h2 className={styles.panelTitle}>Add a deal</h2>
+      <section className={styles.plainSection}>
+        <h2 className={styles.plainSectionTitle}>Add a deal</h2>
         <p className={styles.panelHint}>
           New deals land on the board in the stage you pick.
         </p>
@@ -230,7 +222,7 @@ export default function PipelineBoard({
             name="title"
             placeholder="Deal title"
             required
-            className={`${styles.input} ${styles.grow}`}
+            className={`${styles.quietInput} ${styles.grow}`}
             aria-label="Deal title"
           />
           <input
@@ -239,7 +231,7 @@ export default function PipelineBoard({
             min="0"
             step="0.01"
             placeholder="Value"
-            className={styles.input}
+            className={styles.quietInput}
             style={{ width: 130 }}
             aria-label="Deal value"
           />
@@ -247,7 +239,7 @@ export default function PipelineBoard({
             name="stage_id"
             required
             defaultValue={stages[0]?.id ?? ""}
-            className={styles.select}
+            className={styles.quietSelect}
             aria-label="Stage"
           >
             {stages.map((stage) => (
@@ -259,7 +251,7 @@ export default function PipelineBoard({
           <select
             name="contact_id"
             defaultValue={defaultContactId ?? ""}
-            className={styles.select}
+            className={styles.quietSelect}
             aria-label="Contact (optional)"
           >
             <option value="">No contact</option>
@@ -276,7 +268,7 @@ export default function PipelineBoard({
         </form>
       </section>
 
-      <div className={styles.board}>
+      <div className={styles.pipeBoard}>
         {stages.map((stage) => {
           const stageDeals = dealsByStage.get(stage.id) ?? [];
           const stageTotal = stageDeals.reduce(
@@ -292,12 +284,12 @@ export default function PipelineBoard({
           return (
             <section
               key={stage.id}
-              className={styles.column}
+              className={styles.pipeColumn}
               style={
                 isDragOver
                   ? {
-                      borderColor: "rgba(217, 45, 32, 0.65)",
                       background: "rgba(217, 45, 32, 0.08)",
+                      boxShadow: "inset 0 0 0 1px rgba(217, 45, 32, 0.5)",
                     }
                   : undefined
               }
@@ -305,36 +297,23 @@ export default function PipelineBoard({
               onDragLeave={() => setDragOverStageId(null)}
               onDrop={(event) => handleDrop(event, stage.id)}
             >
-              <header className={styles.columnHead}>
-                <h2 className={styles.columnTitle}>{stage.name}</h2>
-                <span className={styles.columnMeta}>
-                  {stageDeals.length}{" "}
-                  {stageDeals.length === 1 ? "deal" : "deals"}
+              <header className={styles.pipeColumnHead}>
+                <h2 className={styles.pipeColumnTitle}>{stage.name}</h2>
+                <span className={styles.pipeColumnMeta}>
+                  {stageDeals.length} ·{" "}
+                  {formatMoney(stageTotal, boardCurrency)}
                 </span>
               </header>
 
-              <div>
-                <div
-                  className={styles.progressTrack}
-                  role="img"
-                  aria-label={`Stage probability ${stage.probability}%`}
-                >
-                  <div
-                    className={styles.progressFill}
-                    style={{ width: `${stage.probability}%` }}
-                  />
-                </div>
-                <p className={styles.cardMeta} style={{ marginTop: 8 }}>
-                  {formatMoney(stageTotal, boardCurrency)} total ·{" "}
-                  {formatMoney(weightedStageTotal, boardCurrency)} weighted (
-                  {stage.probability}%)
-                </p>
-              </div>
+              <p className={styles.cardMeta} style={{ padding: "0 4px" }}>
+                {formatMoney(weightedStageTotal, boardCurrency)} weighted (
+                {stage.probability}%)
+              </p>
 
               {stageDeals.map((deal) => (
                 <article
                   key={deal.id}
-                  className={styles.card}
+                  className={styles.pipeCard}
                   draggable
                   onDragStart={(event) => handleDragStart(event, deal.id)}
                   onDragEnd={handleDragEnd}

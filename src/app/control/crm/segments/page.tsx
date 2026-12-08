@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { evaluateSegment } from "./evaluate";
 import { parseSegmentFilters, type Segment } from "./model";
 import { createSegment, deleteSegment } from "./actions";
+import { CalendarDays, ListFilter, PieChart, Users } from "lucide-react";
 import styles from "../../ui/ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
@@ -67,18 +68,16 @@ export default async function SegmentsPage({
 
   return (
     <main className={styles.page}>
-      <div className={styles.header}>
-        <div>
-          <p className={styles.kicker}>Brand You Brain / CRM</p>
-          <h1 className={styles.title}>
-            Segments, <em>sharper audiences.</em>
-          </h1>
-          <p className={styles.subtitle}>
-            Saved audiences in {context.workspace.name} that stay current on
-            their own — define the conditions once and the matching contacts
-            update as your CRM changes.
-          </p>
+      <div className={styles.pageHead}>
+        <div className={styles.pageHeadMain}>
+          <span className={styles.pageHeadIcon}>
+            <PieChart size={19} strokeWidth={1.8} />
+          </span>
+          <h1 className={styles.pageHeadTitle}>Segments</h1>
         </div>
+        <a href="#create-segment" className={styles.btnPrimary}>
+          Create segment
+        </a>
       </div>
 
       {error && <SegmentsNotReadyNotice />}
@@ -93,24 +92,47 @@ export default async function SegmentsPage({
       )}
 
       {!error && (
-        <section className={styles.panel}>
+        <div>
           {segments.length === 0 ? (
-            <div className={styles.empty}>
-              <p className={styles.emptyTitle}>No segments yet</p>
-              <p className={styles.emptyText}>
+            <div className={styles.emptyPlain}>
+              <p className={styles.emptyPlainTitle}>No segments yet</p>
+              <p className={styles.emptyPlainText}>
                 Create your first segment below — for example, customers with
                 no recent activity, or every lead from one source.
               </p>
             </div>
           ) : (
-            <div className={styles.tableWrap}>
-              <table className={styles.table}>
+            <div className={styles.dbWrap}>
+              <table className={styles.dbTable}>
+                <colgroup>
+                  <col style={{ minWidth: 220 }} />
+                  <col style={{ minWidth: 220 }} />
+                  <col style={{ minWidth: 130 }} />
+                  <col style={{ minWidth: 120 }} />
+                  <col style={{ minWidth: 150 }} />
+                </colgroup>
                 <thead>
                   <tr>
-                    <th>Name</th>
-                    <th>Conditions</th>
-                    <th>Matching contacts</th>
-                    <th>Created</th>
+                    <th>
+                      <span className={styles.dbTh}>
+                        <PieChart size={13} /> Name
+                      </span>
+                    </th>
+                    <th>
+                      <span className={styles.dbTh}>
+                        <ListFilter size={13} /> Conditions
+                      </span>
+                    </th>
+                    <th>
+                      <span className={styles.dbTh}>
+                        <Users size={13} /> Matching contacts
+                      </span>
+                    </th>
+                    <th>
+                      <span className={styles.dbTh}>
+                        <CalendarDays size={13} /> Created
+                      </span>
+                    </th>
                     <th>Actions</th>
                   </tr>
                 </thead>
@@ -147,7 +169,7 @@ export default async function SegmentsPage({
                           <div className={styles.linkRow}>
                             <Link
                               href={`/control/crm/segments/${segment.id}`}
-                              className={`${styles.btnGhost} ${styles.btnSmall}`}
+                              className={styles.btnQuiet}
                             >
                               View
                             </Link>
@@ -159,7 +181,7 @@ export default async function SegmentsPage({
                               />
                               <button
                                 type="submit"
-                                className={`${styles.btnDanger} ${styles.btnSmall}`}
+                                className={styles.btnQuietDanger}
                               >
                                 Delete
                               </button>
@@ -170,6 +192,15 @@ export default async function SegmentsPage({
                     );
                   })}
                 </tbody>
+                <tfoot>
+                  <tr>
+                    <td colSpan={5} style={{ padding: 0, borderBottom: "none" }}>
+                      <a href="#create-segment" className={styles.ghostRow}>
+                        + New segment
+                      </a>
+                    </td>
+                  </tr>
+                </tfoot>
               </table>
             </div>
           )}
@@ -178,11 +209,15 @@ export default async function SegmentsPage({
               Showing live sizes for the {MAX_EVALUATED} most recent segments.
             </p>
           )}
-        </section>
+        </div>
       )}
 
-      <section className={styles.panel}>
-        <h2 className={styles.panelTitle}>Create a segment</h2>
+      <section
+        className={styles.plainSection}
+        id="create-segment"
+        style={{ scrollMarginTop: 90 }}
+      >
+        <h2 className={styles.plainSectionTitle}>Create a segment</h2>
         <p className={styles.panelHint}>
           Name it now — you will define its filter conditions on the next
           screen.

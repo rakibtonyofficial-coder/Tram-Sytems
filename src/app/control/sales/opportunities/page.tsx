@@ -2,6 +2,18 @@ import Link from "next/link";
 import { getWorkspaceContext } from "@/lib/control/workspace";
 import { createClient } from "@/lib/supabase/server";
 import { contactName } from "@/types/control/crm";
+import {
+  Briefcase,
+  Building2,
+  CalendarDays,
+  CircleDot,
+  Flag,
+  Gauge,
+  GitBranch,
+  TrendingUp,
+  User,
+  Wallet,
+} from "lucide-react";
 import styles from "../../ui/ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
@@ -201,18 +213,17 @@ function MoneyStat({
   fallbackHint: string;
 }) {
   const headline = pickHeadline(totals, preferred);
+  const others = headline ? othersHint(totals, headline) : null;
   return (
-    <div className={styles.stat}>
-      <p className={styles.statLabel}>{label}</p>
-      <p className={styles.statValue}>
+    <span>
+      {label}{" "}
+      <strong>
         {headline ? formatMoney(totals.get(headline) ?? 0, headline) : "—"}
-      </p>
-      <p className={styles.statHint}>
-        {headline
-          ? (othersHint(totals, headline) ?? fallbackHint)
-          : emptyHint}
-      </p>
-    </div>
+      </strong>
+      {others ? <> {others}</> : null}
+      {!headline ? <> · {emptyHint}</> : null}
+      {headline && !others ? <> ({fallbackHint})</> : null}
+    </span>
   );
 }
 
@@ -455,95 +466,82 @@ export default async function OpportunitiesPage({
 
   return (
     <main className={styles.page}>
-      <div className={styles.header}>
-        <div>
-          <p className={styles.kicker}>Brand You Brain / Sales</p>
-          <h1 className={styles.title}>
-            Opportunities, <em>every deal.</em>
-          </h1>
-          <p className={styles.subtitle}>
-            {deals.length} deal{deals.length === 1 ? "" : "s"} in{" "}
-            {context.workspace.name} — the board shows the flow, this list
-            shows the numbers.
-          </p>
+      <div className={styles.pageHead}>
+        <div className={styles.pageHeadMain}>
+          <span className={styles.pageHeadIcon}>
+            <TrendingUp size={19} strokeWidth={1.8} />
+          </span>
+          <h1 className={styles.pageHeadTitle}>Opportunities</h1>
         </div>
-        <div className={styles.headerActions}>
-          <Link href="/control/pipeline" className={styles.btnPrimary}>
-            Open board
-          </Link>
-        </div>
+        <Link href="/control/pipeline" className={styles.btnPrimary}>
+          Open board
+        </Link>
       </div>
 
-      <div className={styles.stats}>
+      <p className={styles.summaryLine}>
         <MoneyStat
           label="Open pipeline"
           totals={openTotals}
           preferred={headlineCurrency}
           emptyHint="no open deals yet"
           fallbackHint="value of open deals"
-        />
+        />{" "}
+        ·{" "}
         <MoneyStat
           label="Weighted pipeline"
           totals={weightedTotals}
           preferred={headlineCurrency}
           emptyHint="no open deals yet"
           fallbackHint="open value × stage probability"
-        />
+        />{" "}
+        ·{" "}
         <MoneyStat
           label="Won revenue"
           totals={wonTotals}
           preferred={headlineCurrency}
           emptyHint="no won deals yet"
           fallbackHint="value of won deals"
-        />
+        />{" "}
+        ·{" "}
         <MoneyStat
           label="Lost revenue"
           totals={lostTotals}
           preferred={headlineCurrency}
           emptyHint="no lost deals yet"
           fallbackHint="value of lost deals"
-        />
+        />{" "}
+        ·{" "}
         <MoneyStat
           label="Average deal value"
           totals={avgTotals}
           preferred={headlineCurrency}
           emptyHint="no open or won deals yet"
           fallbackHint={`across ${avgDealCount} open + won deals`}
-        />
-        <div className={styles.stat}>
-          <p className={styles.statLabel}>Win rate</p>
-          <p className={styles.statValue}>
-            {winRate === null ? "—" : `${winRate}%`}
-          </p>
-          <p className={styles.statHint}>
-            {closedCount > 0
-              ? `${wonCount} won · ${lostCount} lost`
-              : "no closed deals yet"}
-          </p>
-        </div>
-        <div className={styles.stat}>
-          <p className={styles.statLabel}>Avg. sales cycle</p>
-          <p className={styles.statValue}>
-            {avgCycleDays === null
-              ? "—"
-              : `${avgCycleDays >= 10 ? Math.round(avgCycleDays) : avgCycleDays.toFixed(1)} days`}
-          </p>
-          <p className={styles.statHint}>
-            creation to last update on closed deals — an approximation
-          </p>
-        </div>
-      </div>
+        />{" "}
+        · Win rate{" "}
+        <strong>{winRate === null ? "—" : `${winRate}%`}</strong>
+        {closedCount > 0
+          ? ` (${wonCount} won · ${lostCount} lost)`
+          : " (no closed deals yet)"}{" "}
+        · Avg. sales cycle{" "}
+        <strong>
+          {avgCycleDays === null
+            ? "—"
+            : `${avgCycleDays >= 10 ? Math.round(avgCycleDays) : avgCycleDays.toFixed(1)} days`}
+        </strong>{" "}
+        (creation to last update on closed deals — an approximation)
+      </p>
 
-      <section className={styles.panel}>
+      <div>
         <form method="get" className={styles.toolbar}>
           <input
-            className={`${styles.input} ${styles.grow}`}
+            className={`${styles.quietInput} ${styles.grow}`}
             name="q"
             placeholder="Search deal titles..."
             defaultValue={params.q ?? ""}
           />
           <select
-            className={styles.select}
+            className={styles.quietSelect}
             name="pipeline"
             defaultValue={pipelineFilter}
           >
@@ -555,7 +553,7 @@ export default async function OpportunitiesPage({
             ))}
           </select>
           <select
-            className={styles.select}
+            className={styles.quietSelect}
             name="stage"
             defaultValue={stageFilter}
           >
@@ -569,7 +567,7 @@ export default async function OpportunitiesPage({
             ))}
           </select>
           <select
-            className={styles.select}
+            className={styles.quietSelect}
             name="owner"
             defaultValue={ownerFilter}
           >
@@ -582,7 +580,7 @@ export default async function OpportunitiesPage({
             ))}
           </select>
           <select
-            className={styles.select}
+            className={styles.quietSelect}
             name="status"
             defaultValue={statusFilter}
           >
@@ -594,7 +592,7 @@ export default async function OpportunitiesPage({
             ))}
           </select>
           <select
-            className={styles.select}
+            className={styles.quietSelect}
             name="priority"
             defaultValue={priorityFilter}
           >
@@ -605,28 +603,25 @@ export default async function OpportunitiesPage({
               </option>
             ))}
           </select>
-          <button
-            type="submit"
-            className={`${styles.btnGhost} ${styles.btnSmall}`}
-          >
+          <button type="submit" className={styles.btnQuiet}>
             Filter
           </button>
           {hasFilters && (
             <Link
               href="/control/sales/opportunities"
-              className={`${styles.btnGhost} ${styles.btnSmall}`}
+              className={styles.btnQuiet}
             >
               Clear
             </Link>
           )}
         </form>
 
-        <div style={{ height: 18 }} />
+        <div style={{ height: 10 }} />
 
         {deals.length === 0 ? (
-          <div className={styles.empty}>
-            <p className={styles.emptyTitle}>No deals yet</p>
-            <p className={styles.emptyText}>
+          <div className={styles.emptyPlain}>
+            <p className={styles.emptyPlainTitle}>No deals yet</p>
+            <p className={styles.emptyPlainText}>
               Deals created on the pipeline board will appear here with
               their numbers.
             </p>
@@ -635,9 +630,11 @@ export default async function OpportunitiesPage({
             </Link>
           </div>
         ) : filtered.length === 0 ? (
-          <div className={styles.empty}>
-            <p className={styles.emptyTitle}>No deals match these filters</p>
-            <p className={styles.emptyText}>
+          <div className={styles.emptyPlain}>
+            <p className={styles.emptyPlainTitle}>
+              No deals match these filters
+            </p>
+            <p className={styles.emptyPlainText}>
               Try widening the filters, or clear them to see every deal.
             </p>
             <Link
@@ -652,20 +649,72 @@ export default async function OpportunitiesPage({
             <p className={styles.cellMuted} style={{ marginBottom: 12 }}>
               Showing {filtered.length} of {deals.length} deals
             </p>
-            <div className={styles.tableWrap}>
-              <table className={styles.table}>
+            <div className={styles.dbWrap}>
+              <table className={styles.dbTable}>
+                <colgroup>
+                  <col style={{ minWidth: 200 }} />
+                  <col style={{ minWidth: 160 }} />
+                  <col style={{ minWidth: 120 }} />
+                  <col style={{ minWidth: 100 }} />
+                  <col style={{ minWidth: 100 }} />
+                  <col style={{ minWidth: 70 }} />
+                  <col style={{ minWidth: 130 }} />
+                  <col style={{ minWidth: 90 }} />
+                  <col style={{ minWidth: 120 }} />
+                  <col style={{ minWidth: 90 }} />
+                </colgroup>
                 <thead>
                   <tr>
-                    <th>Deal</th>
-                    <th>Company / Contact</th>
-                    <th>Stage</th>
-                    <th>Value</th>
-                    <th>Weighted</th>
-                    <th>Prob.</th>
-                    <th>Expected close</th>
-                    <th>Priority</th>
-                    <th>Owner</th>
-                    <th>Status</th>
+                    <th>
+                      <span className={styles.dbTh}>
+                        <Briefcase size={13} /> Deal
+                      </span>
+                    </th>
+                    <th>
+                      <span className={styles.dbTh}>
+                        <Building2 size={13} /> Company / Contact
+                      </span>
+                    </th>
+                    <th>
+                      <span className={styles.dbTh}>
+                        <GitBranch size={13} /> Stage
+                      </span>
+                    </th>
+                    <th>
+                      <span className={styles.dbTh}>
+                        <Wallet size={13} /> Value
+                      </span>
+                    </th>
+                    <th>
+                      <span className={styles.dbTh}>
+                        <Gauge size={13} /> Weighted
+                      </span>
+                    </th>
+                    <th>
+                      <span className={styles.dbTh}>
+                        <Gauge size={13} /> Prob.
+                      </span>
+                    </th>
+                    <th>
+                      <span className={styles.dbTh}>
+                        <CalendarDays size={13} /> Expected close
+                      </span>
+                    </th>
+                    <th>
+                      <span className={styles.dbTh}>
+                        <Flag size={13} /> Priority
+                      </span>
+                    </th>
+                    <th>
+                      <span className={styles.dbTh}>
+                        <User size={13} /> Owner
+                      </span>
+                    </th>
+                    <th>
+                      <span className={styles.dbTh}>
+                        <CircleDot size={13} /> Status
+                      </span>
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -754,7 +803,7 @@ export default async function OpportunitiesPage({
             </div>
           </>
         )}
-      </section>
+      </div>
     </main>
   );
 }

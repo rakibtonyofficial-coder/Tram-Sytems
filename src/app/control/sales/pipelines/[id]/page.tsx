@@ -104,22 +104,22 @@ export default async function SalesPipelineDetailPage({
   if (!pipeline) {
     return (
       <main className={styles.page}>
-        <div className={styles.header}>
-          <div>
-            <p className={styles.kicker}>Brand You Brain / Sales</p>
-            <h1 className={styles.title}>
-              Pipeline <em>not found</em>
-            </h1>
-          </div>
-        </div>
-        <div className={styles.empty}>
-          <p className={styles.emptyTitle}>This pipeline does not exist here</p>
-          <p className={styles.emptyText}>
-            It may have been removed, or it belongs to a different workspace.
-          </p>
-          <Link href="/control/sales/pipelines" className={styles.btnPrimary}>
-            Back to pipelines
+        <div className={styles.docWrap}>
+          <Link href="/control/sales/pipelines" className={styles.docBack}>
+            ← All pipelines
           </Link>
+          <h1 className={styles.docTitle} style={{ marginTop: 14 }}>
+            Pipeline not found
+          </h1>
+          <div className={styles.emptyPlain}>
+            <p className={styles.emptyPlainText}>
+              It may have been removed, or it belongs to a different
+              workspace.
+            </p>
+            <Link href="/control/sales/pipelines" className={styles.btnPrimary}>
+              Back to pipelines
+            </Link>
+          </div>
         </div>
       </main>
     );
@@ -196,68 +196,40 @@ export default async function SalesPipelineDetailPage({
 
   return (
     <main className={styles.page}>
-      <div className={styles.header}>
-        <div>
-          <p className={styles.kicker}>Brand You Brain / Sales / Pipelines</p>
-          <h1 className={styles.title}>
-            {pipeline.name}{" "}
-            {pipeline.is_default && (
-              <span className={`${styles.badge} ${styles.badgePurple}`}>Default</span>
-            )}{" "}
-            {isArchived && <span className={styles.badge}>Archived</span>}
-          </h1>
-          <p className={styles.subtitle}>
-            {pipeline.description || "Shape the stages deals move through."}
-          </p>
-        </div>
-        <div className={styles.headerActions}>
-          <Link href="/control/sales/pipelines" className={styles.btnGhost}>
-            ← All pipelines
-          </Link>
-          <Link href="/control/pipeline" className={styles.btnPrimary}>
-            Open board
-          </Link>
-        </div>
+      <div className={styles.docWrapWide}>
+      <Link href="/control/sales/pipelines" className={styles.docBack}>
+        ← All pipelines
+      </Link>
+      <h1 className={styles.docTitle} style={{ marginTop: 14 }}>
+        {pipeline.name}{" "}
+        {pipeline.is_default && (
+          <span className={`${styles.badge} ${styles.badgePurple}`}>Default</span>
+        )}{" "}
+        {isArchived && <span className={styles.badge}>Archived</span>}
+      </h1>
+      <p className={styles.docSubtitle}>
+        {pipeline.description || "Shape the stages deals move through."}
+      </p>
+      <div className={styles.docActions}>
+        <Link href="/control/pipeline" className={styles.btnPrimary}>
+          Open board
+        </Link>
       </div>
 
       {errorMessage && <div className={styles.error}>{errorMessage}</div>}
 
-      <div className={styles.stats}>
-        <div className={styles.stat}>
-          <p className={styles.statLabel}>Open deals</p>
-          <p className={styles.statValue}>{openCount}</p>
-          <p className={styles.statHint}>
-            {formatMoney(openValue, currency)} in play
-          </p>
-        </div>
-        <div className={styles.stat}>
-          <p className={styles.statLabel}>Won</p>
-          <p className={styles.statValue}>{wonCount}</p>
-          <p className={styles.statHint}>
-            {formatMoney(wonValue, currency)} closed won
-          </p>
-        </div>
-        <div className={styles.stat}>
-          <p className={styles.statLabel}>Lost</p>
-          <p className={styles.statValue}>{lostCount}</p>
-          <p className={styles.statHint}>
-            {formatMoney(lostValue, currency)} closed lost
-          </p>
-        </div>
-        <div className={styles.stat}>
-          <p className={styles.statLabel}>Stages</p>
-          <p className={styles.statValue}>{stages.length}</p>
-          <p className={styles.statHint}>
-            {deals.length} deal{deals.length === 1 ? "" : "s"} all-time in this
-            pipeline
-          </p>
-        </div>
-      </div>
+      <p className={styles.summaryLine}>
+        <strong>{openCount}</strong> open deals (
+        {formatMoney(openValue, currency)} in play) · <strong>{wonCount}</strong>{" "}
+        won ({formatMoney(wonValue, currency)}) · <strong>{lostCount}</strong>{" "}
+        lost ({formatMoney(lostValue, currency)}) ·{" "}
+        <strong>{stages.length}</strong> stages · {deals.length} deal
+        {deals.length === 1 ? "" : "s"} all-time
+      </p>
 
-      <div className={styles.grid2}>
-        <section className={styles.panel}>
-          <h2 className={styles.panelTitle}>Pipeline details</h2>
-          <p className={styles.panelHint}>Name and describe this pipeline.</p>
+        <section className={styles.docSection}>
+          <h2 className={styles.docSectionTitle}>Pipeline details</h2>
+          <p className={styles.docSectionHint}>Name and describe this pipeline.</p>
           <form action={updatePipeline} className={styles.form}>
             <input type="hidden" name="pipeline_id" value={pipeline.id} />
             <div className={styles.field}>
@@ -296,7 +268,7 @@ export default async function SalesPipelineDetailPage({
               <form action={setDefaultPipeline}>
                 <input type="hidden" name="pipeline_id" value={pipeline.id} />
                 <input type="hidden" name="back" value="detail" />
-                <button type="submit" className={`${styles.btnGhost} ${styles.btnSmall}`}>
+                <button type="submit" className={styles.btnQuiet}>
                   Set as default
                 </button>
               </form>
@@ -304,14 +276,14 @@ export default async function SalesPipelineDetailPage({
             {isArchived ? (
               <form action={restorePipeline}>
                 <input type="hidden" name="pipeline_id" value={pipeline.id} />
-                <button type="submit" className={`${styles.btnGhost} ${styles.btnSmall}`}>
+                <button type="submit" className={styles.btnQuiet}>
                   Restore pipeline
                 </button>
               </form>
             ) : (
               <form action={archivePipeline}>
                 <input type="hidden" name="pipeline_id" value={pipeline.id} />
-                <button type="submit" className={`${styles.btnGhost} ${styles.btnSmall}`}>
+                <button type="submit" className={styles.btnQuiet}>
                   Archive pipeline
                 </button>
               </form>
@@ -323,15 +295,16 @@ export default async function SalesPipelineDetailPage({
           </p>
         </section>
 
-        <section className={styles.panel}>
-          <h2 className={styles.panelTitle}>Value by stage</h2>
-          <p className={styles.panelHint}>
+        <section className={styles.docSection}>
+          <h2 className={styles.docSectionTitle}>Value by stage</h2>
+          <p className={styles.docSectionHint}>
             Every deal in this pipeline, grouped by the stage it sits in.
           </p>
           {stages.length === 0 ? (
             <p className={styles.cellMuted}>No stages yet — add the first one below.</p>
           ) : (
-            <table className={styles.table}>
+            <div className={styles.dbWrap}>
+            <table className={styles.dbTable}>
               <thead>
                 <tr>
                   <th>Stage</th>
@@ -360,13 +333,13 @@ export default async function SalesPipelineDetailPage({
                 })}
               </tbody>
             </table>
+            </div>
           )}
         </section>
-      </div>
 
-      <section className={styles.panel}>
-        <h2 className={styles.panelTitle}>Stages</h2>
-        <p className={styles.panelHint}>
+      <section className={styles.docSection}>
+        <h2 className={styles.docSectionTitle}>Stages</h2>
+        <p className={styles.docSectionHint}>
           Rename a stage, tune its win probability and colour, or reorder the
           flow. A stage holding deals cannot be deleted, and a pipeline always
           keeps at least one stage. Renaming the Won or Lost stage changes how
@@ -435,7 +408,7 @@ export default async function SalesPipelineDetailPage({
                     formAction={moveStage}
                     name="direction"
                     value="up"
-                    className={`${styles.btnGhost} ${styles.btnSmall}`}
+                    className={styles.btnQuiet}
                     disabled={index === 0}
                     title="Move stage up"
                   >
@@ -446,7 +419,7 @@ export default async function SalesPipelineDetailPage({
                     formAction={moveStage}
                     name="direction"
                     value="down"
-                    className={`${styles.btnGhost} ${styles.btnSmall}`}
+                    className={styles.btnQuiet}
                     disabled={index === stages.length - 1}
                     title="Move stage down"
                   >
@@ -458,7 +431,7 @@ export default async function SalesPipelineDetailPage({
                   <button
                     type="submit"
                     formAction={deleteStage}
-                    className={`${styles.btnDanger} ${styles.btnSmall}`}
+                    className={styles.btnQuietDanger}
                     title="Delete stage"
                   >
                     Delete
@@ -508,6 +481,7 @@ export default async function SalesPipelineDetailPage({
           </button>
         </form>
       </section>
+      </div>
     </main>
   );
 }

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getWorkspaceContext } from "@/lib/control/workspace";
 import { createClient } from "@/lib/supabase/server";
 import { upsertTarget } from "./actions";
+import { LineChart, Wallet } from "lucide-react";
 import styles from "../../ui/ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
@@ -431,19 +432,18 @@ export default async function ForecastingPage({
 
   return (
     <div className={styles.page}>
-      <div className={styles.header}>
-        <div>
-          <p className={styles.kicker}>Sales · Forecasting</p>
-          <h1 className={styles.title}>
-            Forecasting, <em>from real deals.</em>
-          </h1>
-          <p className={styles.subtitle}>
-            Expected and weighted revenue for {range.label}, calculated from
-            the live pipeline — no invented numbers, and every assumption is
-            stated below.
-          </p>
+      <div className={styles.pageHead}>
+        <div className={styles.pageHeadMain}>
+          <span className={styles.pageHeadIcon}>
+            <LineChart size={19} strokeWidth={1.8} />
+          </span>
+          <h1 className={styles.pageHeadTitle}>Forecasting</h1>
         </div>
       </div>
+      <p className={styles.summaryLine}>
+        Expected and weighted revenue for {range.label}, calculated from the
+        live pipeline — every assumption is stated below.
+      </p>
 
       {params.saved === "target" ? (
         <div className={styles.notice}>Target saved for {monthLabel(anchorKey)}.</div>
@@ -463,7 +463,7 @@ export default async function ForecastingPage({
       <form method="get" className={styles.toolbar}>
         <label className={styles.field}>
           <span className={styles.label}>Period</span>
-          <select name="period" defaultValue={period} className={styles.select}>
+          <select name="period" defaultValue={period} className={styles.quietSelect}>
             {PERIODS.map((p) => (
               <option key={p.value} value={p.value}>
                 {p.label}
@@ -477,93 +477,85 @@ export default async function ForecastingPage({
             type="month"
             name="anchor"
             defaultValue={anchorKey}
-            className={styles.input}
+            className={styles.quietInput}
           />
         </label>
         <button type="submit" className={`${styles.btnPrimary} ${styles.btnSmall}`}>
           Apply
         </button>
         <Link
-          className={`${styles.btnGhost} ${styles.btnSmall}`}
+          className={styles.btnQuiet}
           href={`/control/sales/forecasting?period=${period}&anchor=${monthKey(prevAnchor.year, prevAnchor.month)}`}
         >
           ← Previous
         </Link>
         <Link
-          className={`${styles.btnGhost} ${styles.btnSmall}`}
+          className={styles.btnQuiet}
           href={`/control/sales/forecasting?period=${period}&anchor=${monthKey(nextAnchor.year, nextAnchor.month)}`}
         >
           Next →
         </Link>
         <Link
-          className={`${styles.btnGhost} ${styles.btnSmall}`}
+          className={styles.btnQuiet}
           href={`/control/sales/forecasting?period=${period}&anchor=${thisMonthKey}`}
         >
           This month
         </Link>
       </form>
 
-      <div className={styles.stats}>
-        <div className={styles.stat}>
-          <p className={styles.statLabel}>Expected revenue · {range.label}</p>
-          <p className={styles.statValue}>
-            {formatMoney(expectedByCurrency.get(headlineCurrency) ?? 0, headlineCurrency)}
-          </p>
-          <p className={styles.statHint}>
-            {expectedHintParts.length
-              ? expectedHintParts.join(" · ")
-              : "Open deals closing in this period"}
-          </p>
-        </div>
-        <div className={styles.stat}>
-          <p className={styles.statLabel}>Weighted revenue</p>
-          <p className={styles.statValue}>
-            {formatMoney(weightedByCurrency.get(headlineCurrency) ?? 0, headlineCurrency)}
-          </p>
-          <p className={styles.statHint}>
-            {otherCurrencyNote(weightedByCurrency, "weighted") ??
-              "Value × stage probability"}
-          </p>
-        </div>
-        <div className={styles.stat}>
-          <p className={styles.statLabel}>Won revenue · {range.label}</p>
-          <p className={styles.statValue}>
-            {formatMoney(wonByCurrency.get(headlineCurrency) ?? 0, headlineCurrency)}
-          </p>
-          <p className={styles.statHint}>
-            {wonInPeriod.filter((d) => d.currency === headlineCurrency).length}{" "}
-            won deals · Won timing uses the last-updated date — see assumptions
-            {otherCurrencyNote(wonByCurrency, "won") ? (
-              <> · {otherCurrencyNote(wonByCurrency, "won")}</>
-            ) : null}
-          </p>
-        </div>
-        <div className={styles.stat}>
-          <p className={styles.statLabel}>Open deals closing</p>
-          <p className={styles.statValue}>
-            {openInPeriod.length}
-          </p>
-          <p className={styles.statHint}>
-            {openNoDate.length} more open{" "}
-            {openNoDate.length === 1 ? "deal has" : "deals have"} no close date
-            and {openNoDate.length === 1 ? "is" : "are"} excluded
-          </p>
-        </div>
-      </div>
+      <p className={styles.summaryLine}>
+        Expected revenue{" "}
+        <strong>
+          {formatMoney(expectedByCurrency.get(headlineCurrency) ?? 0, headlineCurrency)}
+        </strong>{" "}
+        (
+        {expectedHintParts.length
+          ? expectedHintParts.join(" · ")
+          : "open deals closing in this period"}
+        ) · Weighted{" "}
+        <strong>
+          {formatMoney(weightedByCurrency.get(headlineCurrency) ?? 0, headlineCurrency)}
+        </strong>{" "}
+        (
+        {otherCurrencyNote(weightedByCurrency, "weighted") ??
+          "value × stage probability"}
+        ) · Won{" "}
+        <strong>
+          {formatMoney(wonByCurrency.get(headlineCurrency) ?? 0, headlineCurrency)}
+        </strong>{" "}
+        ({wonInPeriod.filter((d) => d.currency === headlineCurrency).length}{" "}
+        won deals
+        {otherCurrencyNote(wonByCurrency, "won") ? (
+          <> · {otherCurrencyNote(wonByCurrency, "won")}</>
+        ) : null}
+        ) · <strong>{openInPeriod.length}</strong> open deals closing (
+        {openNoDate.length} more without a close date excluded)
+      </p>
 
-      <div className={styles.panel}>
-        <h2 className={styles.panelTitle}>Revenue by pipeline</h2>
+      <div className={styles.plainSection}>
+        <h2 className={styles.plainSectionTitle}>Revenue by pipeline</h2>
         <p className={styles.panelHint}>
           Open and weighted values count deals expected to close in{" "}
           {range.label}; won counts deals won in the period. Each currency is
           shown on its own row — amounts are never combined across currencies.
         </p>
         {pipelineRows.length ? (
-          <div className={styles.tableWrap}>
-            <table className={styles.table}>
+          <div className={styles.dbWrap}>
+            <table className={styles.dbTable}>
+              <colgroup>
+                <col style={{ minWidth: 200 }} />
+                <col style={{ minWidth: 120 }} />
+                <col style={{ minWidth: 120 }} />
+                <col style={{ minWidth: 120 }} />
+                <col style={{ minWidth: 140 }} />
+              </colgroup>
               <thead>
                 <tr>
-                  <th>Pipeline</th>
+                  <th>
+                    <span className={styles.dbTh}>
+                      <Wallet size={13} /> Pipeline
+                    </span>
+                  </th>
                   <th>Open value</th>
                   <th>Weighted</th>
                   <th>Won</th>
@@ -594,17 +586,28 @@ export default async function ForecastingPage({
         )}
       </div>
 
-      <div className={styles.panel}>
-        <h2 className={styles.panelTitle}>Revenue by salesperson</h2>
+      <div className={styles.plainSection}>
+        <h2 className={styles.plainSectionTitle}>Revenue by salesperson</h2>
         <p className={styles.panelHint}>
           Grouped by the member each deal is assigned to, per currency.
         </p>
         {salespersonRows.length ? (
-          <div className={styles.tableWrap}>
-            <table className={styles.table}>
+          <div className={styles.dbWrap}>
+            <table className={styles.dbTable}>
+              <colgroup>
+                <col style={{ minWidth: 200 }} />
+                <col style={{ minWidth: 120 }} />
+                <col style={{ minWidth: 120 }} />
+                <col style={{ minWidth: 120 }} />
+                <col style={{ minWidth: 140 }} />
+              </colgroup>
               <thead>
                 <tr>
-                  <th>Salesperson</th>
+                  <th>
+                    <span className={styles.dbTh}>
+                      <Wallet size={13} /> Salesperson
+                    </span>
+                  </th>
                   <th>Open value</th>
                   <th>Weighted</th>
                   <th>Won</th>
@@ -637,8 +640,8 @@ export default async function ForecastingPage({
         )}
       </div>
 
-      <div className={styles.panel}>
-        <h2 className={styles.panelTitle}>
+      <div className={styles.plainSection}>
+        <h2 className={styles.plainSectionTitle}>
           {period === "month"
             ? `Sales target · ${monthLabel(anchorKey)}`
             : `Sales targets · ${range.label}`}
@@ -714,8 +717,8 @@ export default async function ForecastingPage({
               <>
                 {rangeTargets.length ? (
                   <>
-                    <div className={styles.tableWrap}>
-                      <table className={styles.table}>
+                    <div className={styles.dbWrap}>
+                      <table className={styles.dbTable}>
                         <thead>
                           <tr>
                             <th>Month</th>
@@ -806,10 +809,10 @@ export default async function ForecastingPage({
         <strong>How this forecast is calculated.</strong> Weighted revenue =
         deal value × its stage&apos;s probability. Expected revenue only
         counts open deals whose expected close date falls inside the selected
-        period; open deals without a close date are excluded and counted on
-        the Expected card. Won timing uses the last-updated date; Tram
+        period; open deals without a close date are excluded and counted in
+        the summary above. Won timing uses the last-updated date; Tram
         Control does not yet store a separate close timestamp. Amounts are
-        never combined across currencies — the cards use the headline
+        never combined across currencies — the summary uses the headline
         currency ({headlineCurrency}, the one with the most deals in scope)
         and the tables break every figure down per currency.
       </div>

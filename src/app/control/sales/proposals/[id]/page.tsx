@@ -157,30 +157,27 @@ export default async function ProposalDetailPage({
 
   return (
     <main className={ui.page}>
-      <header className={ui.header}>
-        <div>
-          <p className={ui.kicker}>Brand You Brain / Sales / Proposal</p>
-          <h1 className={ui.title}>{proposal.number}</h1>
-          <p className={ui.subtitle}>
-            {proposal.title} · {clientName}
-          </p>
-        </div>
-        <div className={ui.headerActions}>
-          <Link href="/control/sales/proposals" className={ui.btnGhost}>
-            ← All proposals
-          </Link>
-          <span className={proposalStatusBadgeClass(proposal.status)}>
-            {proposal.status}
-          </span>
-        </div>
-      </header>
+      <div className={ui.docWrap}>
+      <Link href="/control/sales/proposals" className={ui.docBack}>
+        ← All proposals
+      </Link>
+      <h1 className={ui.docTitle} style={{ marginTop: 14 }}>
+        {proposal.title}
+      </h1>
+      <p className={ui.docSubtitle}>
+        {proposal.number} · {clientName}
+      </p>
+      <div className={ui.docActions}>
+        <span className={proposalStatusBadgeClass(proposal.status)}>
+          {proposal.status}
+        </span>
+      </div>
 
       {errorMessage && <div className={ui.error}>{errorMessage}</div>}
 
-      <div className={ui.grid2}>
-        <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
-          <section className={ui.panel}>
-            <h2 className={ui.panelTitle}>Details</h2>
+        <div style={{ display: "flex", flexDirection: "column" }}>
+          <section className={ui.docSection}>
+            <h2 className={ui.docSectionTitle}>Details</h2>
             {isDraft ? (
               <>
                 <p className={ui.panelHint}>
@@ -371,13 +368,14 @@ export default async function ProposalDetailPage({
             )}
           </section>
 
-          <section className={ui.panel}>
-            <h2 className={ui.panelTitle}>Line items</h2>
-            <p className={ui.panelHint}>What this proposal offers and charges for.</p>
+          <section className={ui.docSection}>
+            <h2 className={ui.docSectionTitle}>Line items</h2>
+            <p className={ui.docSectionHint}>What this proposal offers and charges for.</p>
             {items.length === 0 ? (
               <p className={ui.cellMuted}>No line items yet.</p>
             ) : (
-              <table className={ui.table}>
+              <div className={ui.dbWrap}>
+              <table className={ui.dbTable}>
                 <thead>
                   <tr>
                     <th>Item</th>
@@ -418,7 +416,7 @@ export default async function ProposalDetailPage({
                             <input type="hidden" name="item_id" value={item.id} />
                             <button
                               type="submit"
-                              className={`${ui.btnDanger} ${ui.btnSmall}`}
+                              className={ui.btnQuietDanger}
                             >
                               Remove
                             </button>
@@ -429,6 +427,7 @@ export default async function ProposalDetailPage({
                   ))}
                 </tbody>
               </table>
+              </div>
             )}
 
             {isDraft && (
@@ -493,11 +492,9 @@ export default async function ProposalDetailPage({
               </form>
             )}
           </section>
-        </div>
 
-        <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
-          <section className={ui.panel}>
-            <h2 className={ui.panelTitle}>
+          <section className={ui.docSection}>
+            <h2 className={ui.docSectionTitle}>
               Status{" "}
               <span className={proposalStatusBadgeClass(proposal.status)}>
                 {proposal.status}
@@ -519,14 +516,14 @@ export default async function ProposalDetailPage({
               )}
               <form action={duplicateProposal}>
                 <input type="hidden" name="id" value={proposal.id} />
-                <button type="submit" className={`${ui.btnGhost} ${ui.btnSmall}`}>
+                <button type="submit" className={ui.btnQuiet}>
                   Duplicate
                 </button>
               </form>
               {isDraft && (
                 <form action={deleteProposal}>
                   <input type="hidden" name="id" value={proposal.id} />
-                  <button type="submit" className={`${ui.btnDanger} ${ui.btnSmall}`}>
+                  <button type="submit" className={ui.btnQuietDanger}>
                     Delete
                   </button>
                 </form>
@@ -566,7 +563,7 @@ export default async function ProposalDetailPage({
                       </form>
                       <form action={convertToProject}>
                         <input type="hidden" name="id" value={proposal.id} />
-                        <button type="submit" className={`${ui.btnGhost} ${ui.btnSmall}`}>
+                        <button type="submit" className={ui.btnQuiet}>
                           Convert to project
                         </button>
                       </form>
@@ -619,9 +616,9 @@ export default async function ProposalDetailPage({
             )}
           </section>
 
-          <section className={ui.panel}>
-            <h2 className={ui.panelTitle}>Totals</h2>
-            <p className={ui.panelHint}>
+          <section className={ui.docSection}>
+            <h2 className={ui.docSectionTitle}>Totals</h2>
+            <p className={ui.docSectionHint}>
               Calculated from the line items, discount and tax.
             </p>
             <div className={ui.listRow}>

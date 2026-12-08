@@ -10,6 +10,17 @@ import {
   updateLeadStatus,
 } from "./actions";
 import SubmitButton from "../../ui/submit-button";
+import {
+  Building2,
+  CalendarClock,
+  CircleDot,
+  Compass,
+  Gauge,
+  Settings2,
+  User,
+  UserPlus,
+  Wallet,
+} from "lucide-react";
 import styles from "../../ui/ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
@@ -272,18 +283,16 @@ export default async function LeadsPage({
 
   return (
     <main className={styles.page}>
-      <div className={styles.header}>
-        <div>
-          <p className={styles.kicker}>Brand You Brain / CRM</p>
-          <h1 className={styles.title}>
-            Leads, <em>qualified.</em>
-          </h1>
-          <p className={styles.subtitle}>
-            {totalLeads} lead{totalLeads === 1 ? "" : "s"} in{" "}
-            {context.workspace.name} — score them, work them, convert the
-            ready ones into deals.
-          </p>
+      <div className={styles.pageHead}>
+        <div className={styles.pageHeadMain}>
+          <span className={styles.pageHeadIcon}>
+            <UserPlus size={19} strokeWidth={1.8} />
+          </span>
+          <h1 className={styles.pageHeadTitle}>Leads</h1>
         </div>
+        <a href="#add-lead" className={styles.btnPrimary}>
+          Add lead
+        </a>
       </div>
 
       {error && (
@@ -295,38 +304,17 @@ export default async function LeadsPage({
       )}
       {errorMessage && <div className={styles.error}>{errorMessage}</div>}
 
-      <div className={styles.stats}>
-        <div className={styles.stat}>
-          <p className={styles.statLabel}>Total leads</p>
-          <p className={styles.statValue}>{totalLeads}</p>
-          <p className={styles.statHint}>not archived, in this workspace</p>
-        </div>
-        <div className={styles.stat}>
-          <p className={styles.statLabel}>New</p>
-          <p className={styles.statValue}>{newCount}</p>
-          <p className={styles.statHint}>waiting for a first touch</p>
-        </div>
-        <div className={styles.stat}>
-          <p className={styles.statLabel}>Qualified</p>
-          <p className={styles.statValue}>{qualifiedCount}</p>
-          <p className={styles.statHint}>ready to convert</p>
-        </div>
-        <div className={styles.stat}>
-          <p className={styles.statLabel}>Converted</p>
-          <p className={styles.statValue}>{convertedCount}</p>
-          <p className={styles.statHint}>turned into deals</p>
-        </div>
-        <div className={styles.stat}>
-          <p className={styles.statLabel}>Avg. lead score</p>
-          <p className={styles.statValue}>{avgScore ?? "—"}</p>
-          <p className={styles.statHint}>across scored leads</p>
-        </div>
-      </div>
+      <p className={styles.summaryLine}>
+        <strong>{totalLeads}</strong> lead{totalLeads === 1 ? "" : "s"} ·{" "}
+        <strong>{newCount}</strong> new · <strong>{qualifiedCount}</strong>{" "}
+        qualified · <strong>{convertedCount}</strong> converted · avg. score{" "}
+        <strong>{avgScore ?? "—"}</strong>
+      </p>
 
-      <section className={styles.panel}>
+      <div>
         <form method="get" className={styles.toolbar}>
           <select
-            className={styles.select}
+            className={styles.quietSelect}
             name="status"
             defaultValue={statusFilter}
           >
@@ -338,7 +326,7 @@ export default async function LeadsPage({
             ))}
           </select>
           <select
-            className={styles.select}
+            className={styles.quietSelect}
             name="source"
             defaultValue={sourceFilter}
           >
@@ -349,38 +337,82 @@ export default async function LeadsPage({
               </option>
             ))}
           </select>
-          <button
-            type="submit"
-            className={`${styles.btnGhost} ${styles.btnSmall}`}
-          >
+          <button type="submit" className={styles.btnQuiet}>
             Filter
           </button>
         </form>
 
-        <div style={{ height: 18 }} />
+        <div style={{ height: 10 }} />
 
         {leads.length === 0 && !error ? (
-          <div className={styles.empty}>
-            <p className={styles.emptyTitle}>No leads here</p>
-            <p className={styles.emptyText}>
+          <div className={styles.emptyPlain}>
+            <p className={styles.emptyPlainTitle}>No leads here</p>
+            <p className={styles.emptyPlainText}>
               Nothing matches this view. Add a lead below, or clear the
               filters to see the whole pipeline of people.
             </p>
           </div>
         ) : (
-          <div className={styles.tableWrap}>
-            <table className={styles.table}>
+          <div className={styles.dbWrap}>
+            <table className={styles.dbTable}>
+              <colgroup>
+                <col style={{ minWidth: 190 }} />
+                <col style={{ minWidth: 140 }} />
+                <col style={{ minWidth: 120 }} />
+                <col style={{ minWidth: 130 }} />
+                <col style={{ minWidth: 110 }} />
+                <col style={{ minWidth: 90 }} />
+                <col style={{ minWidth: 150 }} />
+                <col style={{ minWidth: 120 }} />
+                <col style={{ minWidth: 100 }} />
+              </colgroup>
               <thead>
                 <tr>
-                  <th>Name</th>
-                  <th>Company</th>
-                  <th>Status</th>
-                  <th>Score</th>
-                  <th>Source</th>
-                  <th>Budget</th>
-                  <th>Next follow-up</th>
-                  <th>Owner</th>
-                  <th>Manage</th>
+                  <th>
+                    <span className={styles.dbTh}>
+                      <User size={13} /> Name
+                    </span>
+                  </th>
+                  <th>
+                    <span className={styles.dbTh}>
+                      <Building2 size={13} /> Company
+                    </span>
+                  </th>
+                  <th>
+                    <span className={styles.dbTh}>
+                      <CircleDot size={13} /> Status
+                    </span>
+                  </th>
+                  <th>
+                    <span className={styles.dbTh}>
+                      <Gauge size={13} /> Score
+                    </span>
+                  </th>
+                  <th>
+                    <span className={styles.dbTh}>
+                      <Compass size={13} /> Source
+                    </span>
+                  </th>
+                  <th>
+                    <span className={styles.dbTh}>
+                      <Wallet size={13} /> Budget
+                    </span>
+                  </th>
+                  <th>
+                    <span className={styles.dbTh}>
+                      <CalendarClock size={13} /> Next follow-up
+                    </span>
+                  </th>
+                  <th>
+                    <span className={styles.dbTh}>
+                      <User size={13} /> Owner
+                    </span>
+                  </th>
+                  <th>
+                    <span className={styles.dbTh}>
+                      <Settings2 size={13} /> Manage
+                    </span>
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -477,7 +509,7 @@ export default async function LeadsPage({
                       <td>
                         <details>
                           <summary
-                            className={`${styles.btnGhost} ${styles.btnSmall}`}
+                            className={styles.btnQuiet}
                             style={{ cursor: "pointer", listStyle: "none" }}
                           >
                             Manage
@@ -618,13 +650,26 @@ export default async function LeadsPage({
                   );
                 })}
               </tbody>
+              <tfoot>
+                <tr>
+                  <td colSpan={9} style={{ padding: 0, borderBottom: "none" }}>
+                    <a href="#add-lead" className={styles.ghostRow}>
+                      + New lead
+                    </a>
+                  </td>
+                </tr>
+              </tfoot>
             </table>
           </div>
         )}
-      </section>
+      </div>
 
-      <section className={styles.panel}>
-        <h2 className={styles.panelTitle}>Add a lead</h2>
+      <section
+        className={styles.plainSection}
+        id="add-lead"
+        style={{ scrollMarginTop: 90 }}
+      >
+        <h2 className={styles.plainSectionTitle}>Add a lead</h2>
         <p className={styles.panelHint}>
           A lead is a contact at the start of the relationship — qualify it
           here, convert it into a deal when it is ready.

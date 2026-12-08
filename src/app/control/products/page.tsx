@@ -8,6 +8,7 @@ import {
   toggleProductActive,
   updateProduct,
 } from "./actions";
+import { CircleDot, Package, Wallet } from "lucide-react";
 import ui from "../ui/ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
@@ -33,15 +34,22 @@ export default async function ProductsPage({
 
   return (
     <main className={ui.page}>
-      <header className={ui.header}>
-        <div>
-          <p className={ui.kicker}>Brand You Brain / Billing</p>
-          <h1 className={ui.title}>Products</h1>
-          <p className={ui.subtitle}>
-            {products.length} product{products.length === 1 ? "" : "s"} in {context.workspace.name}
-          </p>
+      <header className={ui.pageHead}>
+        <div className={ui.pageHeadMain}>
+          <span className={ui.pageHeadIcon}>
+            <Package size={19} strokeWidth={1.8} />
+          </span>
+          <h1 className={ui.pageHeadTitle}>Products</h1>
         </div>
+        <a href="#add-product" className={ui.btnPrimary}>
+          Add product
+        </a>
       </header>
+
+      <p className={ui.summaryLine}>
+        <strong>{products.length}</strong> product
+        {products.length === 1 ? "" : "s"} in {context.workspace.name}
+      </p>
 
       {error && (
         <div className={ui.notice}>
@@ -57,20 +65,39 @@ export default async function ProductsPage({
       )}
 
       {products.length === 0 && !error ? (
-        <div className={ui.empty}>
-          <p className={ui.emptyTitle}>No products yet</p>
-          <p className={ui.emptyText}>
+        <div className={ui.emptyPlain}>
+          <p className={ui.emptyPlainTitle}>No products yet</p>
+          <p className={ui.emptyPlainText}>
             Add your services below — they become one-click line items on invoices.
           </p>
         </div>
       ) : (
-        <div className={ui.tableWrap}>
-          <table className={ui.table}>
+        <div className={ui.dbWrap}>
+          <table className={ui.dbTable}>
+            <colgroup>
+              <col style={{ minWidth: 220 }} />
+              <col style={{ minWidth: 110 }} />
+              <col style={{ minWidth: 100 }} />
+              <col style={{ minWidth: 430 }} />
+              <col style={{ minWidth: 170 }} />
+            </colgroup>
             <thead>
               <tr>
-                <th>Product</th>
-                <th style={{ textAlign: "right" }}>Price</th>
-                <th>Status</th>
+                <th>
+                  <span className={ui.dbTh}>
+                    <Package size={13} /> Product
+                  </span>
+                </th>
+                <th style={{ textAlign: "right" }}>
+                  <span className={ui.dbTh}>
+                    <Wallet size={13} /> Price
+                  </span>
+                </th>
+                <th>
+                  <span className={ui.dbTh}>
+                    <CircleDot size={13} /> Status
+                  </span>
+                </th>
                 <th>Edit</th>
                 <th></th>
               </tr>
@@ -121,7 +148,7 @@ export default async function ProductsPage({
                         placeholder="Description"
                         style={{ width: 160 }}
                       />
-                      <button type="submit" className={`${ui.btnGhost} ${ui.btnSmall}`}>
+                      <button type="submit" className={ui.btnQuiet}>
                         Save
                       </button>
                     </form>
@@ -130,13 +157,13 @@ export default async function ProductsPage({
                     <div style={{ display: "flex", gap: 6 }}>
                       <form action={toggleProductActive}>
                         <input type="hidden" name="id" value={product.id} />
-                        <button type="submit" className={`${ui.btnGhost} ${ui.btnSmall}`}>
+                        <button type="submit" className={ui.btnQuiet}>
                           {product.is_active ? "Deactivate" : "Activate"}
                         </button>
                       </form>
                       <form action={deleteProduct}>
                         <input type="hidden" name="id" value={product.id} />
-                        <button type="submit" className={`${ui.btnDanger} ${ui.btnSmall}`}>
+                        <button type="submit" className={ui.btnQuietDanger}>
                           Delete
                         </button>
                       </form>
@@ -145,12 +172,25 @@ export default async function ProductsPage({
                 </tr>
               ))}
             </tbody>
+            <tfoot>
+              <tr>
+                <td colSpan={5} style={{ padding: 0, borderBottom: "none" }}>
+                  <a href="#add-product" className={ui.ghostRow}>
+                    + New product
+                  </a>
+                </td>
+              </tr>
+            </tfoot>
           </table>
         </div>
       )}
 
-      <section className={ui.panel}>
-        <h2 className={ui.panelTitle}>Add a product</h2>
+      <section
+        className={ui.plainSection}
+        id="add-product"
+        style={{ scrollMarginTop: 90 }}
+      >
+        <h2 className={ui.plainSectionTitle}>Add a product</h2>
         <p className={ui.panelHint}>
           Services and packages you can drop onto any invoice.
         </p>

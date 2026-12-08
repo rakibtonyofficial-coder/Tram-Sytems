@@ -39,9 +39,9 @@ export default function CompanyPortalPanel({
   const contactById = new Map(contacts.map((c) => [c.id, c]));
 
   return (
-    <section className={styles.panel}>
-      <h2 className={styles.panelTitle}>Client Portal</h2>
-      <p className={styles.panelHint}>
+    <section className={styles.docSection}>
+      <h2 className={styles.docSectionTitle}>Client Portal</h2>
+      <p className={styles.docSectionHint}>
         Give {companyName} a login to follow their projects, see invoices and
         send requests.
       </p>

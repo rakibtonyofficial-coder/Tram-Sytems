@@ -7,6 +7,7 @@ import {
   restorePipeline,
   setDefaultPipeline,
 } from "./actions";
+import { GitBranch } from "lucide-react";
 import styles from "../../ui/ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
@@ -147,10 +148,10 @@ export default async function SalesPipelinesPage({
     const isArchived = Boolean(pipeline.archived_at);
 
     return (
-      <section key={pipeline.id} className={styles.panel}>
+      <section key={pipeline.id} className={styles.plainSection}>
         <div className={styles.listRow} style={{ paddingTop: 0 }}>
           <div>
-            <h2 className={styles.panelTitle}>
+            <h2 className={styles.plainSectionTitle}>
               {pipeline.name}{" "}
               {pipeline.is_default && (
                 <span className={`${styles.badge} ${styles.badgePurple}`}>Default</span>
@@ -178,13 +179,13 @@ export default async function SalesPipelinesPage({
           >
             Manage stages
           </Link>
-          <Link href="/control/pipeline" className={`${styles.btnGhost} ${styles.btnSmall}`}>
+          <Link href="/control/pipeline" className={styles.btnQuiet}>
             Open board
           </Link>
           {!pipeline.is_default && !isArchived && (
             <form action={setDefaultPipeline}>
               <input type="hidden" name="pipeline_id" value={pipeline.id} />
-              <button type="submit" className={`${styles.btnGhost} ${styles.btnSmall}`}>
+              <button type="submit" className={styles.btnQuiet}>
                 Set as default
               </button>
             </form>
@@ -192,14 +193,14 @@ export default async function SalesPipelinesPage({
           {isArchived ? (
             <form action={restorePipeline}>
               <input type="hidden" name="pipeline_id" value={pipeline.id} />
-              <button type="submit" className={`${styles.btnGhost} ${styles.btnSmall}`}>
+              <button type="submit" className={styles.btnQuiet}>
                 Restore
               </button>
             </form>
           ) : (
             <form action={archivePipeline}>
               <input type="hidden" name="pipeline_id" value={pipeline.id} />
-              <button type="submit" className={`${styles.btnGhost} ${styles.btnSmall}`}>
+              <button type="submit" className={styles.btnQuiet}>
                 Archive
               </button>
             </form>
@@ -211,24 +212,26 @@ export default async function SalesPipelinesPage({
 
   return (
     <main className={styles.page}>
-      <div className={styles.header}>
-        <div>
-          <p className={styles.kicker}>Brand You Brain / Sales</p>
-          <h1 className={styles.title}>
-            Pipelines, <em>your way.</em>
-          </h1>
-          <p className={styles.subtitle}>
-            Every way {context.workspace.name} moves a deal from first hello to
-            won. Create pipelines, shape their stages, and archive the ones you
-            outgrow — nothing is ever hard-deleted.
-          </p>
+      <div className={styles.pageHead}>
+        <div className={styles.pageHeadMain}>
+          <span className={styles.pageHeadIcon}>
+            <GitBranch size={19} strokeWidth={1.8} />
+          </span>
+          <h1 className={styles.pageHeadTitle}>Pipelines</h1>
         </div>
+        <a href="#create-pipeline" className={styles.btnPrimary}>
+          Create pipeline
+        </a>
       </div>
 
       {errorMessage && <div className={styles.error}>{errorMessage}</div>}
 
-      <section className={styles.panel}>
-        <h2 className={styles.panelTitle}>Create a pipeline</h2>
+      <section
+        className={styles.plainSection}
+        id="create-pipeline"
+        style={{ scrollMarginTop: 90 }}
+      >
+        <h2 className={styles.plainSectionTitle}>Create a pipeline</h2>
         <p className={styles.panelHint}>
           Starts with the standard six stages — New Lead, Qualified, Proposal,
           Negotiation, Won, Lost — ready to use or reshape.
@@ -268,9 +271,9 @@ export default async function SalesPipelinesPage({
       </section>
 
       {pipelines.length === 0 ? (
-        <div className={styles.empty}>
-          <p className={styles.emptyTitle}>No pipelines yet</p>
-          <p className={styles.emptyText}>
+        <div className={styles.emptyPlain}>
+          <p className={styles.emptyPlainTitle}>No pipelines yet</p>
+          <p className={styles.emptyPlainText}>
             Create your first pipeline above — it arrives with the standard six
             stages, ready for deals.
           </p>
@@ -280,7 +283,7 @@ export default async function SalesPipelinesPage({
           {active.map(pipelinePanel)}
           {archived.length > 0 && (
             <>
-              <h2 className={styles.panelTitle} style={{ marginTop: 6 }}>
+              <h2 className={styles.plainSectionTitle} style={{ marginTop: 6 }}>
                 Archived
               </h2>
               {archived.map(pipelinePanel)}

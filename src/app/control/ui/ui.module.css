@@ -679,6 +679,321 @@
   border-top: none;
 }
 
+/* ---------- Notion database tables (CRM / Pipeline lists) ----------
+   Same language as the Tasks/Projects index tables: white surface,
+   hairline rows, 12px muted headers, fixed column widths with
+   horizontal scroll instead of squeeze. Column widths are set per
+   page via nth-child rules in the page's own module or inline
+   <colgroup> widths. */
+.dbWrap {
+  background: #FFFFFF;
+  border: 1px solid #E9E1D3;
+  border-radius: 14px;
+  overflow: auto;
+  max-height: 72vh;
+}
+.dbTable {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 13px;
+}
+.dbTable th {
+  text-align: left;
+  font-size: 11px;
+  font-weight: 550;
+  color: #8a8175;
+  padding: 8px 14px;
+  border-bottom: 1px solid #E9E1D3;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #FFFFFF;
+  white-space: nowrap;
+}
+.dbTh {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.dbTh svg {
+  color: #b3a893;
+  flex: none;
+}
+.dbTable td {
+  padding: 10px 14px;
+  border-bottom: 1px solid #EFE9DD;
+  color: var(--tc-text);
+  vertical-align: middle;
+}
+.dbTable tbody tr:last-child td {
+  border-bottom: none;
+}
+.dbTable tbody tr {
+  transition: background 0.12s ease;
+}
+.dbTable tbody tr:hover {
+  background: #FBF9F5;
+}
+.dbTable a {
+  color: var(--tc-text);
+  text-decoration: none;
+  font-weight: 600;
+}
+.dbTable a:hover {
+  text-decoration: underline;
+}
+/* Quiet borderless toolbar controls (search / filters above a
+   database table): no boxes, just a hairline on focus. */
+.quietInput,
+.quietSelect {
+  border: 1px solid transparent;
+  background: transparent;
+  border-radius: 8px;
+  padding: 7px 9px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--tc-text);
+  outline: none;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+.quietInput:hover,
+.quietSelect:hover {
+  background: rgba(87, 70, 44, 0.05);
+}
+.quietInput:focus,
+.quietSelect:focus {
+  background: #FFFFFF;
+  border-color: #E9E1D3;
+}
+.quietSelect option {
+  background: #FFFFFF;
+  color: var(--tc-text);
+}
+/* Ghost "+ New …" creation row at the foot of a database table. */
+.ghostRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 9px 14px;
+  border: none;
+  border-top: 1px solid #EFE9DD;
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--tc-muted);
+  cursor: pointer;
+  text-align: left;
+  text-decoration: none;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+.ghostRow:hover {
+  background: #FBF9F5;
+  color: var(--tc-text);
+}
+
+/* ---------- Notion document pages (record detail) ----------
+   Modelled on the project detail page: a centered document, big
+   Fraunces title, a property list with muted icon labels and a
+   hover wash, then plain hairline-separated sections. */
+.docWrap {
+  max-width: 880px;
+  margin: 0 auto;
+  width: 100%;
+}
+.docWrapWide {
+  max-width: 1100px;
+  margin: 0 auto;
+  width: 100%;
+}
+.docBack {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--tc-muted);
+  text-decoration: none;
+  padding: 5px 9px;
+  margin-left: -9px;
+  border-radius: 7px;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+.docBack:hover {
+  color: var(--tc-text);
+  background: rgba(87, 70, 44, 0.06);
+}
+.docIconSlot {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 16px;
+  background: rgba(87, 70, 44, 0.06);
+  color: var(--tc-muted);
+  font-size: 26px;
+  font-weight: 650;
+  margin: 18px 0 10px;
+}
+.docTitle {
+  font-family: var(--font-display), Fraunces, Georgia, serif;
+  font-size: clamp(30px, 4vw, 40px);
+  line-height: 1.12;
+  letter-spacing: -0.8px;
+  font-weight: 700;
+  color: var(--tc-text);
+  margin: 0 0 6px;
+}
+.docSubtitle {
+  font-size: 13.5px;
+  color: var(--tc-muted);
+  margin: 0 0 8px;
+}
+.docActions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 10px 0 4px;
+}
+.propList {
+  display: flex;
+  flex-direction: column;
+  margin: 14px 0 6px;
+}
+.propRow {
+  display: grid;
+  grid-template-columns: 170px 1fr;
+  gap: 12px;
+  align-items: center;
+  padding: 6px 8px;
+  margin: 0 -8px;
+  border-radius: 6px;
+  transition: background 0.12s ease;
+}
+.propRow:hover {
+  background: rgba(87, 70, 44, 0.045);
+}
+.propLabel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--tc-muted);
+  min-width: 0;
+}
+.propLabel svg {
+  color: #b3a893;
+  flex: none;
+}
+.propValue {
+  font-size: 14px;
+  color: var(--tc-text);
+  min-width: 0;
+}
+.propValue a {
+  color: var(--tc-text);
+  text-decoration: none;
+  font-weight: 600;
+}
+.propValue a:hover {
+  text-decoration: underline;
+}
+.propMuted {
+  font-size: 14px;
+  color: #b3a893;
+}
+.propControl {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 4px 8px;
+  margin-left: -8px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--tc-text);
+  outline: none;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+.propControl:hover {
+  background: rgba(87, 70, 44, 0.05);
+}
+.propControl:focus {
+  background: #FFFFFF;
+  border-color: #E9E1D3;
+}
+.docSection {
+  padding: 22px 0 6px;
+  border-top: 1px solid var(--tc-border);
+  margin-top: 22px;
+}
+.docSectionTitle {
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--tc-text);
+  margin: 0 0 4px;
+}
+.docSectionHint {
+  font-size: 12.5px;
+  color: var(--tc-muted);
+  margin: 0 0 14px;
+}
+
+/* ---------- Pipeline board (Notion chrome) ----------
+   Pipeline-only board classes: the shared .board/.column/.card
+   above also serve the Projects and Tasks boards, so the pipeline
+   board gets its own minimal set — light wash columns, hairline
+   header, white shadowless cards. Drag & drop is unaffected. */
+.pipeBoard {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(264px, 1fr);
+  gap: 14px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+  align-items: start;
+}
+.pipeColumn {
+  background: rgba(87, 70, 44, 0.035);
+  border-radius: 12px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 120px;
+}
+.pipeColumnHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 4px 8px;
+  border-bottom: 1px solid #E7E1DB;
+}
+.pipeColumnTitle {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--tc-text);
+}
+.pipeColumnMeta {
+  font-size: 11.5px;
+  color: var(--tc-muted);
+  white-space: nowrap;
+}
+.pipeCard {
+  background: #FFFFFF;
+  border: 1px solid #E9E1D3;
+  border-radius: 10px;
+  padding: 12px;
+  transition: border-color 0.12s ease;
+}
+.pipeCard:hover {
+  border-color: #D8CDB6;
+}
+
 /* ---------- Timer task picker rows ---------- */
 .optionRow,
 .optionRowActive {
