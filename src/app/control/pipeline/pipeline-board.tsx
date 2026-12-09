@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useRef, useState, type DragEvent, type MouseEvent } from "react";
 import Drawer from "../ui/drawer";
 import SubmitButton from "../ui/submit-button";
 import { createDeal, moveDeal } from "./actions";
+import { LOST_REASONS } from "@/lib/control/sales";
 import { SquareKanban } from "lucide-react";
 import styles from "../ui/ui.module.css";
 
@@ -33,8 +35,15 @@ export type PipelineContactOption = {
   name: string;
 };
 
+export type PipelineOption = {
+  id: string;
+  name: string;
+};
+
 export type PipelineBoardProps = {
   pipelineName: string;
+  pipelineId: string;
+  pipelines: PipelineOption[];
   workspaceName: string;
   stages: PipelineStage[];
   deals: PipelineDeal[];
@@ -68,14 +77,24 @@ function formatCloseDate(date: string): string {
 
 export default function PipelineBoard({
   pipelineName,
+  pipelineId,
+  pipelines,
   workspaceName,
   stages,
   deals,
   contacts,
   defaultContactId,
 }: PipelineBoardProps) {
+  const router = useRouter();
   const [dragOverStageId, setDragOverStageId] = useState<string | null>(null);
   const [activeDeal, setActiveDeal] = useState<PipelineDeal | null>(null);
+  // Lost-reason capture in the quick-view drawer: clicking "Mark lost"
+  // first opens this small confirm area, so the reason is recorded
+  // with the move (a plain drag has no confirm point — the reason can
+  // still be added later from the deal page).
+  const [lostPromptOpen, setLostPromptOpen] = useState(false);
+  const [lostReason, setLostReason] = useState("");
+  const [lostNote, setLostNote] = useState("");
   // True from dragstart until just after dragend, so the click a
   // cancelled drag can leave behind never opens the quick-view drawer.
   const dragInProgress = useRef(false);
@@ -158,6 +177,27 @@ export default function PipelineBoard({
     formData.set("stage_id", stageId);
     void moveDeal(formData);
     setActiveDeal(null);
+    setLostPromptOpen(false);
+  }
+
+  function confirmLost(deal: PipelineDeal, stageId: string) {
+    const formData = new FormData();
+    formData.set("deal_id", deal.id);
+    formData.set("stage_id", stageId);
+    if (lostReason) formData.set("lost_reason", lostReason);
+    if (lostNote.trim()) formData.set("lost_note", lostNote.trim());
+    void moveDeal(formData);
+    setActiveDeal(null);
+    setLostPromptOpen(false);
+    setLostReason("");
+    setLostNote("");
+  }
+
+  function switchPipeline(nextId: string) {
+    if (nextId === pipelineId) return;
+    const query = new URLSearchParams({ pipeline: nextId });
+    if (defaultContactId) query.set("contact", defaultContactId);
+    router.push(`/control/pipeline?${query.toString()}`);
   }
 
   function handleDragOver(event: DragEvent<HTMLElement>, stageId: string) {
@@ -195,9 +235,25 @@ export default function PipelineBoard({
           </span>
           <h1 className={styles.pageHeadTitle}>{pipelineName}</h1>
         </div>
-        <Link href="/control/sales/pipelines" className={styles.btnQuiet}>
-          Manage pipelines
-        </Link>
+        <div className={styles.toolbar}>
+          {pipelines.length > 1 && (
+            <select
+              className={styles.quietSelect}
+              value={pipelineId}
+              onChange={(event) => switchPipeline(event.target.value)}
+              aria-label="Switch pipeline"
+            >
+              {pipelines.map((pipeline) => (
+                <option key={pipeline.id} value={pipeline.id}>
+                  {pipeline.name}
+                </option>
+              ))}
+            </select>
+          )}
+          <Link href="/control/sales/pipelines" className={styles.btnQuiet}>
+            Manage pipelines
+          </Link>
+        </div>
       </div>
       <p className={styles.docSubtitle}>
         {workspaceName} — drag deals between stages to keep the pipeline
@@ -377,7 +433,10 @@ export default function PipelineBoard({
 
       <Drawer
         open={activeDeal !== null}
-        onClose={() => setActiveDeal(null)}
+        onClose={() => {
+          setActiveDeal(null);
+          setLostPromptOpen(false);
+        }}
         title={activeDeal?.title ?? ""}
         subtitle={
           activeDeal
@@ -480,12 +539,58 @@ export default function PipelineBoard({
                 <button
                   type="button"
                   className={`${styles.btnGhost} ${styles.btnSmall}`}
-                  onClick={() => quickMove(activeDeal, lostStage.id)}
+                  onClick={() => setLostPromptOpen(true)}
                 >
                   Mark lost
                 </button>
               )}
             </div>
+            {lostPromptOpen && lostStage && (
+              <div style={{ marginTop: 14 }}>
+                <hr className={styles.divider} />
+                <p className={styles.label} style={{ margin: "6px 0 10px" }}>
+                  Why was this deal lost?
+                </p>
+                <select
+                  className={styles.quietSelect}
+                  style={{ width: "100%", marginBottom: 8 }}
+                  value={lostReason}
+                  onChange={(event) => setLostReason(event.target.value)}
+                  aria-label="Lost reason"
+                >
+                  <option value="">Lost reason (optional)</option>
+                  {LOST_REASONS.map((reason) => (
+                    <option key={reason} value={reason}>
+                      {reason}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  className={styles.quietInput}
+                  style={{ width: "100%", marginBottom: 10 }}
+                  placeholder="Note (optional) — e.g. went with Acme on price"
+                  value={lostNote}
+                  onChange={(event) => setLostNote(event.target.value)}
+                  aria-label="Lost note"
+                />
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                  <button
+                    type="button"
+                    className={`${styles.btnPrimary} ${styles.btnSmall}`}
+                    onClick={() => confirmLost(activeDeal, lostStage.id)}
+                  >
+                    Confirm lost
+                  </button>
+                  <button
+                    type="button"
+                    className={`${styles.btnGhost} ${styles.btnSmall}`}
+                    onClick={() => setLostPromptOpen(false)}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         )}
       </Drawer>

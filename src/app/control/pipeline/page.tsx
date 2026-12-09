@@ -16,6 +16,8 @@ export const instant = false;
 type PipelineRow = {
   id: string;
   name: string;
+  is_default?: boolean;
+  archived_at?: string | null;
 };
 
 type StageRow = {
@@ -59,25 +61,36 @@ function contactDisplayName(contact: ContactRow): string {
 export default async function ControlPipelinePage({
   searchParams,
 }: {
-  searchParams: Promise<{ contact?: string }>;
+  searchParams: Promise<{ contact?: string; pipeline?: string }>;
 }) {
   const context = await getWorkspaceContext();
   const supabase = await createClient();
   const workspaceId = context.workspace.id;
   const params = await searchParams;
 
-  // Default pipeline first (is_default = true), falling back to the
-  // earliest-positioned pipeline in the workspace.
+  // All live pipelines for the switcher. select("*") so the page keeps
+  // working before the Sales migration adds pipelines.archived_at —
+  // the field is simply absent (treated as not archived) until then.
+  // Ordering puts the default pipeline first, then by position.
   const { data: pipelineData } = await supabase
     .from("pipelines")
-    .select("id, name")
+    .select("*")
     .eq("workspace_id", workspaceId)
     .order("is_default", { ascending: false })
     .order("position", { ascending: true })
-    .limit(1)
-    .maybeSingle();
+    .order("created_at", { ascending: true });
 
-  const pipeline = pipelineData as PipelineRow | null;
+  const allPipelines = ((pipelineData ?? []) as PipelineRow[]).filter(
+    (row) => !row.archived_at,
+  );
+
+  // ?pipeline=<id> wins when it names a live pipeline in this
+  // workspace; otherwise the default pipeline (first after the
+  // ordering above) is the initial selection.
+  const pipeline =
+    allPipelines.find((row) => row.id === params.pipeline) ??
+    allPipelines[0] ??
+    null;
 
   if (!pipeline) {
     return (
@@ -237,6 +250,8 @@ export default async function ControlPipelinePage({
   return (
     <PipelineBoard
       pipelineName={pipeline.name}
+      pipelineId={pipeline.id}
+      pipelines={allPipelines.map((row) => ({ id: row.id, name: row.name }))}
       workspaceName={context.workspace.name}
       stages={stages}
       deals={deals}

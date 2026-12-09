@@ -179,7 +179,10 @@ export default async function SalesPipelinesPage({
           >
             Manage stages
           </Link>
-          <Link href="/control/pipeline" className={styles.btnQuiet}>
+          <Link
+            href={`/control/pipeline?pipeline=${pipeline.id}`}
+            className={styles.btnQuiet}
+          >
             Open board
           </Link>
           {!pipeline.is_default && !isArchived && (

@@ -5,7 +5,12 @@ import { getWorkspaceContext } from "@/lib/control/workspace";
 import { createClient } from "@/lib/supabase/server";
 import { contactName } from "@/types/control/crm";
 import type { Proposal, ProposalStatus } from "@/types/control/proposals";
-import { createProposal, duplicateProposal } from "./actions";
+import {
+  createProposal,
+  createProposalFromTemplate,
+  deleteProposal,
+  duplicateProposal,
+} from "./actions";
 import {
   Building2,
   CalendarDays,
@@ -31,6 +36,8 @@ const ERROR_MESSAGES: Record<string, string> = {
   "create-failed": "Something went wrong creating that proposal. Please check the fields and try again.",
   "duplicate-failed": "Something went wrong duplicating that proposal. Please try again.",
   "not-found": "That proposal no longer exists.",
+  "templates-not-live":
+    "Proposal templates arrive with the Sales Complete migration (20261210090000_sales_complete.sql). Run it in the Supabase SQL Editor, then try again.",
 };
 
 function proposalStatusBadgeClass(status: ProposalStatus): string {
@@ -68,7 +75,22 @@ export default async function ProposalsPage({
     .order("created_at", { ascending: false })
     .limit(200);
 
-  const proposals = (data ?? []) as ProposalRow[];
+  const allProposals = (data ?? []) as ProposalRow[];
+
+  // Templates are proposal rows flagged is_template (Sales Complete
+  // migration). Until that migration runs the flag is absent from
+  // every row, so everything reads as a regular proposal and the
+  // templates section below shows its not-live notice instead. The
+  // probe query is how the page knows which world it is in.
+  const { error: templateProbeError } = await supabase
+    .from("proposals")
+    .select("id")
+    .eq("workspace_id", context.workspace.id)
+    .eq("is_template", true)
+    .limit(1);
+  const templatesAvailable = !templateProbeError && !error;
+  const templates = allProposals.filter((p) => p.is_template === true);
+  const proposals = allProposals.filter((p) => p.is_template !== true);
 
   // Totals per proposal: one items query, grouped in memory.
   const { data: itemRows } = await supabase
@@ -304,6 +326,98 @@ export default async function ProposalsPage({
             </tfoot>
           </table>
         </div>
+      )}
+
+      {!error && (
+        <section className={ui.plainSection}>
+          <h2 className={ui.plainSectionTitle}>Templates</h2>
+          {!templatesAvailable ? (
+            <div className={ui.notice}>
+              Proposal templates arrive with the Sales Complete migration
+              (supabase/migrations/20261210090000_sales_complete.sql). Run
+              it in the Supabase SQL Editor to save proposals as reusable
+              templates — everything else on this page already works.
+            </div>
+          ) : templates.length === 0 ? (
+            <p className={ui.panelHint}>
+              No templates yet. Open any proposal and choose “Save as
+              template” — its title, line items, tax, discount and terms
+              become a reusable starting point for the next proposal.
+            </p>
+          ) : (
+            templates.map((template) => (
+              <div
+                key={template.id}
+                className={ui.listRow}
+                style={{ alignItems: "flex-start" }}
+              >
+                <div>
+                  <span className={ui.cellStrong}>{template.title}</span>
+                  <p className={ui.cardMeta} style={{ marginTop: 4 }}>
+                    {(itemsByProposal.get(template.id) ?? []).length} items ·{" "}
+                    {formatMoney(totalFor(template), template.currency)} ·{" "}
+                    {template.currency}
+                  </p>
+                </div>
+                <form
+                  action={createProposalFromTemplate}
+                  style={{
+                    display: "flex",
+                    gap: 8,
+                    alignItems: "center",
+                    flexWrap: "wrap",
+                  }}
+                >
+                  <input type="hidden" name="template_id" value={template.id} />
+                  <select
+                    className={ui.quietSelect}
+                    name="company_id"
+                    defaultValue=""
+                    aria-label="Company (optional)"
+                  >
+                    <option value="">No company</option>
+                    {(companies ?? []).map((company) => (
+                      <option key={company.id} value={company.id}>
+                        {company.name}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    className={ui.quietSelect}
+                    name="contact_id"
+                    defaultValue=""
+                    aria-label="Contact (optional)"
+                  >
+                    <option value="">No contact</option>
+                    {(contacts ?? []).map((contact) => (
+                      <option key={contact.id} value={contact.id}>
+                        {contactName(contact)}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="submit"
+                    className={`${ui.btnPrimary} ${ui.btnSmall}`}
+                  >
+                    Use template
+                  </button>
+                  <Link
+                    href={`/control/sales/proposals/${template.id}`}
+                    className={ui.btnQuiet}
+                  >
+                    View
+                  </Link>
+                </form>
+                <form action={deleteProposal}>
+                  <input type="hidden" name="id" value={template.id} />
+                  <button type="submit" className={ui.btnQuietDanger}>
+                    Delete
+                  </button>
+                </form>
+              </div>
+            ))
+          )}
+        </section>
       )}
 
       <section

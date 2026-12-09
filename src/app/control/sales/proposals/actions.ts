@@ -118,6 +118,36 @@ export async function createProposal(formData: FormData) {
   redirect(proposalPath(data.id));
 }
 
+/** Copies a proposal's line items onto another proposal, in order. */
+async function copyProposalItems(
+  supabase: SupabaseServerClient,
+  workspaceId: string,
+  sourceId: string,
+  targetId: string
+): Promise<void> {
+  const { data: items } = await supabase
+    .from("proposal_items")
+    .select("product_id, name, description, quantity, unit_price_cents, position")
+    .eq("proposal_id", sourceId)
+    .eq("workspace_id", workspaceId)
+    .order("position", { ascending: true });
+
+  if (items && items.length > 0) {
+    await supabase.from("proposal_items").insert(
+      items.map((item) => ({
+        workspace_id: workspaceId,
+        proposal_id: targetId,
+        product_id: item.product_id,
+        name: item.name,
+        description: item.description,
+        quantity: item.quantity,
+        unit_price_cents: item.unit_price_cents,
+        position: item.position,
+      }))
+    );
+  }
+}
+
 export async function duplicateProposal(formData: FormData) {
   const context = await getWorkspaceContext();
   const supabase = await createClient();
@@ -158,30 +188,115 @@ export async function duplicateProposal(formData: FormData) {
     redirect(`${listPath()}?error=duplicate-failed`);
   }
 
-  const { data: items } = await supabase
-    .from("proposal_items")
-    .select("product_id, name, description, quantity, unit_price_cents, position")
-    .eq("proposal_id", source.id)
-    .eq("workspace_id", workspaceId)
-    .order("position", { ascending: true });
-
-  if (items && items.length > 0) {
-    await supabase.from("proposal_items").insert(
-      items.map((item) => ({
-        workspace_id: workspaceId,
-        proposal_id: copy.id,
-        product_id: item.product_id,
-        name: item.name,
-        description: item.description,
-        quantity: item.quantity,
-        unit_price_cents: item.unit_price_cents,
-        position: item.position,
-      }))
-    );
-  }
+  await copyProposalItems(supabase, workspaceId, source.id, copy.id);
 
   revalidatePath(listPath());
   redirect(proposalPath(copy.id));
+}
+
+/** Saves a copy of a proposal as a reusable template: same title,
+ *  line items, tax, discount, terms and notes — but no client, no
+ *  deal link, no expiry. Templates never leave draft. */
+export async function saveProposalAsTemplate(formData: FormData) {
+  const context = await getWorkspaceContext();
+  const supabase = await createClient();
+  const workspaceId = context.workspace.id;
+
+  const id = text(formData, "id");
+  if (!id) {
+    redirect(listPath());
+  }
+
+  const source = await loadProposal(supabase, workspaceId, id);
+  if (!source) {
+    redirect(`${listPath()}?error=not-found`);
+  }
+  if (source.is_template) {
+    redirect(`${proposalPath(id)}?error=already-template`);
+  }
+
+  const number = await nextProposalNumber(supabase, workspaceId);
+
+  const { data: copy, error } = await supabase
+    .from("proposals")
+    .insert({
+      workspace_id: workspaceId,
+      number,
+      title: source.title,
+      currency: source.currency,
+      tax_rate: source.tax_rate,
+      discount_percent: source.discount_percent,
+      terms: source.terms,
+      notes: source.notes,
+      is_template: true,
+    })
+    .select("id")
+    .single();
+
+  if (error || !copy) {
+    // is_template arrives with the Sales Complete migration
+    // (20261210090000_sales_complete.sql); until it runs the insert
+    // fails on the unknown column — say so honestly.
+    redirect(`${proposalPath(id)}?error=templates-not-live`);
+  }
+
+  await copyProposalItems(supabase, workspaceId, source.id, copy.id);
+
+  revalidatePath(listPath());
+  redirect(proposalPath(copy.id));
+}
+
+/** Creates a fresh draft proposal from a template, copying the
+ *  template's content and items. Client links come from the form
+ *  (optional — they can also be set on the new proposal's page). */
+export async function createProposalFromTemplate(formData: FormData) {
+  const context = await getWorkspaceContext();
+  const supabase = await createClient();
+  const workspaceId = context.workspace.id;
+
+  const templateId = text(formData, "template_id");
+  if (!templateId) {
+    redirect(listPath());
+  }
+
+  const template = await loadProposal(supabase, workspaceId, templateId);
+  if (!template) {
+    redirect(`${listPath()}?error=not-found`);
+  }
+  if (template.is_template !== true) {
+    // Also the pre-migration state: the flag is absent, so nothing
+    // can be confirmed as a template yet.
+    redirect(`${listPath()}?error=templates-not-live`);
+  }
+
+  const number = await nextProposalNumber(supabase, workspaceId);
+
+  const { data: created, error } = await supabase
+    .from("proposals")
+    .insert({
+      workspace_id: workspaceId,
+      number,
+      title: text(formData, "title") ?? template.title,
+      contact_id: text(formData, "contact_id"),
+      company_id: text(formData, "company_id"),
+      currency: template.currency,
+      tax_rate: template.tax_rate,
+      discount_percent: template.discount_percent,
+      terms: template.terms,
+      notes: template.notes,
+      is_template: false,
+    })
+    .select("id")
+    .single();
+
+  if (error || !created) {
+    redirect(`${listPath()}?error=create-failed`);
+  }
+
+  await copyProposalItems(supabase, workspaceId, template.id, created.id);
+
+  revalidatePath(listPath());
+  redirect(proposalPath(created.id));
 }
 
 export async function updateProposal(formData: FormData) {
@@ -251,6 +366,9 @@ export async function markProposalSent(formData: FormData) {
   }
   // "Sent" here means the shareable link is live for the client. We never
   // claim an email was sent — no email provider confirms delivery.
+  if (proposal.is_template) {
+    redirect(`${proposalPath(id)}?error=is-template`);
+  }
   if (proposal.status !== "draft") {
     redirect(`${proposalPath(id)}?error=not-draft`);
   }

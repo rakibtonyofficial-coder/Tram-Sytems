@@ -112,12 +112,27 @@ export async function updateDeal(formData: FormData) {
   if (typeof formData.get("lost_reason") === "string") {
     extendedPayload.lost_reason = text(formData, "lost_reason");
   }
+  if (typeof formData.get("lost_note") === "string") {
+    extendedPayload.lost_note = text(formData, "lost_note");
+  }
 
   let { error } = await supabase
     .from("deals")
     .update(extendedPayload)
     .eq("id", id)
     .eq("workspace_id", workspaceId);
+
+  if (error && "lost_note" in extendedPayload) {
+    // The lost_note column arrives with the Sales Complete migration;
+    // until it runs, retry without just that field so the rest of the
+    // edit (including the lost reason) still saves.
+    delete extendedPayload.lost_note;
+    ({ error } = await supabase
+      .from("deals")
+      .update(extendedPayload)
+      .eq("id", id)
+      .eq("workspace_id", workspaceId));
+  }
 
   if (error) {
     // Sales columns not live yet — retry with the core fields only,
@@ -242,12 +257,17 @@ export async function markDealStatus(formData: FormData) {
     status: target,
   };
 
-  // Keep a submitted lost reason; when the field is absent or blank
-  // the stored reason is left untouched.
+  // Keep a submitted lost reason / note; when a field is absent or
+  // blank the stored value is left untouched.
   const submittedReason =
     target === "lost" ? text(formData, "lost_reason") : null;
   if (submittedReason) {
     update.lost_reason = submittedReason;
+  }
+  const submittedNote =
+    target === "lost" ? text(formData, "lost_note") : null;
+  if (submittedNote) {
+    update.lost_note = submittedNote;
   }
 
   let { error } = await supabase
@@ -255,6 +275,17 @@ export async function markDealStatus(formData: FormData) {
     .update(update)
     .eq("id", id)
     .eq("workspace_id", workspaceId);
+
+  if (error && "lost_note" in update) {
+    // lost_note arrives with the Sales Complete migration — retry
+    // without it so the status change (and the reason) still save.
+    delete update.lost_note;
+    ({ error } = await supabase
+      .from("deals")
+      .update(update)
+      .eq("id", id)
+      .eq("workspace_id", workspaceId));
+  }
 
   if (error && "lost_reason" in update) {
     // Sales columns not live yet — retry without the lost reason.

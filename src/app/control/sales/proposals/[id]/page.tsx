@@ -22,6 +22,7 @@ import {
   duplicateProposal,
   markProposalSent,
   removeProposalItem,
+  saveProposalAsTemplate,
   updateProposal,
 } from "../actions";
 import ui from "../../../ui/ui.module.css";
@@ -48,6 +49,10 @@ const ERROR_MESSAGES: Record<string, string> = {
   "already-converted": "This proposal has already been converted — one conversion per proposal.",
   "no-pipeline": "There is no sales pipeline in this workspace yet. Create one before converting.",
   "convert-failed": "Something went wrong converting this proposal. Please try again.",
+  "templates-not-live":
+    "Proposal templates arrive with the Sales Complete migration (20261210090000_sales_complete.sql). Run it in the Supabase SQL Editor, then try again.",
+  "already-template": "This proposal is already saved as a template.",
+  "is-template": "Templates are starting points, not client documents — use the template to create a proposal, then send that.",
 };
 
 function proposalStatusBadgeClass(status: ProposalStatus): string {
@@ -140,6 +145,7 @@ export default async function ProposalDetailPage({
   );
 
   const isDraft = proposal.status === "draft";
+  const isTemplate = proposal.is_template === true;
   const isAccepted = proposal.status === "accepted";
   const convertedProjectId = convertedProject?.id ?? null;
   const clientName =
@@ -171,7 +177,17 @@ export default async function ProposalDetailPage({
         <span className={proposalStatusBadgeClass(proposal.status)}>
           {proposal.status}
         </span>
+        {isTemplate && (
+          <span className={`${ui.badge} ${ui.badgeAmber}`}>Template</span>
+        )}
       </div>
+      {isTemplate && (
+        <div className={ui.notice}>
+          This is a proposal template — a reusable starting point, not a
+          client document. Create real proposals from it in the Templates
+          section of the proposals list; it is never sent to a client.
+        </div>
+      )}
 
       {errorMessage && <div className={ui.error}>{errorMessage}</div>}
 
@@ -501,12 +517,14 @@ export default async function ProposalDetailPage({
               </span>
             </h2>
             <p className={ui.panelHint}>
-              {isDraft
-                ? "Prepare the proposal, then mark it sent to activate the client link."
-                : "This proposal is live for the client at the public link below."}
+              {isTemplate
+                ? "Templates stay in draft — shape the content here, then create real proposals from it in the proposals list."
+                : isDraft
+                  ? "Prepare the proposal, then mark it sent to activate the client link."
+                  : "This proposal is live for the client at the public link below."}
             </p>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              {isDraft && (
+              {isDraft && !isTemplate && (
                 <form action={markProposalSent}>
                   <input type="hidden" name="id" value={proposal.id} />
                   <button type="submit" className={`${ui.btnPrimary} ${ui.btnSmall}`}>
@@ -520,6 +538,14 @@ export default async function ProposalDetailPage({
                   Duplicate
                 </button>
               </form>
+              {!isTemplate && (
+                <form action={saveProposalAsTemplate}>
+                  <input type="hidden" name="id" value={proposal.id} />
+                  <button type="submit" className={ui.btnQuiet}>
+                    Save as template
+                  </button>
+                </form>
+              )}
               {isDraft && (
                 <form action={deleteProposal}>
                   <input type="hidden" name="id" value={proposal.id} />
@@ -576,7 +602,13 @@ export default async function ProposalDetailPage({
             <hr className={ui.divider} />
 
             <h3 className={ui.panelTitle}>Client link</h3>
-            {isDraft ? (
+            {isTemplate ? (
+              <p className={ui.panelHint}>
+                Templates have no client link. Create a proposal from this
+                template in the proposals list, then mark that proposal as
+                sent to activate its link.
+              </p>
+            ) : isDraft ? (
               <p className={ui.panelHint}>
                 The public link activates when you mark this proposal as sent.
                 “Sent” means the link is live — share it with the client

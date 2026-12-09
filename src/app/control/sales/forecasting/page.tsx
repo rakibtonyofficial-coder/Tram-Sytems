@@ -1,5 +1,11 @@
 import Link from "next/link";
 import { getWorkspaceContext } from "@/lib/control/workspace";
+import {
+  expectedClosing,
+  summarizeOpenPipeline,
+  winLossSummary,
+  type ForecastDeal,
+} from "@/lib/control/sales";
 import { createClient } from "@/lib/supabase/server";
 import { upsertTarget } from "./actions";
 import { LineChart, Wallet } from "lucide-react";
@@ -263,6 +269,34 @@ export default async function ForecastingPage({
     ]);
 
   const deals = (dealsResult.data ?? []) as DealRow[];
+
+  // Lost reasons arrive with the Sales migration; read them in a
+  // separate defensive query so a missing column never breaks the
+  // rest of this page (the win/loss section just shows every lost
+  // deal under "No reason recorded" until the column exists).
+  const { data: lostReasonRows, error: lostReasonError } = await supabase
+    .from("deals")
+    .select("id, lost_reason")
+    .eq("workspace_id", workspaceId)
+    .limit(5000);
+  const lostReasonByDeal = new Map<string, string | null>();
+  if (!lostReasonError) {
+    for (const row of (lostReasonRows ?? []) as {
+      id: string;
+      lost_reason: string | null;
+    }[]) {
+      lostReasonByDeal.set(row.id, row.lost_reason);
+    }
+  }
+  const forecastDeals: ForecastDeal[] = deals.map((d) => ({
+    value: d.value,
+    currency: d.currency,
+    status: d.status,
+    pipeline_id: d.pipeline_id,
+    stage_id: d.stage_id,
+    expected_close_date: d.expected_close_date,
+    lost_reason: lostReasonByDeal.get(d.id) ?? null,
+  }));
   const pipelines = (pipelinesResult.data ?? []) as {
     id: string;
     name: string;
@@ -424,6 +458,43 @@ export default async function ForecastingPage({
     ]),
   ).sort();
 
+  // ---- Open pipeline now + expected closing + win/loss (all from
+  // the same real deal rows, via the shared sales maths). ----
+  const todayISO = new Date().toISOString().slice(0, 10);
+  const openPipelineRows = summarizeOpenPipeline(
+    forecastDeals,
+    probabilityByStage,
+  );
+  const openTotalsByCurrency = new Map<
+    string,
+    { openValue: number; weighted: number; count: number }
+  >();
+  for (const row of openPipelineRows) {
+    const entry = openTotalsByCurrency.get(row.currency) ?? {
+      openValue: 0,
+      weighted: 0,
+      count: 0,
+    };
+    entry.openValue += row.openValue;
+    entry.weighted += row.weighted;
+    entry.count += row.count;
+    openTotalsByCurrency.set(row.currency, entry);
+  }
+  const closing = expectedClosing(forecastDeals, probabilityByStage, todayISO);
+  const winLoss = winLossSummary(forecastDeals);
+
+  const closingLine = (
+    rows: { currency: string; count: number; value: number; weighted: number }[],
+  ): string =>
+    rows.length === 0
+      ? "none scheduled"
+      : rows
+          .map(
+            (row) =>
+              `${row.count} deal${row.count === 1 ? "" : "s"} · ${formatMoney(row.value, row.currency)} expected · ${formatMoney(row.weighted, row.currency)} weighted (${row.currency})`,
+          )
+          .join(" · ");
+
   const shift = period === "month" ? 1 : period === "quarter" ? 3 : 12;
   const prevAnchor = addMonths(anchor.year, anchor.month, -shift);
   const nextAnchor = addMonths(anchor.year, anchor.month, shift);
@@ -533,6 +604,68 @@ export default async function ForecastingPage({
       </p>
 
       <div className={styles.plainSection}>
+        <h2 className={styles.plainSectionTitle}>Open pipeline now</h2>
+        <p className={styles.panelHint}>
+          Every open deal in the workspace, whatever its close date —
+          weighted means each deal counted at its stage&apos;s
+          probability. Closing this month: {closingLine(closing.month)}.
+          Closing this quarter: {closingLine(closing.quarter)}.
+        </p>
+        {openPipelineRows.length ? (
+          <div className={styles.dbWrap}>
+            <table className={styles.dbTable}>
+              <colgroup>
+                <col style={{ minWidth: 200 }} />
+                <col style={{ minWidth: 110 }} />
+                <col style={{ minWidth: 120 }} />
+                <col style={{ minWidth: 120 }} />
+                <col style={{ minWidth: 90 }} />
+              </colgroup>
+              <thead>
+                <tr>
+                  <th>
+                    <span className={styles.dbTh}>
+                      <Wallet size={13} /> Pipeline
+                    </span>
+                  </th>
+                  <th>Currency</th>
+                  <th>Open value</th>
+                  <th>Weighted</th>
+                  <th>Deals</th>
+                </tr>
+              </thead>
+              <tbody>
+                {openPipelineRows.map((row) => (
+                  <tr key={`${row.pipelineId}-${row.currency}`}>
+                    <td className={styles.cellStrong}>
+                      {pipelineName.get(row.pipelineId) ?? "Unknown pipeline"}
+                    </td>
+                    <td className={styles.cellMuted}>{row.currency}</td>
+                    <td>{formatMoney(row.openValue, row.currency)}</td>
+                    <td>{formatMoney(row.weighted, row.currency)}</td>
+                    <td className={styles.cellMuted}>{row.count}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className={styles.cellMuted}>No open deals right now.</p>
+        )}
+        {openTotalsByCurrency.size > 0 && (
+          <p className={styles.cellMuted} style={{ marginTop: 10 }}>
+            Total open:{" "}
+            {Array.from(openTotalsByCurrency.entries())
+              .map(
+                ([currency, totals]) =>
+                  `${formatMoney(totals.openValue, currency)} open · ${formatMoney(totals.weighted, currency)} weighted · ${totals.count} deals (${currency})`,
+              )
+              .join(" · ")}
+          </p>
+        )}
+      </div>
+
+      <div className={styles.plainSection}>
         <h2 className={styles.plainSectionTitle}>Revenue by pipeline</h2>
         <p className={styles.panelHint}>
           Open and weighted values count deals expected to close in{" "}
@@ -636,6 +769,106 @@ export default async function ForecastingPage({
         ) : (
           <p className={styles.cellMuted}>
             No deals are expected to close or were won in this period.
+          </p>
+        )}
+      </div>
+
+      <div className={styles.plainSection}>
+        <h2 className={styles.plainSectionTitle}>Win / loss · all time</h2>
+        <p className={styles.panelHint}>
+          Every deal currently marked won or lost, across all periods.
+          Win rate = won ÷ (won + lost). Averages and values are per
+          currency — never combined.
+        </p>
+        {winLoss.byCurrency.length ? (
+          <>
+            <div className={styles.dbWrap}>
+              <table className={styles.dbTable}>
+                <colgroup>
+                  <col style={{ minWidth: 110 }} />
+                  <col style={{ minWidth: 80 }} />
+                  <col style={{ minWidth: 80 }} />
+                  <col style={{ minWidth: 100 }} />
+                  <col style={{ minWidth: 120 }} />
+                  <col style={{ minWidth: 120 }} />
+                </colgroup>
+                <thead>
+                  <tr>
+                    <th>Currency</th>
+                    <th>Won</th>
+                    <th>Lost</th>
+                    <th>Win rate</th>
+                    <th>Avg won value</th>
+                    <th>Avg lost value</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {winLoss.byCurrency.map((row) => (
+                    <tr key={row.currency}>
+                      <td className={styles.cellStrong}>{row.currency}</td>
+                      <td>{row.wonCount}</td>
+                      <td>{row.lostCount}</td>
+                      <td>
+                        {row.winRate === null
+                          ? "—"
+                          : `${row.winRate.toFixed(1)}%`}
+                      </td>
+                      <td>
+                        {row.avgWonValue === null
+                          ? "—"
+                          : formatMoney(row.avgWonValue, row.currency)}
+                      </td>
+                      <td>
+                        {row.avgLostValue === null
+                          ? "—"
+                          : formatMoney(row.avgLostValue, row.currency)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {winLoss.lostReasons.length > 0 && (
+              <>
+                <h3 className={styles.plainSectionTitle} style={{ marginTop: 18 }}>
+                  Why deals were lost
+                </h3>
+                <div className={styles.dbWrap}>
+                  <table className={styles.dbTable}>
+                    <colgroup>
+                      <col style={{ minWidth: 200 }} />
+                      <col style={{ minWidth: 90 }} />
+                      <col style={{ minWidth: 130 }} />
+                    </colgroup>
+                    <thead>
+                      <tr>
+                        <th>Reason</th>
+                        <th>Deals</th>
+                        <th>Value lost</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {winLoss.lostReasons.map((row) => (
+                        <tr key={`${row.reason}-${row.currency}`}>
+                          <td className={styles.cellStrong}>
+                            {row.reason}{" "}
+                            <span className={styles.cellMuted}>
+                              ({row.currency})
+                            </span>
+                          </td>
+                          <td>{row.count}</td>
+                          <td>{formatMoney(row.value, row.currency)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            )}
+          </>
+        ) : (
+          <p className={styles.cellMuted}>
+            No deals have been won or lost yet.
           </p>
         )}
       </div>

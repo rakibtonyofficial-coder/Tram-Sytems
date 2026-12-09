@@ -35,6 +35,9 @@ export type Proposal = {
   responded_at: string | null;
   created_at: string;
   updated_at: string;
+  /** Sales Complete migration (20261210090000). Absent (undefined)
+   *  until the migration runs — treat as false. */
+  is_template?: boolean;
 };
 
 /** Line items store money as integer cents in unit_price_cents. */

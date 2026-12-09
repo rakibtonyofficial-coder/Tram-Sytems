@@ -14,6 +14,12 @@ import {
   updateDeal,
 } from "./actions";
 import {
+  LOST_REASONS,
+  NO_LOST_REASON_LABEL,
+  lostReasonLabel,
+  parseLostReason,
+} from "@/lib/control/sales";
+import {
   Building2,
   CalendarDays,
   CircleDot,
@@ -34,6 +40,8 @@ type DealRow = Deal & {
   priority?: string | null;
   source?: string | null;
   lost_reason?: string | null;
+  // Sales-complete migration field (20261210090000) — defensive too.
+  lost_note?: string | null;
   pipelines: { id: string; name: string } | null;
   contacts: { id: string; first_name: string; last_name: string | null } | null;
   companies: { id: string; name: string } | null;
@@ -370,12 +378,26 @@ export default async function DealDetailPage({
             >
               <input type="hidden" name="id" value={deal.id} />
               <input type="hidden" name="target_status" value="lost" />
+              <select
+                className={styles.quietSelect}
+                name="lost_reason"
+                defaultValue={parseLostReason(deal.lost_reason) ?? ""}
+                aria-label="Lost reason"
+              >
+                <option value="">Lost reason (optional)</option>
+                {LOST_REASONS.map((reason) => (
+                  <option key={reason} value={reason}>
+                    {reason}
+                  </option>
+                ))}
+              </select>
               <input
                 className={styles.quietInput}
-                name="lost_reason"
-                placeholder="Lost reason (optional)"
-                defaultValue={deal.lost_reason ?? ""}
-                style={{ width: 180 }}
+                name="lost_note"
+                placeholder="Note (optional)"
+                defaultValue={deal.lost_note ?? ""}
+                style={{ width: 160 }}
+                aria-label="Lost note"
               />
               <button type="submit" className={styles.btnQuietDanger}>
                 Mark lost
@@ -506,6 +528,30 @@ export default async function DealDetailPage({
             )}
           </span>
         </div>
+        {deal.status === "lost" && (
+          <div className={styles.propRow}>
+            <span className={styles.propLabel}>
+              <CircleDot size={15} /> Lost reason
+            </span>
+            <span className={styles.propValue}>
+              {lostReasonLabel(deal.lost_reason) === NO_LOST_REASON_LABEL ? (
+                <span className={styles.propMuted}>
+                  {NO_LOST_REASON_LABEL} — add it in Details below
+                </span>
+              ) : (
+                <>
+                  {lostReasonLabel(deal.lost_reason)}
+                  {deal.lost_note ? (
+                    <span className={styles.propMuted}>
+                      {" "}
+                      · {deal.lost_note}
+                    </span>
+                  ) : null}
+                </>
+              )}
+            </span>
+          </div>
+        )}
       </div>
 
           <section className={styles.docSection}>
@@ -642,15 +688,43 @@ export default async function DealDetailPage({
                 </label>
               </div>
               {isLostContext && (
-                <label className={styles.field}>
-                  <span className={styles.label}>Lost reason</span>
-                  <input
-                    className={styles.input}
-                    name="lost_reason"
-                    placeholder="Went with a competitor, budget cut..."
-                    defaultValue={deal.lost_reason ?? ""}
-                  />
-                </label>
+                <>
+                  <div className={styles.formRow}>
+                    <label className={styles.field}>
+                      <span className={styles.label}>Lost reason</span>
+                      <select
+                        className={styles.select}
+                        name="lost_reason"
+                        defaultValue={
+                          parseLostReason(deal.lost_reason) ??
+                          (deal.lost_reason ?? "")
+                        }
+                      >
+                        <option value="">No reason recorded</option>
+                        {deal.lost_reason &&
+                          !parseLostReason(deal.lost_reason) && (
+                            <option value={deal.lost_reason}>
+                              {deal.lost_reason} (recorded earlier)
+                            </option>
+                          )}
+                        {LOST_REASONS.map((reason) => (
+                          <option key={reason} value={reason}>
+                            {reason}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className={styles.field}>
+                      <span className={styles.label}>Lost note</span>
+                      <input
+                        className={styles.input}
+                        name="lost_note"
+                        placeholder="Went with Acme on price..."
+                        defaultValue={deal.lost_note ?? ""}
+                      />
+                    </label>
+                  </div>
+                </>
               )}
               <label className={styles.field}>
                 <span className={styles.label}>Description</span>

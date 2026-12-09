@@ -37,6 +37,12 @@ function statusForStageName(stageName: string): "open" | "won" | "lost" {
 export async function moveDeal(formData: FormData) {
   const dealId = String(formData.get("deal_id") ?? "").trim();
   const stageId = String(formData.get("stage_id") ?? "").trim();
+  // Lost-reason capture: the board's quick-view "Mark lost" confirm
+  // submits these with the move. A plain drag has no confirm point,
+  // so they are simply absent there (the reason can be added later
+  // from the deal page).
+  const lostReason = String(formData.get("lost_reason") ?? "").trim();
+  const lostNote = String(formData.get("lost_note") ?? "").trim();
 
   if (!dealId || !stageId) {
     return;
@@ -62,15 +68,34 @@ export async function moveDeal(formData: FormData) {
 
   const newStatus = statusForStageName(stage.name);
 
-  await supabase
+  const update: Record<string, unknown> = {
+    stage_id: stage.id,
+    pipeline_id: stage.pipeline_id,
+    status: newStatus,
+  };
+  if (newStatus === "lost") {
+    if (lostReason) update.lost_reason = lostReason;
+    if (lostNote) update.lost_note = lostNote;
+  }
+
+  const { error: moveError } = await supabase
     .from("deals")
-    .update({
-      stage_id: stage.id,
-      pipeline_id: stage.pipeline_id,
-      status: newStatus,
-    })
+    .update(update)
     .eq("workspace_id", workspaceId)
     .eq("id", dealId);
+
+  if (moveError && ("lost_reason" in update || "lost_note" in update)) {
+    // Sales-complete columns not live yet — retry the move without
+    // the reason fields so dragging keeps working before the
+    // migration runs.
+    delete update.lost_reason;
+    delete update.lost_note;
+    await supabase
+      .from("deals")
+      .update(update)
+      .eq("workspace_id", workspaceId)
+      .eq("id", dealId);
+  }
 
   // Automation: a real stage change (a drop back into the same column
   // is not one), plus won/lost when the move enters that state.

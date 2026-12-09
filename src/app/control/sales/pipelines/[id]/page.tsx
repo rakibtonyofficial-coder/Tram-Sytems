@@ -211,7 +211,10 @@ export default async function SalesPipelineDetailPage({
         {pipeline.description || "Shape the stages deals move through."}
       </p>
       <div className={styles.docActions}>
-        <Link href="/control/pipeline" className={styles.btnPrimary}>
+        <Link
+          href={`/control/pipeline?pipeline=${pipeline.id}`}
+          className={styles.btnPrimary}
+        >
           Open board
         </Link>
       </div>
