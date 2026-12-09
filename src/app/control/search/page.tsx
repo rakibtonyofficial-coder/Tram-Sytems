@@ -65,7 +65,7 @@ export default async function SearchPage({
         type="search"
         name="q"
         defaultValue={q}
-        placeholder="Search contacts, companies, deals, projects, tasks, invoices…"
+        placeholder="Search contacts, companies, deals, projects, tasks, invoices, docs…"
         className={`${ui.input} ${ui.grow}`}
         style={{ padding: "14px 18px", fontSize: 14 }}
         autoFocus={q === ""}
@@ -92,8 +92,8 @@ export default async function SearchPage({
               Search, <em>everything.</em>
             </h1>
             <p className={ui.subtitle}>
-              One search across contacts, companies, deals, projects, tasks and
-              invoices in this workspace.
+              One search across contacts, companies, deals, projects, tasks,
+              invoices and workspace docs in this workspace.
               {q.length > 0
                 ? " Type at least 2 characters to search."
                 : ""}
@@ -113,8 +113,15 @@ export default async function SearchPage({
   const supabase = await createClient();
   const pattern = likePattern(q);
 
-  const [contactsRes, companiesRes, dealsRes, projectsRes, tasksRes, invoicesRes] =
-    await Promise.all([
+  const [
+    contactsRes,
+    companiesRes,
+    dealsRes,
+    projectsRes,
+    tasksRes,
+    invoicesRes,
+    docsRes,
+  ] = await Promise.all([
       supabase
         .from("contacts")
         .select("id, first_name, last_name, email, phone, lifecycle_stage, job_title")
@@ -158,6 +165,17 @@ export default async function SearchPage({
         .eq("workspace_id", workspace.id)
         .ilike("number", pattern)
         .order("created_at", { ascending: false })
+        .limit(PER_CATEGORY_LIMIT),
+      // Workspace docs (20261210120000): until that migration
+      // runs this query errors and the Docs section simply
+      // stays empty — every other source is unaffected.
+      supabase
+        .from("workspace_docs")
+        .select("id, title, icon, updated_at")
+        .eq("workspace_id", workspace.id)
+        .is("archived_at", null)
+        .ilike("title", pattern)
+        .order("updated_at", { ascending: false })
         .limit(PER_CATEGORY_LIMIT),
     ]);
 
@@ -284,6 +302,20 @@ export default async function SearchPage({
       })),
     },
     {
+      key: "docs",
+      label: "Docs",
+      badgeCls: ui.badge,
+      rows: (docsRes.data ?? []).map((doc) => ({
+        id: doc.id,
+        href: `/control/docs-files/${doc.id}`,
+        primary: doc.icon ? `${doc.icon} ${doc.title}` : doc.title,
+        secondary: joinParts([
+          "Workspace doc",
+          `Updated ${String(doc.updated_at).slice(0, 10)}`,
+        ]),
+      })),
+    },
+    {
       key: "invoices",
       label: "Invoices",
       badgeCls: `${ui.badge} ${ui.badgeRed}`,
@@ -325,9 +357,9 @@ export default async function SearchPage({
         <div className={ui.empty}>
           <p className={ui.emptyTitle}>No results for &lsquo;{q}&rsquo;</p>
           <p className={ui.emptyText}>
-            Nothing in contacts, companies, deals, projects, tasks or invoices
-            matches that search. Try a name, email, phone number or invoice
-            number.
+            Nothing in contacts, companies, deals, projects, tasks, invoices
+            or docs matches that search. Try a name, email, phone number,
+            invoice number or doc title.
           </p>
         </div>
       ) : (

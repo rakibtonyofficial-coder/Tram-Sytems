@@ -1,0 +1,217 @@
+/* Workspace Docs & Files extras: the nested doc tree and the
+   workspace doc editor. Shared chrome comes from ui.module.css. */
+
+.treeSurface {
+  background: #fff;
+  border: 1px solid #e9e1d3;
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.treeRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 8px 14px;
+  border-bottom: 1px solid #efe9dd;
+}
+
+.treeRow:last-child {
+  border-bottom: none;
+}
+
+.treeRow:hover {
+  background: #fbf9f5;
+}
+
+.treeIcon {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  flex: none;
+  color: var(--tc-subtle);
+  font-size: 16px;
+}
+
+.treeTitle {
+  color: var(--tc-text);
+  font-size: 14.5px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.treeTitle:hover {
+  text-decoration: underline;
+}
+
+.treeMeta {
+  color: var(--tc-muted);
+  font-size: 12.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: var(--tc-muted);
+  margin-bottom: 14px;
+}
+
+.breadcrumb a {
+  color: var(--tc-muted);
+  text-decoration: none;
+  font-weight: 550;
+}
+
+.breadcrumb a:hover {
+  color: var(--tc-text);
+  text-decoration: underline;
+}
+
+.breadcrumbCurrent {
+  color: var(--tc-text);
+  font-weight: 650;
+}
+
+.docIcon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 16px;
+  background: rgba(87, 70, 44, 0.06);
+  color: var(--tc-muted);
+  font-size: 30px;
+  margin: 8px 0 12px;
+}
+
+.docEditorTitle {
+  font-family: var(--font-display), "Plus Jakarta Sans", Inter, sans-serif;
+  font-size: 32px;
+  font-weight: 750;
+  letter-spacing: -0.015em;
+  line-height: 1.15;
+  color: var(--tc-text);
+  margin: 0;
+}
+
+.docTitleInput {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  font-family: var(--font-display), "Plus Jakarta Sans", Inter, sans-serif;
+  font-size: 32px;
+  font-weight: 750;
+  letter-spacing: -0.015em;
+  color: var(--tc-text);
+  outline: none;
+  padding: 0;
+}
+
+.metaGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin: 16px 0 4px;
+}
+
+.docBody {
+  font-size: 15.5px;
+  line-height: 1.7;
+  color: var(--tc-text);
+}
+
+.docBody p {
+  margin: 0 0 10px;
+}
+
+.markdown h2 {
+  font-size: 20px;
+  margin: 18px 0 8px;
+}
+
+.markdown h3 {
+  font-size: 16px;
+  margin: 16px 0 6px;
+}
+
+.markdown h4 {
+  font-size: 14px;
+  margin: 14px 0 6px;
+}
+
+.markdown ul,
+.markdown ol {
+  margin: 0 0 10px;
+  padding-left: 22px;
+}
+
+.markdown li {
+  margin-bottom: 4px;
+}
+
+.markdown code {
+  background: rgba(87, 70, 44, 0.08);
+  border-radius: 4px;
+  padding: 1px 5px;
+  font-size: 12.5px;
+}
+
+.markdown pre {
+  background: rgba(87, 70, 44, 0.05);
+  border: 1px solid var(--tc-border);
+  border-radius: 8px;
+  padding: 12px 14px;
+  overflow-x: auto;
+  margin: 0 0 12px;
+}
+
+.markdown pre code {
+  background: none;
+  padding: 0;
+}
+
+.markdown blockquote {
+  border-left: 3px solid rgba(217, 45, 32, 0.55);
+  margin: 0 0 12px;
+  padding: 2px 0 2px 14px;
+  color: var(--tc-muted);
+}
+
+.markdown hr {
+  border: none;
+  border-top: 1px solid var(--tc-border);
+  margin: 16px 0;
+}
+
+.markdown a {
+  color: #b42318;
+}
+
+.docTextarea {
+  min-height: 340px;
+  font-family: inherit;
+  line-height: 1.6;
+}
+
+@media (max-width: 640px) {
+  .treeMeta {
+    display: none;
+  }
+
+  .docEditorTitle,
+  .docTitleInput {
+    font-size: 27px;
+  }
+}

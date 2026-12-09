@@ -15,6 +15,7 @@ import {
   ChevronRight,
   ChevronsUpDown,
   ClipboardList,
+  FileText,
   FolderKanban,
   Globe,
   LayoutDashboard,
@@ -76,6 +77,12 @@ const navigation: NavEntry[] = [
   { name: "Projects", icon: FolderKanban, href: "/control/projects" },
   { name: "Tasks", icon: CheckCircle2, href: "/control/tasks" },
   { name: "Bookings", icon: CalendarDays, href: "/control/bookings" },
+  {
+    name: "Docs & Files",
+    icon: FileText,
+    href: "/control/docs-files",
+    match: ["/control/docs-files"],
+  },
   { name: "Conversations", icon: MessageSquare, soon: true },
   {
     name: "Websites",
