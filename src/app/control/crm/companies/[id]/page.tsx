@@ -3,6 +3,8 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { getWorkspaceContext } from "@/lib/control/workspace";
 import { computeInvoiceTotals, formatMoney } from "@/lib/control/invoicing";
+import { loadCompanyTimeline } from "@/lib/control/relationship-timeline";
+import RelationshipTimeline from "../../relationship-timeline";
 import { createClient } from "@/lib/supabase/server";
 import { contactName, type Company, type Contact, type Deal } from "@/types/control/crm";
 import type { PortalAccess } from "@/types/control/portal";
@@ -176,6 +178,15 @@ export default async function CompanyProfilePage({
   const contacts = (contactsData ?? []) as Contact[];
   const deals = (dealsData ?? []) as Deal[];
   const projects = (projectsData ?? []) as CompanyProject[];
+
+  // Unified relationship timeline: this company's own rows plus
+  // everything belonging to its contacts, in one chronological feed.
+  const timeline = await loadCompanyTimeline(
+    supabase,
+    context.workspace.id,
+    company,
+    contacts.map((contact) => contact.id)
+  );
 
   // ---- Client Portal access --------------------------------------------
   // Rows for this company. If the portal migration has not been
@@ -698,6 +709,20 @@ export default async function CompanyProfilePage({
             </div>
           ))
         )}
+      </section>
+
+      <section className={styles.docSection}>
+        <h2 className={styles.docSectionTitle}>Timeline</h2>
+        <p className={styles.docSectionHint}>
+          Everything that happened with {company.name} and its people in
+          one feed — notes and follow-ups, deals, projects, invoices and
+          payments, bookings, form submissions, portal requests and
+          automations.
+        </p>
+        <RelationshipTimeline
+          result={timeline}
+          emptyText="Nothing yet. Activity from this company and its contacts will appear here as it happens."
+        />
       </section>
 
       <CompanyPortalPanel

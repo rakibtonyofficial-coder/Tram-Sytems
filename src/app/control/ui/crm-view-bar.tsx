@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import {
   BellRing,
   BriefcaseBusiness,
+  CopyCheck,
   Layers,
   UserPlus,
   Users,
@@ -23,6 +24,7 @@ const ITEMS = [
   { label: "Companies", href: "/control/crm/companies", icon: BriefcaseBusiness },
   { label: "Leads", href: "/control/crm/leads", icon: UserPlus },
   { label: "Segments", href: "/control/crm/segments", icon: Layers },
+  { label: "Duplicates", href: "/control/crm/duplicates", icon: CopyCheck },
   { label: "Follow-ups", href: "/control/follow-ups", icon: BellRing },
 ];
 

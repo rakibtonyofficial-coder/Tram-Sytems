@@ -1,7 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getWorkspaceContext } from "@/lib/control/workspace";
+import { loadContactTimeline } from "@/lib/control/relationship-timeline";
+import { leadScoreBand, scoreLead } from "@/lib/control/lead-score";
 import { createClient } from "@/lib/supabase/server";
+import RelationshipTimeline from "../../relationship-timeline";
 import { contactName, type Activity, type Deal } from "@/types/control/crm";
 import { addContactFollowUp, addContactNote, updateContact } from "../actions";
 import {
@@ -117,6 +120,7 @@ export default async function ContactProfilePage({
     { data: dealsData },
     contactTagsResult,
     allTagsResult,
+    timeline,
   ] = await Promise.all([
     supabase
       .from("companies")
@@ -146,10 +150,45 @@ export default async function ContactProfilePage({
       .select("id, name, color")
       .eq("workspace_id", context.workspace.id)
       .order("name"),
+    loadContactTimeline(supabase, context.workspace.id, contactData),
   ]);
 
   const activities = (activitiesData ?? []) as Activity[];
   const deals = (dealsData ?? []) as Deal[];
+
+  // Computed lead score (rule-based, on read — see lead-score.ts).
+  // Signals come from rows this page already loaded; the activity
+  // list is capped at 50, far above the scoring tiers.
+  const openDeals = deals.filter((deal) => deal.status === "open");
+  const leadScore = scoreLead({
+    email: contact.email,
+    phone: contact.phone,
+    companyId: contact.company_id,
+    source: contact.source,
+    jobTitle: contact.job_title,
+    activityCount: activities.length,
+    hasOpenFollowUp: activities.some(
+      (activity) =>
+        activity.activity_type === "follow_up" && !activity.completed_at
+    ),
+    lastActivityAt: activities[0]?.created_at ?? null,
+    lastContactedAt: contact.last_contacted_at,
+    openDealCount: openDeals.length,
+    openDealValueMajor: openDeals.reduce(
+      (sum, deal) => sum + Number(deal.value),
+      0
+    ),
+    wonDealCount: deals.filter((deal) => deal.status === "won").length,
+    budget: contact.budget !== null && contact.budget !== undefined
+      ? Number(contact.budget)
+      : null,
+  });
+  const leadScoreBadge =
+    leadScoreBand(leadScore.score) === "hot"
+      ? `${styles.badge} ${styles.badgeGreen}`
+      : leadScoreBand(leadScore.score) === "warm"
+        ? `${styles.badge} ${styles.badgeAmber}`
+        : styles.badge;
 
   // Tags degrade gracefully until the CRM-depth migration is live.
   const tagsReady = !contactTagsResult.error && !allTagsResult.error;
@@ -543,7 +582,7 @@ export default async function ContactProfilePage({
                 </span>
               </div>
               <div className={styles.listRow}>
-                <span className={styles.cellMuted}>Lead score</span>
+                <span className={styles.cellMuted}>Lead score (manual)</span>
                 <span className={styles.cellStrong}>
                   {contact.lead_score ?? "—"}
                 </span>
@@ -572,6 +611,37 @@ export default async function ContactProfilePage({
               )}
             </section>
           )}
+
+        <section className={styles.docSection}>
+          <h3 className={styles.docSectionTitle}>Lead score</h3>
+          <p className={styles.docSectionHint}>
+            Computed from this contact&apos;s real profile, activity and
+            deals — it updates itself as the data changes. The manual
+            score above is a separate, hand-set value.
+          </p>
+          <div className={styles.listRow}>
+            <span className={leadScoreBadge} style={{ fontSize: 13 }}>
+              {leadScore.score} / 100
+            </span>
+            <span className={styles.cellMuted}>
+              {leadScore.reasons.length === 0
+                ? "No scoring signals yet — add an email, phone or activity to start."
+                : leadScore.reasons
+                    .slice(0, 3)
+                    .map((reason) => `${reason.label} (+${reason.points})`)
+                    .join(" · ")}
+            </span>
+          </div>
+          {leadScore.reasons.length > 3 && (
+            <p className={styles.cellMuted} style={{ marginTop: 6 }}>
+              Also counting:{" "}
+              {leadScore.reasons
+                .slice(3)
+                .map((reason) => `${reason.label} (+${reason.points})`)
+                .join(" · ")}
+            </p>
+          )}
+        </section>
 
         <section className={styles.docSection}>
           <h3 className={styles.docSectionTitle}>Deals</h3>
@@ -705,9 +775,11 @@ export default async function ContactProfilePage({
           </section>
 
           <section className={styles.docSection}>
-            <h2 className={styles.docSectionTitle}>Activity</h2>
+            <h2 className={styles.docSectionTitle}>Timeline</h2>
             <p className={styles.docSectionHint}>
-              Calls, emails, notes and follow ups — the full story.
+              Everything that happened with this contact in one feed —
+              notes, calls and follow-ups, deals, invoices and payments,
+              bookings, form submissions and automations.
             </p>
             <form action={addContactNote} className={styles.form}>
               <input type="hidden" name="contact_id" value={contact.id} />
@@ -774,43 +846,10 @@ export default async function ContactProfilePage({
 
             <hr className={styles.divider} />
 
-            {activities.length === 0 ? (
-              <p className={styles.cellMuted}>
-                No activity yet. Calls, emails, notes and follow ups will
-                appear here.
-              </p>
-            ) : (
-              <div>
-                {activities.map((activity) => (
-                  <div
-                    key={activity.id}
-                    className={styles.listRow}
-                    style={{ alignItems: "flex-start" }}
-                  >
-                    <div>
-                      <div className={styles.linkRow}>
-                        <span className={styles.cellStrong}>
-                          {activity.title}
-                        </span>
-                        <span
-                          className={`${styles.badge} ${styles.badgePurple}`}
-                        >
-                          {activity.activity_type}
-                        </span>
-                      </div>
-                      {activity.description && (
-                        <p className={styles.cardMeta} style={{ marginTop: 4 }}>
-                          {activity.description}
-                        </p>
-                      )}
-                    </div>
-                    <span className={styles.cellMuted}>
-                      {new Date(activity.created_at).toLocaleString()}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
+            <RelationshipTimeline
+              result={timeline}
+              emptyText="Nothing yet. Notes, deals, invoices, bookings and form submissions will appear here as they happen."
+            />
           </section>
       </div>
     </main>

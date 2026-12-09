@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getWorkspaceContext } from "@/lib/control/workspace";
+import { scoreLead } from "@/lib/control/lead-score";
 import { createClient } from "@/lib/supabase/server";
 import { contactName, type Contact } from "@/types/control/crm";
 import {
@@ -276,6 +277,80 @@ export default async function LeadsPage({
     }
   }
 
+  // --- Computed lead scores (rule-based, on read) ---------------------
+  // Batched like the rollups above: one activity-count query and one
+  // deals query cover every lead on screen.
+  const computedScoreByLead = new Map<string, number>();
+  if (!error && leadIds.length > 0) {
+    const [{ data: countRows }, { data: dealRows }] = await Promise.all([
+      supabase
+        .from("activities")
+        .select("contact_id")
+        .eq("workspace_id", workspaceId)
+        .in("contact_id", leadIds)
+        .limit(5000),
+      supabase
+        .from("deals")
+        .select("contact_id, status, value")
+        .eq("workspace_id", workspaceId)
+        .in("contact_id", leadIds),
+    ]);
+    const activityCountByLead = new Map<string, number>();
+    for (const row of countRows ?? []) {
+      const contactId = row.contact_id as string | null;
+      if (contactId) {
+        activityCountByLead.set(
+          contactId,
+          (activityCountByLead.get(contactId) ?? 0) + 1
+        );
+      }
+    }
+    const dealRollup = new Map<
+      string,
+      { open: number; openValue: number; won: number }
+    >();
+    for (const row of dealRows ?? []) {
+      const contactId = row.contact_id as string | null;
+      if (!contactId) continue;
+      const entry = dealRollup.get(contactId) ?? { open: 0, openValue: 0, won: 0 };
+      if (row.status === "open") {
+        entry.open += 1;
+        entry.openValue += Number(row.value ?? 0);
+      } else if (row.status === "won") {
+        entry.won += 1;
+      }
+      dealRollup.set(contactId, entry);
+    }
+    for (const lead of leads) {
+      const dealsForLead = dealRollup.get(lead.id) ?? {
+        open: 0,
+        openValue: 0,
+        won: 0,
+      };
+      computedScoreByLead.set(
+        lead.id,
+        scoreLead({
+          email: lead.email,
+          phone: lead.phone,
+          companyId: lead.company_id,
+          source: lead.source,
+          jobTitle: lead.job_title,
+          activityCount: activityCountByLead.get(lead.id) ?? 0,
+          hasOpenFollowUp: nextFollowUpByLead.has(lead.id),
+          lastActivityAt: lastActivityByLead.get(lead.id) ?? null,
+          lastContactedAt: lead.last_contacted_at,
+          openDealCount: dealsForLead.open,
+          openDealValueMajor: dealsForLead.openValue,
+          wonDealCount: dealsForLead.won,
+          budget:
+            lead.budget !== null && lead.budget !== undefined
+              ? Number(lead.budget)
+              : null,
+        }).score
+      );
+    }
+  }
+
   const now = new Date();
   const errorMessage = params.error
     ? (ERROR_MESSAGES[params.error] ?? ERROR_MESSAGES["update-failed"])
@@ -450,7 +525,7 @@ export default async function LeadsPage({
                       </td>
                       <td>
                         {score == null ? (
-                          "—"
+                          <span className={styles.cellMuted}>Manual —</span>
                         ) : (
                           <div
                             style={{
@@ -470,6 +545,22 @@ export default async function LeadsPage({
                               />
                             </div>
                             <span className={styles.cellStrong}>{score}</span>
+                          </div>
+                        )}
+                        {computedScoreByLead.has(lead.id) && (
+                          <div style={{ marginTop: 4 }}>
+                            <span
+                              className={
+                                (computedScoreByLead.get(lead.id) ?? 0) >= 70
+                                  ? `${styles.badge} ${styles.badgeGreen}`
+                                  : (computedScoreByLead.get(lead.id) ?? 0) >= 40
+                                    ? `${styles.badge} ${styles.badgeAmber}`
+                                    : styles.badge
+                              }
+                              title="Computed score — rule-based, from profile completeness, activity and deals"
+                            >
+                              Auto {computedScoreByLead.get(lead.id)}
+                            </span>
                           </div>
                         )}
                       </td>

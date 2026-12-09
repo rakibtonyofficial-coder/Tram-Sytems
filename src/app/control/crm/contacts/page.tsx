@@ -1,4 +1,5 @@
 import { getWorkspaceContext } from "@/lib/control/workspace";
+import { scoreLead } from "@/lib/control/lead-score";
 import { createClient } from "@/lib/supabase/server";
 import { contactName } from "@/types/control/crm";
 import { CrmNotReadyNotice } from "../crm-header";
@@ -186,6 +187,77 @@ export default async function ContactsPage({
     );
   }
 
+  // --- Computed lead-score signals (batched for the whole page) -----
+  // Two extra queries cover every contact on screen: activity rollups
+  // and deal rollups, aggregated in memory — never one query per row.
+  const scoreContactIds = contacts.map((contact) => contact.id);
+  const [scoreActivityResult, scoreDealResult] = await Promise.all([
+    scoreContactIds.length > 0
+      ? supabase
+          .from("activities")
+          .select("contact_id, activity_type, completed_at, created_at")
+          .eq("workspace_id", context.workspace.id)
+          .in("contact_id", scoreContactIds)
+          .order("created_at", { ascending: false })
+          .limit(2000)
+      : Promise.resolve({ data: [] as Record<string, unknown>[] }),
+    scoreContactIds.length > 0
+      ? supabase
+          .from("deals")
+          .select("contact_id, status, value")
+          .eq("workspace_id", context.workspace.id)
+          .in("contact_id", scoreContactIds)
+      : Promise.resolve({ data: [] as Record<string, unknown>[] }),
+  ]);
+
+  type ScoreSignals = {
+    activityCount: number;
+    hasOpenFollowUp: boolean;
+    lastActivityAt: string | null;
+    openDealCount: number;
+    openDealValueMajor: number;
+    wonDealCount: number;
+  };
+  const emptySignals = (): ScoreSignals => ({
+    activityCount: 0,
+    hasOpenFollowUp: false,
+    lastActivityAt: null,
+    openDealCount: 0,
+    openDealValueMajor: 0,
+    wonDealCount: 0,
+  });
+  const signalsByContact = new Map<string, ScoreSignals>();
+  const signalsFor = (contactId: string): ScoreSignals => {
+    const existing = signalsByContact.get(contactId);
+    if (existing) return existing;
+    const created = emptySignals();
+    signalsByContact.set(contactId, created);
+    return created;
+  };
+  for (const row of scoreActivityResult.data ?? []) {
+    const contactId = row.contact_id as string | null;
+    if (!contactId) continue;
+    const signals = signalsFor(contactId);
+    signals.activityCount += 1;
+    if (!signals.lastActivityAt) {
+      signals.lastActivityAt = (row.created_at as string | null) ?? null;
+    }
+    if (row.activity_type === "follow_up" && !row.completed_at) {
+      signals.hasOpenFollowUp = true;
+    }
+  }
+  for (const row of scoreDealResult.data ?? []) {
+    const contactId = row.contact_id as string | null;
+    if (!contactId) continue;
+    const signals = signalsFor(contactId);
+    if (row.status === "open") {
+      signals.openDealCount += 1;
+      signals.openDealValueMajor += Number(row.value ?? 0);
+    } else if (row.status === "won") {
+      signals.wonDealCount += 1;
+    }
+  }
+
   const leadCount = contacts.filter((c) => c.lifecycle_stage === "lead").length;
   const customerCount = contacts.filter(
     (c) => c.lifecycle_stage === "customer"
@@ -203,6 +275,19 @@ export default async function ContactsPage({
     archived: Boolean(contact.archived_at),
     leadStatus: contact.lead_status ?? null,
     leadScore: contact.lead_score ?? null,
+    computedScore: scoreLead({
+      email: contact.email,
+      phone: contact.phone,
+      companyId: contact.company_id,
+      source: contact.source,
+      jobTitle: contact.job_title,
+      lastContactedAt: contact.last_contacted_at,
+      budget:
+        contact.budget !== null && contact.budget !== undefined
+          ? Number(contact.budget)
+          : null,
+      ...(signalsByContact.get(contact.id) ?? emptySignals()),
+    }).score,
     ownerName: contact.assigned_to
       ? (ownerNames.get(contact.assigned_to) ?? "Team member")
       : null,

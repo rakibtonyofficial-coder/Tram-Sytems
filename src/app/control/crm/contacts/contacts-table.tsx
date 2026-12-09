@@ -28,6 +28,8 @@ export type ContactTableRow = {
   archived: boolean;
   leadStatus: string | null;
   leadScore: number | null;
+  /** Rule-based score computed on read from real signals. */
+  computedScore: number;
   ownerName: string | null;
   createdAt: string;
   tags: { id: string; name: string; color: TagColor }[];
@@ -283,6 +285,18 @@ export default function ContactsTable({
                     {row.archived && (
                       <span className={styles.badge}>Archived</span>
                     )}
+                    <span
+                      className={
+                        row.computedScore >= 70
+                          ? `${styles.badge} ${styles.badgeGreen}`
+                          : row.computedScore >= 40
+                            ? `${styles.badge} ${styles.badgeAmber}`
+                            : styles.badge
+                      }
+                      title="Computed lead score — from profile completeness, activity and deals"
+                    >
+                      Score {row.computedScore}
+                    </span>
                   </span>
                 </td>
                 <td>
@@ -398,8 +412,11 @@ export default function ContactsTable({
           </DetailRow>
           <DetailRow label="Owner">{active.ownerName ?? "Unassigned"}</DetailRow>
           {active.leadScore !== null && (
-            <DetailRow label="Lead score">{active.leadScore}</DetailRow>
+            <DetailRow label="Lead score (manual)">{active.leadScore}</DetailRow>
           )}
+          <DetailRow label="Computed score">
+            {active.computedScore} / 100
+          </DetailRow>
           <DetailRow label="Source">{active.source ?? "—"}</DetailRow>
           <DetailRow label="Tags">
             {active.tags.length === 0 ? (
