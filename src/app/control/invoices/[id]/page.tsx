@@ -4,6 +4,7 @@ import { getWorkspaceContext } from "@/lib/control/workspace";
 import {
   centsToDollars,
   computeInvoiceTotals,
+  effectiveInvoiceStatus,
   formatMoney,
 } from "@/lib/control/invoicing";
 import { createClient } from "@/lib/supabase/server";
@@ -43,19 +44,24 @@ type InvoiceRow = Invoice & {
   contacts: { id: string; first_name: string; last_name: string | null } | null;
 };
 
+// Actions are keyed by the EFFECTIVE status (derived from the
+// money — see effectiveInvoiceStatus), not the stored flag. There
+// is deliberately no "Mark paid": under the one rule an invoice
+// only reads paid once recorded payments settle its balance, so
+// no button can set the displayed status to paid. The transitions
+// that still make sense write the stored flag via setInvoiceStatus
+// exactly as before (send, reopen to draft, void, flag overdue).
 const STATUS_ACTIONS: Record<InvoiceStatus, { status: InvoiceStatus; label: string }[]> = {
   draft: [
     { status: "sent", label: "Mark sent" },
     { status: "void", label: "Void" },
   ],
   sent: [
-    { status: "paid", label: "Mark paid" },
     { status: "overdue", label: "Mark overdue" },
     { status: "draft", label: "Back to draft" },
     { status: "void", label: "Void" },
   ],
   overdue: [
-    { status: "paid", label: "Mark paid" },
     { status: "draft", label: "Back to draft" },
     { status: "void", label: "Void" },
   ],
@@ -162,6 +168,13 @@ export default async function InvoiceDetailPage({
 
   const paidCents = payments.reduce((sum, payment) => sum + payment.amount_cents, 0);
   const totals = computeInvoiceTotals(items, Number(invoice.tax_rate), paidCents);
+  // The status this page shows and acts on: derived from the money
+  // (the one rule), never the raw stored flag.
+  const displayStatus = effectiveInvoiceStatus(
+    invoice.status,
+    totals,
+    invoice.due_date
+  );
   const clientName =
     invoice.companies?.name ??
     (invoice.contacts ? contactName(invoice.contacts) : "No client linked");
@@ -179,8 +192,8 @@ export default async function InvoiceDetailPage({
         <h1 className={ui.docTitle}>{invoice.number}</h1>
         <p className={ui.docSubtitle}>{clientName}</p>
         <div className={ui.docActions}>
-          <span className={invoiceStatusBadgeClass(invoice.status)}>{invoice.status}</span>
-          {STATUS_ACTIONS[invoice.status].map((action, index) => (
+          <span className={invoiceStatusBadgeClass(displayStatus)}>{displayStatus}</span>
+          {STATUS_ACTIONS[displayStatus].map((action, index) => (
             <form key={action.status} action={setInvoiceStatus}>
               <input type="hidden" name="id" value={invoice.id} />
               <input type="hidden" name="status" value={action.status} />
@@ -244,7 +257,7 @@ export default async function InvoiceDetailPage({
               <CircleDot size={15} /> Status
             </span>
             <span className={ui.propValue}>
-              <span className={invoiceStatusBadgeClass(invoice.status)}>{invoice.status}</span>
+              <span className={invoiceStatusBadgeClass(displayStatus)}>{displayStatus}</span>
             </span>
           </div>
           <div className={ui.propRow}>

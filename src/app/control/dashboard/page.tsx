@@ -1,4 +1,9 @@
-import { computeInvoiceTotals, formatMoney } from "@/lib/control/invoicing";
+import {
+  computeInvoiceTotals,
+  effectiveInvoiceStatus,
+  formatMoney,
+} from "@/lib/control/invoicing";
+import type { InvoiceStatus } from "@/types/control/invoicing";
 import { getUnreadNotificationCount } from "@/lib/control/notify";
 import { getWorkspaceContext } from "@/lib/control/workspace";
 import { createClient } from "@/lib/supabase/server";
@@ -174,14 +179,18 @@ export default async function ControlDashboardPage() {
       .lt("due_at", startTomorrow.toISOString())
       .order("due_at", { ascending: true })
       .limit(6),
-    // Money section: invoices still waiting to be paid. Balances are
-    // computed in the second wave from their items and payments, the
-    // same way the Finance overview computes them.
+    // Money section: invoices still waiting to be paid. Candidates
+    // are every issued invoice (not draft, not void); which of them
+    // are truly still waiting is decided in the second wave by the
+    // effective status derived from their money — a stored 'paid'
+    // flag with a balance left still counts as waiting, exactly
+    // like the Finance overview. Balances are computed from items
+    // and payments, the same way Finance computes them.
     supabase
       .from("invoices")
-      .select("id, currency, tax_rate, status")
+      .select("id, currency, tax_rate, status, due_date")
       .eq("workspace_id", workspaceId)
-      .in("status", ["sent", "overdue"])
+      .not("status", "in", "(draft,void)")
       .limit(500),
     // New leads this week: one cheap head count, Monday 00:00 UTC.
     supabase
@@ -545,6 +554,12 @@ export default async function ControlDashboardPage() {
       Number(invoice.tax_rate),
       paidByInvoice.get(invoice.id as string) ?? 0,
     );
+    const derived = effectiveInvoiceStatus(
+      invoice.status as InvoiceStatus,
+      totals,
+      (invoice.due_date as string | null) ?? null,
+    );
+    if (derived !== "sent" && derived !== "overdue") continue;
     const balance = Math.max(totals.balanceCents, 0);
     if (balance <= 0) continue;
     outstandingInvoiceCount += 1;

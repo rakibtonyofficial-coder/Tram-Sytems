@@ -1,4 +1,4 @@
-import type { InvoiceTotals } from "@/types/control/invoicing";
+import type { InvoiceStatus, InvoiceTotals } from "@/types/control/invoicing";
 
 type LineLike = {
   quantity: number | string;
@@ -22,6 +22,38 @@ export function computeInvoiceTotals(
   const totalCents = subtotalCents + taxCents;
   const balanceCents = totalCents - paidCents;
   return { subtotalCents, taxCents, totalCents, paidCents, balanceCents };
+}
+
+/**
+ * The ONE invoice-status rule, applied everywhere the admin app
+ * shows or counts an invoice status: the effective status is
+ * derived from the money, never trusted from the stored flag
+ * alone. This is the TypeScript twin of the CASE expression the
+ * client-facing RPCs use (see
+ * supabase/migrations/20261208004000_portal_invoice_status_fix.sql):
+ *   - draft / void keep their stored flag;
+ *   - 'paid' only when genuinely settled: total > 0 and
+ *     balance <= 0;
+ *   - a stored 'paid' that still has a balance falls back to
+ *     'sent', or 'overdue' once its due date has passed;
+ *   - anything else keeps its stored flag (a 'sent' past its due
+ *     date stays 'sent' — overdue is never invented here).
+ * The stored flag in the database is NOT rewritten; this is
+ * display derivation only, exactly like the RPC fix.
+ */
+export function effectiveInvoiceStatus(
+  status: InvoiceStatus,
+  totals: Pick<InvoiceTotals, "totalCents" | "balanceCents">,
+  dueDate: string | null | undefined,
+  now: Date = new Date()
+): InvoiceStatus {
+  if (status === "draft" || status === "void") return status;
+  if (totals.totalCents > 0 && totals.balanceCents <= 0) return "paid";
+  if (status === "paid" && totals.balanceCents > 0) {
+    const today = now.toISOString().slice(0, 10);
+    return dueDate && dueDate < today ? "overdue" : "sent";
+  }
+  return status;
 }
 
 /** Format integer cents as a currency string, e.g. 12345 -> "$123.45". */

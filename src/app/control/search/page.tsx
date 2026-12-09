@@ -1,6 +1,11 @@
 import Link from "next/link";
+import {
+  computeInvoiceTotals,
+  effectiveInvoiceStatus,
+} from "@/lib/control/invoicing";
 import { getWorkspaceContext } from "@/lib/control/workspace";
 import { createClient } from "@/lib/supabase/server";
+import type { InvoiceStatus } from "@/types/control/invoicing";
 import ui from "../ui/ui.module.css";
 import RecentSearches from "./recent-searches";
 
@@ -149,12 +154,68 @@ export default async function SearchPage({
         .limit(PER_CATEGORY_LIMIT),
       supabase
         .from("invoices")
-        .select("id, number, status, currency")
+        .select("id, number, status, currency, tax_rate, due_date")
         .eq("workspace_id", workspace.id)
         .ilike("number", pattern)
         .order("created_at", { ascending: false })
         .limit(PER_CATEGORY_LIMIT),
     ]);
+
+  // Invoice results show the effective status derived from the
+  // money (the one rule — see effectiveInvoiceStatus), so the
+  // matched invoices' items and payments are fetched to compute
+  // their totals. Bounded by PER_CATEGORY_LIMIT matches.
+  const derivedInvoiceStatus = new Map<string, InvoiceStatus>();
+  const matchedInvoices = invoicesRes.data ?? [];
+  if (matchedInvoices.length > 0) {
+    const matchedIds = matchedInvoices.map((invoice) => invoice.id);
+    const [{ data: itemRows }, { data: paymentRows }] = await Promise.all([
+      supabase
+        .from("invoice_items")
+        .select("invoice_id, quantity, unit_price_cents")
+        .eq("workspace_id", workspace.id)
+        .in("invoice_id", matchedIds),
+      supabase
+        .from("payments")
+        .select("invoice_id, amount_cents")
+        .eq("workspace_id", workspace.id)
+        .in("invoice_id", matchedIds),
+    ]);
+    const itemsByInvoice = new Map<
+      string,
+      { quantity: number; unit_price_cents: number }[]
+    >();
+    for (const row of itemRows ?? []) {
+      const list = itemsByInvoice.get(row.invoice_id) ?? [];
+      list.push({
+        quantity: Number(row.quantity),
+        unit_price_cents: row.unit_price_cents,
+      });
+      itemsByInvoice.set(row.invoice_id, list);
+    }
+    const paidByInvoice = new Map<string, number>();
+    for (const row of paymentRows ?? []) {
+      paidByInvoice.set(
+        row.invoice_id,
+        (paidByInvoice.get(row.invoice_id) ?? 0) + row.amount_cents
+      );
+    }
+    for (const invoice of matchedInvoices) {
+      const totals = computeInvoiceTotals(
+        itemsByInvoice.get(invoice.id) ?? [],
+        Number(invoice.tax_rate),
+        paidByInvoice.get(invoice.id) ?? 0
+      );
+      derivedInvoiceStatus.set(
+        invoice.id,
+        effectiveInvoiceStatus(
+          invoice.status as InvoiceStatus,
+          totals,
+          invoice.due_date
+        )
+      );
+    }
+  }
 
   const sections: ResultSection[] = [
     {
@@ -230,7 +291,10 @@ export default async function SearchPage({
         id: invoice.id,
         href: `/control/invoices/${invoice.id}`,
         primary: invoice.number,
-        secondary: joinParts([invoice.status, invoice.currency]),
+        secondary: joinParts([
+          derivedInvoiceStatus.get(invoice.id) ?? invoice.status,
+          invoice.currency,
+        ]),
       })),
     },
   ];

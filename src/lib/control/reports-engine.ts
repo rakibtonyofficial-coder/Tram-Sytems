@@ -1,5 +1,10 @@
 import { createClient } from "@/lib/supabase/server";
-import { computeInvoiceTotals, formatMoney } from "@/lib/control/invoicing";
+import {
+  computeInvoiceTotals,
+  effectiveInvoiceStatus,
+  formatMoney,
+} from "@/lib/control/invoicing";
+import type { InvoiceStatus } from "@/types/control/invoicing";
 
 type ServerSupabase = Awaited<ReturnType<typeof createClient>>;
 
@@ -143,6 +148,8 @@ export const REPORT_SOURCES: Record<ReportSource, ReportSourceDef> = {
     dateField: "issue_date",
     fields: [
       field("number", "Number", "text", { operators: ["eq", "contains"] }),
+      // Status is also resolved after the fetch: the effective
+      // status derived from the money (effectiveInvoiceStatus).
       field("status", "Status", "status"),
       // total / paid / balance are VIRTUAL: total comes from
       // invoice_items via computeInvoiceTotals, paid is the sum of
@@ -774,7 +781,16 @@ async function loadRows(
             row,
             {
               number: str(row, "number"),
-              status: str(row, "status"),
+              // Status is resolved like the money fields: the
+              // effective status derived from the totals (the one
+              // rule — see effectiveInvoiceStatus), so report
+              // filters, grouping and counts agree with the rest
+              // of the admin app, not with the raw stored flag.
+              status: effectiveInvoiceStatus(
+                (str(row, "status") ?? "draft") as InvoiceStatus,
+                totals,
+                str(row, "due_date"),
+              ),
               total: totals.totalCents,
               paid: totals.paidCents,
               balance: totals.balanceCents,

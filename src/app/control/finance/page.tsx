@@ -1,9 +1,13 @@
 import Link from "next/link";
 import { getWorkspaceContext } from "@/lib/control/workspace";
-import { computeInvoiceTotals, formatMoney } from "@/lib/control/invoicing";
+import {
+  computeInvoiceTotals,
+  effectiveInvoiceStatus,
+  formatMoney,
+} from "@/lib/control/invoicing";
 import { createClient } from "@/lib/supabase/server";
 import { contactName } from "@/types/control/crm";
-import type { InvoiceTotals } from "@/types/control/invoicing";
+import type { InvoiceStatus, InvoiceTotals } from "@/types/control/invoicing";
 import { CalendarDays, Receipt, Scale, Wallet } from "lucide-react";
 import ui from "../ui/ui.module.css";
 
@@ -167,6 +171,24 @@ export default async function FinanceOverviewPage() {
     );
   }
 
+  // Effective status per invoice, derived from the money (the one
+  // rule — see effectiveInvoiceStatus). Every status-based figure
+  // and list below reads from this map, never the stored flag, so
+  // a stored 'paid' with a balance still counts as money waiting.
+  const derivedStatusByInvoice = new Map<string, InvoiceStatus>();
+  for (const invoice of invoices) {
+    const totals = totalsByInvoice.get(invoice.id);
+    if (!totals) continue;
+    derivedStatusByInvoice.set(
+      invoice.id,
+      effectiveInvoiceStatus(
+        invoice.status as InvoiceStatus,
+        totals,
+        invoice.due_date
+      )
+    );
+  }
+
   // Headline currency: the one used by the most invoices. Every figure is
   // computed per currency and never merged across currencies.
   const invoiceCountByCurrency = new Map<string, number>();
@@ -201,10 +223,11 @@ export default async function FinanceOverviewPage() {
     const f = figuresFor(invoice.currency);
     const totals = totalsByInvoice.get(invoice.id);
     if (!totals) continue;
-    if (invoice.status !== "void") {
+    const derived = derivedStatusByInvoice.get(invoice.id);
+    if (derived !== "void") {
       f.invoicedTotal += totals.totalCents;
     }
-    if (invoice.status === "sent" || invoice.status === "overdue") {
+    if (derived === "sent" || derived === "overdue") {
       const balance = Math.max(totals.balanceCents, 0);
       f.outstanding += balance;
       if (invoice.due_date && invoice.due_date < today) {
@@ -235,7 +258,7 @@ export default async function FinanceOverviewPage() {
   const netMonth = head.collectedMonth - head.expensesMonth;
   const otherExpensesNote = othersNote(figures, headline, (f) => f.expensesMonth);
   const paidInvoiceCount = invoices.filter(
-    (invoice) => invoice.status === "paid"
+    (invoice) => derivedStatusByInvoice.get(invoice.id) === "paid"
   ).length;
 
   // ---- Cash flow: last 6 months, headline currency ----------------------
@@ -279,7 +302,8 @@ export default async function FinanceOverviewPage() {
     .filter(
       (invoice) =>
         invoice.currency === headline &&
-        (invoice.status === "sent" || invoice.status === "overdue") &&
+        (derivedStatusByInvoice.get(invoice.id) === "sent" ||
+          derivedStatusByInvoice.get(invoice.id) === "overdue") &&
         (totalsByInvoice.get(invoice.id)?.balanceCents ?? 0) > 0
     )
     .sort(

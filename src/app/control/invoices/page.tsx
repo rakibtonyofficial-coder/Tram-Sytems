@@ -1,6 +1,10 @@
 import Link from "next/link";
 import { getWorkspaceContext } from "@/lib/control/workspace";
-import { computeInvoiceTotals, formatMoney } from "@/lib/control/invoicing";
+import {
+  computeInvoiceTotals,
+  effectiveInvoiceStatus,
+  formatMoney,
+} from "@/lib/control/invoicing";
 import { createClient } from "@/lib/supabase/server";
 import { contactName } from "@/types/control/crm";
 import {
@@ -54,21 +58,23 @@ export default async function InvoicesPage({
   const supabase = await createClient();
   const params = await searchParams;
 
-  let query = supabase
+  // No status filter in the query: the status shown (and filtered
+  // on) is the effective status derived from the money via
+  // effectiveInvoiceStatus, which only exists once totals are
+  // computed below. The stored flag is filtered in memory instead,
+  // so what you pick in the filter is what you see.
+  const statusFilter =
+    params.status &&
+    (INVOICE_STATUSES as readonly string[]).includes(params.status)
+      ? (params.status as InvoiceStatus)
+      : null;
+
+  const { data, error } = await supabase
     .from("invoices")
     .select("*, companies(name), contacts(first_name, last_name)")
     .eq("workspace_id", context.workspace.id)
     .order("created_at", { ascending: false })
     .limit(200);
-
-  if (
-    params.status &&
-    (INVOICE_STATUSES as readonly string[]).includes(params.status)
-  ) {
-    query = query.eq("status", params.status);
-  }
-
-  const { data, error } = await query;
   const invoices = (data ?? []) as InvoiceRow[];
 
   // Totals per invoice: one items query + one payments query, grouped in memory.
@@ -113,22 +119,46 @@ export default async function InvoicesPage({
     );
   }
 
+  // Effective status per invoice, derived from the money (the one
+  // rule — see effectiveInvoiceStatus). The list, its status pills
+  // and the status filter all read from this map, never the flag.
+  const derivedStatusByInvoice = new Map<string, InvoiceStatus>();
+  for (const invoice of invoices) {
+    const totals = totalsByInvoice.get(invoice.id);
+    if (!totals) continue;
+    derivedStatusByInvoice.set(
+      invoice.id,
+      effectiveInvoiceStatus(invoice.status, totals, invoice.due_date)
+    );
+  }
+
+  const visibleInvoices = statusFilter
+    ? invoices.filter(
+        (invoice) => derivedStatusByInvoice.get(invoice.id) === statusFilter
+      )
+    : invoices;
+
   // Summary strip is computed across every invoice in the workspace,
   // independent of the status filter above.
   const { data: allInvoices } = await supabase
     .from("invoices")
-    .select("id, status, tax_rate")
+    .select("id, status, tax_rate, due_date")
     .eq("workspace_id", context.workspace.id)
     .limit(500);
 
   let totalOutstandingCents = 0;
   for (const invoice of allInvoices ?? []) {
-    if (invoice.status !== "sent" && invoice.status !== "overdue") continue;
     const totals = computeInvoiceTotals(
       itemsByInvoice.get(invoice.id) ?? [],
       Number(invoice.tax_rate),
       paidByInvoice.get(invoice.id) ?? 0
     );
+    const derived = effectiveInvoiceStatus(
+      invoice.status as InvoiceStatus,
+      totals,
+      invoice.due_date
+    );
+    if (derived !== "sent" && derived !== "overdue") continue;
     totalOutstandingCents += Math.max(totals.balanceCents, 0);
   }
   const totalPaidCents = (paymentRows ?? []).reduce(
@@ -188,8 +218,8 @@ export default async function InvoicesPage({
       )}
 
       <p className={ui.summaryLine}>
-        <strong>{invoices.length}</strong> invoice
-        {invoices.length === 1 ? "" : "s"} in {context.workspace.name} ·
+        <strong>{visibleInvoices.length}</strong> invoice
+        {visibleInvoices.length === 1 ? "" : "s"} in {context.workspace.name} ·
         Outstanding <strong>{formatMoney(totalOutstandingCents)}</strong>{" "}
         (sent + overdue balances still to collect) · Collected{" "}
         <strong>{formatMoney(totalPaidCents)}</strong> (payments recorded
@@ -213,7 +243,7 @@ export default async function InvoicesPage({
 
         <div style={{ height: 10 }} />
 
-        {invoices.length === 0 && !error ? (
+        {visibleInvoices.length === 0 && !error ? (
           <div className={ui.emptyPlain}>
             <p className={ui.emptyPlainTitle}>No invoices here yet</p>
             <p className={ui.emptyPlainText}>
@@ -278,8 +308,10 @@ export default async function InvoicesPage({
                 </tr>
               </thead>
               <tbody>
-                {invoices.map((invoice) => {
+                {visibleInvoices.map((invoice) => {
                   const totals = totalsByInvoice.get(invoice.id);
+                  const displayStatus =
+                    derivedStatusByInvoice.get(invoice.id) ?? invoice.status;
                   return (
                     <tr key={invoice.id}>
                       <td>
@@ -292,7 +324,7 @@ export default async function InvoicesPage({
                           (invoice.contacts ? contactName(invoice.contacts) : "—")}
                       </td>
                       <td>
-                        <span className={invoiceStatusBadgeClass(invoice.status)}>{invoice.status}</span>
+                        <span className={invoiceStatusBadgeClass(displayStatus)}>{displayStatus}</span>
                       </td>
                       <td className={ui.cellMuted}>{invoice.issue_date}</td>
                       <td className={ui.cellMuted}>{invoice.due_date ?? "—"}</td>

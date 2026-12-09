@@ -229,7 +229,7 @@ export type DashboardTodayFollowUp = {
 };
 
 export type DashboardOutstanding = {
-  /** Headline-currency balance across sent/overdue invoices, in cents. */
+  /** Headline-currency balance across effectively sent/overdue invoices (status derived from the money), in cents. */
   amountCents: number;
   currency: string;
   /** "Plus €… in EUR · …" for other currencies, Finance-style, or null. */

@@ -1,6 +1,11 @@
 import Link from "next/link";
+import {
+  computeInvoiceTotals,
+  effectiveInvoiceStatus,
+} from "@/lib/control/invoicing";
 import { getWorkspaceContext } from "@/lib/control/workspace";
 import { createClient } from "@/lib/supabase/server";
+import type { InvoiceStatus } from "@/types/control/invoicing";
 import { markAllNotificationsRead, markNotificationRead } from "./actions";
 import ui from "../ui/ui.module.css";
 
@@ -121,15 +126,21 @@ export default async function NotificationsPage() {
         .neq("status", "done")
         .order("due_date", { ascending: true })
         .limit(5),
+      // Candidates for the "Overdue invoice" attention list: every
+      // issued invoice past its due date. Which ones are truly
+      // still unpaid is decided below by the effective status
+      // derived from their money (a stored 'paid' with a balance
+      // left belongs here; a settled one does not). The limit is
+      // generous because derivation filters in memory afterwards.
       supabase
         .from("invoices")
-        .select("id, number, due_date")
+        .select("id, number, due_date, status, tax_rate")
         .eq("workspace_id", workspaceId)
-        .in("status", ["sent", "overdue"])
+        .not("status", "in", "(draft,void)")
         .not("due_date", "is", null)
         .lt("due_date", todayStr)
         .order("due_date", { ascending: true })
-        .limit(5),
+        .limit(25),
       supabase
         .from("notifications")
         .select("id, type, title, body, link, is_read, created_at")
@@ -137,6 +148,64 @@ export default async function NotificationsPage() {
         .order("created_at", { ascending: false })
         .limit(50),
     ]);
+
+  // Derive the effective status of the past-due candidates from
+  // their money (the one rule — see effectiveInvoiceStatus) and
+  // keep only those still effectively sent/overdue, worst first
+  // (the query already ordered by due date), capped at 5.
+  const pastDueCandidates = invoicesResult.data ?? [];
+  let overdueInvoices: typeof pastDueCandidates = [];
+  if (pastDueCandidates.length > 0) {
+    const candidateIds = pastDueCandidates.map(
+      (invoice) => invoice.id as string
+    );
+    const [{ data: itemRows }, { data: paymentRows }] = await Promise.all([
+      supabase
+        .from("invoice_items")
+        .select("invoice_id, quantity, unit_price_cents")
+        .eq("workspace_id", workspaceId)
+        .in("invoice_id", candidateIds),
+      supabase
+        .from("payments")
+        .select("invoice_id, amount_cents")
+        .eq("workspace_id", workspaceId)
+        .in("invoice_id", candidateIds),
+    ]);
+    const itemsByInvoice = new Map<
+      string,
+      { quantity: number; unit_price_cents: number }[]
+    >();
+    for (const row of itemRows ?? []) {
+      const list = itemsByInvoice.get(row.invoice_id) ?? [];
+      list.push({
+        quantity: Number(row.quantity),
+        unit_price_cents: row.unit_price_cents,
+      });
+      itemsByInvoice.set(row.invoice_id, list);
+    }
+    const paidByInvoice = new Map<string, number>();
+    for (const row of paymentRows ?? []) {
+      paidByInvoice.set(
+        row.invoice_id,
+        (paidByInvoice.get(row.invoice_id) ?? 0) + row.amount_cents
+      );
+    }
+    overdueInvoices = pastDueCandidates
+      .filter((invoice) => {
+        const totals = computeInvoiceTotals(
+          itemsByInvoice.get(invoice.id as string) ?? [],
+          Number(invoice.tax_rate),
+          paidByInvoice.get(invoice.id as string) ?? 0
+        );
+        const derived = effectiveInvoiceStatus(
+          invoice.status as InvoiceStatus,
+          totals,
+          (invoice.due_date as string | null) ?? null
+        );
+        return derived === "sent" || derived === "overdue";
+      })
+      .slice(0, 5);
+  }
 
   const attention: AttentionItem[] = [];
 
@@ -164,7 +233,7 @@ export default async function NotificationsPage() {
     });
   }
 
-  for (const invoice of invoicesResult.data ?? []) {
+  for (const invoice of overdueInvoices) {
     const due = new Date(`${invoice.due_date as string}T00:00:00`);
     attention.push({
       key: `invoice-${invoice.id}`,
