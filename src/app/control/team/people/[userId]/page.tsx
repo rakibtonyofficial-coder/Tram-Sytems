@@ -13,6 +13,7 @@ import {
 } from "@/lib/control/people";
 import type { MemberType, WorkspaceRole } from "@/types/control/workspace";
 import { updatePerson } from "../actions";
+import { UserRound } from "lucide-react";
 import ui from "../../../ui/ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
@@ -274,88 +275,68 @@ export default async function PersonDetailPage({
 
   return (
     <main className={ui.page}>
-      <header className={ui.header}>
-        <div>
-          <p className={ui.kicker}>Brand You Brain / Team / People</p>
-          <h1 className={ui.title}>{personName}</h1>
-          <p className={ui.subtitle}>
-            {[
-              isSelf ? "You" : null,
-              isSelf ? context.email : null,
-              departmentName,
-            ]
-              .filter(Boolean)
-              .join(" · ") || "Workspace member"}
-          </p>
+      <div className={ui.docWrap}>
+        <Link href="/control/team/people" className={ui.docBack}>
+          ← All people
+        </Link>
+        <div className={ui.docIconSlot}>
+          <UserRound size={30} strokeWidth={1.6} />
         </div>
-        <div className={ui.headerActions}>
+        <h1 className={ui.docTitle}>{personName}</h1>
+        <p className={ui.docSubtitle}>
+          {[
+            isSelf ? "You" : null,
+            isSelf ? context.email : null,
+            departmentName,
+          ]
+            .filter(Boolean)
+            .join(" · ") || "Workspace member"}
+        </p>
+        <div className={ui.docActions}>
           <span className={`${ui.badge} ${roleBadgeClass(membership.role)}`}>
             {membership.role}
           </span>
-          <span className={ui.badge}>
-            {MEMBER_TYPE_LABEL(memberType)}
-          </span>
-          <Link href="/control/team/people" className={ui.btnGhost}>
-            ← All people
-          </Link>
+          <span className={ui.badge}>{MEMBER_TYPE_LABEL(memberType)}</span>
         </div>
-      </header>
 
-      {!peopleReady && (
-        <div className={ui.notice}>
-          People fields (type, department, capacity, rates) arrive with the
-          People &amp; Projects migration — run
-          supabase/migrations/20261207007000_people_projects.sql in the
-          Supabase SQL Editor, then reload this page.
-        </div>
-      )}
-      {query.error && (
-        <div className={ui.error}>
-          {ERROR_MESSAGES[query.error] ??
-            "Something went wrong. Please try again."}
-        </div>
-      )}
-      {query.saved && (
-        <div className={ui.notice}>Saved — the profile has been updated.</div>
-      )}
-
-      <div className={ui.stats}>
-        <div className={ui.stat}>
-          <p className={ui.statLabel}>Open tasks</p>
-          <p className={ui.statValue}>{openTasks.length}</p>
-          <p className={ui.statHint}>assigned and not finished</p>
-        </div>
-        <div className={ui.stat}>
-          <p className={ui.statLabel}>This week</p>
-          <p className={ui.statValue}>{formatMinutes(weekMinutes)}</p>
-          <p className={ui.statHint}>
-            of {capacityHours}h weekly capacity
-          </p>
-        </div>
-        <div className={ui.stat}>
-          <p className={ui.statLabel}>This month</p>
-          <p className={ui.statValue}>{formatMinutes(monthMinutes)}</p>
-          <p className={ui.statHint}>time logged in {monthLabel(today)}</p>
-        </div>
-        {estimatedPayCents != null && (
-          <div className={ui.stat}>
-            <p className={ui.statLabel}>Estimated pay this month</p>
-            <p className={ui.statValue}>
-              {formatMoney(estimatedPayCents, rateCurrency)}
-            </p>
-            <p className={ui.statHint}>
-              Estimate: {formatMinutes(monthMinutes)} logged ×{" "}
-              {formatMoney(rateCents as number, rateCurrency)}/h. Final pay
-              depends on approved hours.
-            </p>
+        {!peopleReady && (
+          <div className={ui.notice}>
+            People fields (type, department, capacity, rates) arrive with the
+            People &amp; Projects migration — run
+            supabase/migrations/20261207007000_people_projects.sql in the
+            Supabase SQL Editor, then reload this page.
           </div>
         )}
-      </div>
+        {query.error && (
+          <div className={ui.error}>
+            {ERROR_MESSAGES[query.error] ??
+              "Something went wrong. Please try again."}
+          </div>
+        )}
+        {query.saved && (
+          <div className={ui.notice}>Saved — the profile has been updated.</div>
+        )}
 
-      <div className={ui.grid2}>
-        <section className={ui.panel}>
-          <h2 className={ui.panelTitle}>Open tasks</h2>
-          <p className={ui.panelHint}>
+        <p className={ui.summaryLine}>
+          Open tasks <strong>{openTasks.length}</strong> (assigned and not
+          finished) · This week <strong>{formatMinutes(weekMinutes)}</strong>{" "}
+          of {capacityHours}h weekly capacity · This month{" "}
+          <strong>{formatMinutes(monthMinutes)}</strong> (time logged in{" "}
+          {monthLabel(today)})
+        </p>
+        {estimatedPayCents != null && (
+          <p className={ui.summaryLine}>
+            Estimated pay this month{" "}
+            <strong>{formatMoney(estimatedPayCents, rateCurrency)}</strong> —
+            Estimate: {formatMinutes(monthMinutes)} logged ×{" "}
+            {formatMoney(rateCents as number, rateCurrency)}/h. Final pay
+            depends on approved hours.
+          </p>
+        )}
+
+        <section className={ui.docSection}>
+          <h2 className={ui.docSectionTitle}>Open tasks</h2>
+          <p className={ui.docSectionHint}>
             Everything currently on {personName}&apos;s plate.
           </p>
           {openTasks.length === 0 ? (
@@ -387,9 +368,9 @@ export default async function PersonDetailPage({
           )}
         </section>
 
-        <section className={ui.panel}>
-          <h2 className={ui.panelTitle}>Projects</h2>
-          <p className={ui.panelHint}>
+        <section className={ui.docSection}>
+          <h2 className={ui.docSectionTitle}>Projects</h2>
+          <p className={ui.docSectionHint}>
             Projects {personName} manages or is a member of.
           </p>
           {projects.length === 0 ? (
@@ -412,12 +393,11 @@ export default async function PersonDetailPage({
             </div>
           )}
         </section>
-      </div>
 
       {canEdit && peopleReady ? (
-        <section className={ui.panel}>
-          <h2 className={ui.panelTitle}>People settings</h2>
-          <p className={ui.panelHint}>
+        <section className={ui.docSection}>
+          <h2 className={ui.docSectionTitle}>People settings</h2>
+          <p className={ui.docSectionHint}>
             Member type, department, weekly capacity and — for freelancers
             and contractors — the hourly rate used for pay estimates. Role
             changes stay on the Team page.
@@ -513,6 +493,7 @@ export default async function PersonDetailPage({
             : "People settings unlock once the People migration has run."}
         </div>
       )}
+      </div>
     </main>
   );
 }

@@ -19,6 +19,15 @@ import {
   resumeTemplate,
   createTemplate,
 } from "./actions";
+import {
+  Building2,
+  CalendarClock,
+  CircleDot,
+  FileText,
+  Hash,
+  Repeat,
+  Wallet,
+} from "lucide-react";
 import ui from "../../ui/ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
@@ -145,18 +154,19 @@ export default async function RecurringBillingPage({
 
   return (
     <main className={ui.page}>
-      <header className={ui.header}>
-        <div>
-          <p className={ui.kicker}>Brand You Brain / Finance / Recurring billing</p>
-          <h1 className={ui.title}>
-            Recurring billing, <em>on rhythm.</em>
-          </h1>
-          <p className={ui.subtitle}>
-            {templates.length} template{templates.length === 1 ? "" : "s"} in{" "}
-            {context.workspace.name}
-          </p>
+      <div className={ui.pageHead}>
+        <div className={ui.pageHeadMain}>
+          <span className={ui.pageHeadIcon}>
+            <Repeat size={19} strokeWidth={1.8} />
+          </span>
+          <h1 className={ui.pageHeadTitle}>Recurring billing</h1>
         </div>
-      </header>
+        <div className={ui.headerActions}>
+          <a href="#create-template" className={ui.btnPrimary}>
+            New template
+          </a>
+        </div>
+      </div>
 
       {error && (
         <div className={ui.notice}>
@@ -206,32 +216,18 @@ export default async function RecurringBillingPage({
         is generated once, and the schedule advances as invoices are created.
       </div>
 
-      <div className={ui.stats}>
-        <div className={ui.stat}>
-          <p className={ui.statLabel}>Active templates</p>
-          <p className={ui.statValue}>{activeCount}</p>
-          <p className={ui.statHint}>Running on a schedule</p>
-        </div>
-        <div className={ui.stat}>
-          <p className={ui.statLabel}>Due now</p>
-          <p className={ui.statValue}>{dueTemplates.length}</p>
-          <p className={ui.statHint}>Templates past a run date</p>
-        </div>
-        <div className={ui.stat}>
-          <p className={ui.statLabel}>Invoices waiting</p>
-          <p className={ui.statValue}>{totalDueInvoices}</p>
-          <p className={ui.statHint}>Would be created by generating now</p>
-        </div>
-        <div className={ui.stat}>
-          <p className={ui.statLabel}>Generated to date</p>
-          <p className={ui.statValue}>{generatedToDate}</p>
-          <p className={ui.statHint}>Invoices created from templates</p>
-        </div>
-      </div>
+      <p className={ui.summaryLine}>
+        <strong>{templates.length}</strong> template
+        {templates.length === 1 ? "" : "s"} in {context.workspace.name} ·{" "}
+        <strong>{activeCount}</strong> active · <strong>{dueTemplates.length}</strong>{" "}
+        due now · <strong>{totalDueInvoices}</strong> invoice
+        {totalDueInvoices === 1 ? "" : "s"} waiting to be generated ·{" "}
+        <strong>{generatedToDate}</strong> generated to date
+      </p>
 
       {totalDueInvoices > 0 && (
-        <section className={ui.panel}>
-          <h2 className={ui.panelTitle}>
+        <section className={ui.plainSection}>
+          <h2 className={ui.plainSectionTitle}>
             {dueTemplates.length} template{dueTemplates.length === 1 ? "" : "s"}{" "}
             due — {totalDueInvoices} invoice{totalDueInvoices === 1 ? "" : "s"}{" "}
             to generate
@@ -261,25 +257,63 @@ export default async function RecurringBillingPage({
       )}
 
       {templates.length === 0 && !error ? (
-        <div className={ui.empty}>
-          <p className={ui.emptyTitle}>No recurring templates yet</p>
-          <p className={ui.emptyText}>
+        <div className={ui.emptyPlain}>
+          <p className={ui.emptyPlainTitle}>No recurring templates yet</p>
+          <p className={ui.emptyPlainText}>
             Create a template below — set the client, the schedule and the line
             items once, then generate each period&rsquo;s invoice from here.
           </p>
         </div>
       ) : (
-        <div className={ui.tableWrap}>
-          <table className={ui.table}>
+        <div className={ui.dbWrap}>
+          <table className={ui.dbTable}>
+            <colgroup>
+              <col style={{ minWidth: 200 }} />
+              <col style={{ minWidth: 170 }} />
+              <col style={{ minWidth: 110 }} />
+              <col style={{ minWidth: 110 }} />
+              <col style={{ minWidth: 150 }} />
+              <col style={{ minWidth: 100 }} />
+              <col style={{ minWidth: 110 }} />
+              <col style={{ minWidth: 220 }} />
+            </colgroup>
             <thead>
               <tr>
-                <th>Template</th>
-                <th>Client</th>
-                <th style={{ textAlign: "right" }}>Per run</th>
-                <th>Frequency</th>
-                <th>Next run</th>
-                <th>Status</th>
-                <th>Generated</th>
+                <th>
+                  <span className={ui.dbTh}>
+                    <FileText size={13} /> Template
+                  </span>
+                </th>
+                <th>
+                  <span className={ui.dbTh}>
+                    <Building2 size={13} /> Client
+                  </span>
+                </th>
+                <th style={{ textAlign: "right" }}>
+                  <span className={ui.dbTh}>
+                    <Wallet size={13} /> Per run
+                  </span>
+                </th>
+                <th>
+                  <span className={ui.dbTh}>
+                    <Repeat size={13} /> Frequency
+                  </span>
+                </th>
+                <th>
+                  <span className={ui.dbTh}>
+                    <CalendarClock size={13} /> Next run
+                  </span>
+                </th>
+                <th>
+                  <span className={ui.dbTh}>
+                    <CircleDot size={13} /> Status
+                  </span>
+                </th>
+                <th>
+                  <span className={ui.dbTh}>
+                    <Hash size={13} /> Generated
+                  </span>
+                </th>
                 <th></th>
               </tr>
             </thead>
@@ -363,7 +397,7 @@ export default async function RecurringBillingPage({
                       >
                         <Link
                           href={`/control/finance/recurring/${template.id}`}
-                          className={`${ui.btnGhost} ${ui.btnSmall}`}
+                          className={ui.btnQuiet}
                         >
                           View
                         </Link>
@@ -412,10 +446,7 @@ export default async function RecurringBillingPage({
                               name="id"
                               value={template.id}
                             />
-                            <button
-                              type="submit"
-                              className={`${ui.btnGhost} ${ui.btnSmall}`}
-                            >
+                            <button type="submit" className={ui.btnQuiet}>
                               Pause
                             </button>
                           </form>
@@ -427,10 +458,7 @@ export default async function RecurringBillingPage({
                               name="id"
                               value={template.id}
                             />
-                            <button
-                              type="submit"
-                              className={`${ui.btnGhost} ${ui.btnSmall}`}
-                            >
+                            <button type="submit" className={ui.btnQuiet}>
                               Resume
                             </button>
                           </form>
@@ -442,10 +470,7 @@ export default async function RecurringBillingPage({
                               name="id"
                               value={template.id}
                             />
-                            <button
-                              type="submit"
-                              className={`${ui.btnGhost} ${ui.btnSmall}`}
-                            >
+                            <button type="submit" className={ui.btnQuiet}>
                               End
                             </button>
                           </form>
@@ -456,10 +481,7 @@ export default async function RecurringBillingPage({
                             name="id"
                             value={template.id}
                           />
-                          <button
-                            type="submit"
-                            className={`${ui.btnDanger} ${ui.btnSmall}`}
-                          >
+                          <button type="submit" className={ui.btnQuietDanger}>
                             Delete
                           </button>
                         </form>
@@ -469,12 +491,25 @@ export default async function RecurringBillingPage({
                 );
               })}
             </tbody>
+            <tfoot>
+              <tr>
+                <td colSpan={8}>
+                  <a href="#create-template" className={ui.ghostRow}>
+                    + New template
+                  </a>
+                </td>
+              </tr>
+            </tfoot>
           </table>
         </div>
       )}
 
-      <section className={ui.panel}>
-        <h2 className={ui.panelTitle}>Create a template</h2>
+      <section
+        className={ui.plainSection}
+        id="create-template"
+        style={{ scrollMarginTop: 90 }}
+      >
+        <h2 className={ui.plainSectionTitle}>Create a template</h2>
         <p className={ui.panelHint}>
           Starts empty — add line items and fine-tune the schedule on the next
           screen. The first run is scheduled for today; adjust the start date

@@ -25,6 +25,17 @@ import {
   resumeTemplate,
   updateTemplate,
 } from "../actions";
+import {
+  Building2,
+  CalendarClock,
+  CalendarDays,
+  CircleDot,
+  Folder,
+  Globe,
+  Hash,
+  Receipt,
+  Repeat,
+} from "lucide-react";
 import ui from "../../../ui/ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
@@ -144,37 +155,111 @@ export default async function RecurringTemplateDetailPage({
 
   return (
     <main className={ui.page}>
-      <header className={ui.header}>
-        <div>
-          <p className={ui.kicker}>Brand You Brain / Finance / Recurring template</p>
-          <h1 className={ui.title}>{template.name}</h1>
-          <p className={ui.subtitle}>
-            {clientName} ·{" "}
-            {FREQUENCY_OPTIONS.find((o) => o.value === template.frequency)
-              ?.label ?? template.frequency}{" "}
-            · {formatMoney(totals.totalCents, template.currency)} per run
-          </p>
+      <div className={ui.docWrap}>
+        <Link href="/control/finance/recurring" className={ui.docBack}>
+          ← All templates
+        </Link>
+        <div className={ui.docIconSlot}>
+          <Repeat size={30} strokeWidth={1.6} />
         </div>
-        <div className={ui.headerActions}>
-          <Link href="/control/finance/recurring" className={ui.btnGhost}>
-            ← All templates
-          </Link>
+        <h1 className={ui.docTitle}>{template.name}</h1>
+        <p className={ui.docSubtitle}>
+          {clientName} ·{" "}
+          {FREQUENCY_OPTIONS.find((o) => o.value === template.frequency)
+            ?.label ?? template.frequency}{" "}
+          · {formatMoney(totals.totalCents, template.currency)} per run
+        </p>
+        <div className={ui.docActions}>
           <span className={statusBadgeClass(template.status)}>
             {template.status}
           </span>
         </div>
-      </header>
 
-      {errorMessage && <div className={ui.error}>{errorMessage}</div>}
+        {errorMessage && <div className={ui.error}>{errorMessage}</div>}
 
-      <div className={ui.grid2}>
-        <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
-          <section className={ui.panel}>
-            <h2 className={ui.panelTitle}>Schedule &amp; client</h2>
-            <p className={ui.panelHint}>
-              Who gets billed, how often, and on what terms. Invoices are
-              generated as drafts with the run date as their issue date.
-            </p>
+        <div className={ui.propList}>
+          <div className={ui.propRow}>
+            <span className={ui.propLabel}>
+              <CircleDot size={15} /> Status
+            </span>
+            <span className={ui.propValue}>
+              <span className={statusBadgeClass(template.status)}>
+                {template.status}
+              </span>
+            </span>
+          </div>
+          <div className={ui.propRow}>
+            <span className={ui.propLabel}>
+              <Building2 size={15} /> Client
+            </span>
+            <span className={ui.propValue}>{clientName}</span>
+          </div>
+          <div className={ui.propRow}>
+            <span className={ui.propLabel}>
+              <Folder size={15} /> Project
+            </span>
+            <span className={ui.propValue}>
+              {template.projects?.name ?? (
+                <span className={ui.propMuted}>Empty</span>
+              )}
+            </span>
+          </div>
+          <div className={ui.propRow}>
+            <span className={ui.propLabel}>
+              <Repeat size={15} /> Frequency
+            </span>
+            <span className={ui.propValue}>
+              {FREQUENCY_OPTIONS.find((o) => o.value === template.frequency)
+                ?.label ?? template.frequency}
+            </span>
+          </div>
+          <div className={ui.propRow}>
+            <span className={ui.propLabel}>
+              <Globe size={15} /> Currency
+            </span>
+            <span className={ui.propValue}>{template.currency}</span>
+          </div>
+          <div className={ui.propRow}>
+            <span className={ui.propLabel}>
+              <CalendarClock size={15} /> Next run
+            </span>
+            <span className={ui.propValue}>
+              {template.status === "ended" ? (
+                <span className={ui.propMuted}>Empty</span>
+              ) : isDue ? (
+                <span style={{ color: "#D92D20" }}>
+                  {template.next_run_date} · due
+                  {duePeriods > 1 ? ` (${duePeriods} periods)` : ""}
+                </span>
+              ) : (
+                template.next_run_date
+              )}
+            </span>
+          </div>
+          <div className={ui.propRow}>
+            <span className={ui.propLabel}>
+              <Hash size={15} /> Invoices generated
+            </span>
+            <span className={ui.propValue}>{template.generated_count}</span>
+          </div>
+          <div className={ui.propRow}>
+            <span className={ui.propLabel}>
+              <CalendarDays size={15} /> Last generated
+            </span>
+            <span className={ui.propValue}>
+              {template.last_generated_at
+                ? new Date(template.last_generated_at).toLocaleString()
+                : "Never"}
+            </span>
+          </div>
+        </div>
+
+        <section className={ui.docSection}>
+          <h2 className={ui.docSectionTitle}>Schedule &amp; client</h2>
+          <p className={ui.docSectionHint}>
+            Who gets billed, how often, and on what terms. Invoices are
+            generated as drafts with the run date as their issue date.
+          </p>
             <form action={updateTemplate} className={ui.form}>
               <input type="hidden" name="id" value={template.id} />
               <label className={ui.field}>
@@ -319,21 +404,33 @@ export default async function RecurringTemplateDetailPage({
             </form>
           </section>
 
-          <section className={ui.panel}>
-            <h2 className={ui.panelTitle}>Line items</h2>
-            <p className={ui.panelHint}>
-              What every generated invoice charges for.
-            </p>
+        <section className={ui.docSection}>
+          <h2 className={ui.docSectionTitle}>Line items</h2>
+          <p className={ui.docSectionHint}>
+            What every generated invoice charges for.
+          </p>
             {items.length === 0 ? (
               <p className={ui.cellMuted}>
                 No line items yet — a template without items cannot generate
                 an invoice.
               </p>
             ) : (
-              <table className={ui.table}>
+              <div className={ui.dbWrap}>
+              <table className={ui.dbTable}>
+                <colgroup>
+                  <col style={{ minWidth: 220 }} />
+                  <col style={{ minWidth: 70 }} />
+                  <col style={{ minWidth: 110 }} />
+                  <col style={{ minWidth: 110 }} />
+                  <col style={{ minWidth: 90 }} />
+                </colgroup>
                 <thead>
                   <tr>
-                    <th>Item</th>
+                    <th>
+                      <span className={ui.dbTh}>
+                        <Receipt size={13} /> Item
+                      </span>
+                    </th>
                     <th style={{ textAlign: "right" }}>Qty</th>
                     <th style={{ textAlign: "right" }}>Unit price</th>
                     <th style={{ textAlign: "right" }}>Amount</th>
@@ -373,10 +470,7 @@ export default async function RecurringTemplateDetailPage({
                             name="item_index"
                             value={index}
                           />
-                          <button
-                            type="submit"
-                            className={`${ui.btnDanger} ${ui.btnSmall}`}
-                          >
+                          <button type="submit" className={ui.btnQuietDanger}>
                             Remove
                           </button>
                         </form>
@@ -385,6 +479,7 @@ export default async function RecurringTemplateDetailPage({
                   ))}
                 </tbody>
               </table>
+              </div>
             )}
 
             <form
@@ -445,52 +540,15 @@ export default async function RecurringTemplateDetailPage({
                 </button>
               </div>
             </form>
-          </section>
-        </div>
+        </section>
 
-        <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
-          <section className={ui.panel}>
-            <h2 className={ui.panelTitle}>
-              Generation{" "}
-              <span className={statusBadgeClass(template.status)}>
-                {template.status}
-              </span>
-            </h2>
-            <p className={ui.panelHint}>
-              Invoices are created from this page, under your sign-in — there
-              is no background billing job yet, so nothing is generated
-              automatically.
-            </p>
-            <div className={ui.listRow}>
-              <span className={ui.cellMuted}>Next run</span>
-              <span>
-                {template.status === "ended" ? (
-                  "—"
-                ) : isDue ? (
-                  <span style={{ color: "#D92D20" }}>
-                    {template.next_run_date} · due
-                    {duePeriods > 1 ? ` (${duePeriods} periods)` : ""}
-                  </span>
-                ) : (
-                  template.next_run_date
-                )}
-              </span>
-            </div>
-            <div className={ui.listRow}>
-              <span className={ui.cellMuted}>Invoices generated</span>
-              <span className={ui.cellStrong}>{template.generated_count}</span>
-            </div>
-            <div className={ui.listRow}>
-              <span className={ui.cellMuted}>Last generated</span>
-              <span>
-                {template.last_generated_at
-                  ? new Date(template.last_generated_at).toLocaleString()
-                  : "Never"}
-              </span>
-            </div>
-
-            <hr className={ui.divider} />
-
+        <section className={ui.docSection}>
+          <h2 className={ui.docSectionTitle}>Generation</h2>
+          <p className={ui.docSectionHint}>
+            Invoices are created from this page, under your sign-in — there
+            is no background billing job yet, so nothing is generated
+            automatically.
+          </p>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
               {template.status === "active" &&
                 (isDue && hasBillableItems ? (
@@ -530,10 +588,7 @@ export default async function RecurringTemplateDetailPage({
                 <form action={pauseTemplate}>
                   <input type="hidden" name="id" value={template.id} />
                   <input type="hidden" name="from_detail" value="1" />
-                  <button
-                    type="submit"
-                    className={`${ui.btnGhost} ${ui.btnSmall}`}
-                  >
+                  <button type="submit" className={ui.btnQuiet}>
                     Pause
                   </button>
                 </form>
@@ -542,10 +597,7 @@ export default async function RecurringTemplateDetailPage({
                 <form action={resumeTemplate}>
                   <input type="hidden" name="id" value={template.id} />
                   <input type="hidden" name="from_detail" value="1" />
-                  <button
-                    type="submit"
-                    className={`${ui.btnGhost} ${ui.btnSmall}`}
-                  >
+                  <button type="submit" className={ui.btnQuiet}>
                     Resume
                   </button>
                 </form>
@@ -554,20 +606,14 @@ export default async function RecurringTemplateDetailPage({
                 <form action={endTemplate}>
                   <input type="hidden" name="id" value={template.id} />
                   <input type="hidden" name="from_detail" value="1" />
-                  <button
-                    type="submit"
-                    className={`${ui.btnGhost} ${ui.btnSmall}`}
-                  >
+                  <button type="submit" className={ui.btnQuiet}>
                     End
                   </button>
                 </form>
               )}
               <form action={deleteTemplate}>
                 <input type="hidden" name="id" value={template.id} />
-                <button
-                  type="submit"
-                  className={`${ui.btnDanger} ${ui.btnSmall}`}
-                >
+                <button type="submit" className={ui.btnQuietDanger}>
                   Delete
                 </button>
               </form>
@@ -586,12 +632,12 @@ export default async function RecurringTemplateDetailPage({
             )}
           </section>
 
-          <section className={ui.panel}>
-            <h2 className={ui.panelTitle}>Per-run totals</h2>
-            <p className={ui.panelHint}>
-              What one generated invoice will total, from the line items and
-              tax rate.
-            </p>
+        <section className={ui.docSection}>
+          <h2 className={ui.docSectionTitle}>Per-run totals</h2>
+          <p className={ui.docSectionHint}>
+            What one generated invoice will total, from the line items and
+            tax rate.
+          </p>
             <div className={ui.listRow}>
               <span className={ui.cellMuted}>Subtotal</span>
               <span className={ui.mono}>
@@ -619,8 +665,7 @@ export default async function RecurringTemplateDetailPage({
                 {formatMoney(totals.totalCents, template.currency)}
               </span>
             </div>
-          </section>
-        </div>
+        </section>
       </div>
     </main>
   );

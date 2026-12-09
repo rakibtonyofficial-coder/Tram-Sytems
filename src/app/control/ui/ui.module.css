@@ -677,6 +677,36 @@
   color: var(--tc-text);
   font-weight: 650;
 }
+
+/* ---------- Big plain figures (Finance / Analytics summaries) ----------
+   The dashboard's plain-language money figures, in the UI kit:
+   a muted label, one large display number, a short sub-line.
+   Used where stat-card grids used to sit. */
+.bigFigures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 18px 36px;
+}
+.bigFigureLabel {
+  font-size: 13.5px;
+  color: var(--tc-muted);
+  margin: 0 0 2px;
+}
+.bigFigureValue {
+  font-family: var(--font-display), "Plus Jakarta Sans", Inter, sans-serif;
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+  color: var(--tc-text);
+  margin: 0;
+}
+.bigFigureSub {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--tc-muted);
+  margin: 4px 0 0;
+}
 .emptyPlain {
   padding: 28px 2px;
 }

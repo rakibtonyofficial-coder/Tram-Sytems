@@ -12,6 +12,15 @@ import type {
   WorkspaceMembership,
   WorkspaceRole,
 } from "@/types/control/workspace";
+import {
+  CircleDot,
+  Clock,
+  Hash,
+  Network,
+  Tag,
+  User,
+  Users,
+} from "lucide-react";
 import ui from "../../ui/ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
@@ -182,26 +191,38 @@ export default async function PeoplePage({
     }
   }
 
+  const totalOpen = memberRows.reduce(
+    (sum, member) => sum + (openCount.get(member.user_id) ?? 0),
+    0
+  );
+  const totalOverdue = memberRows.reduce(
+    (sum, member) => sum + (overdueCount.get(member.user_id) ?? 0),
+    0
+  );
+
   return (
     <main className={ui.page}>
-      <header className={ui.header}>
-        <div>
-          <p className={ui.kicker}>Brand You Brain / Team / People</p>
-          <h1 className={ui.title}>
-            People, <em>at a glance.</em>
-          </h1>
-          <p className={ui.subtitle}>
-            Everyone in {context.workspace.name} — employees, freelancers
-            and contractors — with this week&apos;s load against their
-            capacity.
-          </p>
+      <div className={ui.pageHead}>
+        <div className={ui.pageHeadMain}>
+          <span className={ui.pageHeadIcon}>
+            <Users size={19} strokeWidth={1.8} />
+          </span>
+          <h1 className={ui.pageHeadTitle}>People</h1>
         </div>
         <div className={ui.headerActions}>
           <Link href="/control/team/departments" className={ui.btnGhost}>
             Departments →
           </Link>
         </div>
-      </header>
+      </div>
+
+      <p className={ui.summaryLine}>
+        <strong>{memberRows.length}</strong> people in{" "}
+        {context.workspace.name} — employees, freelancers and contractors,
+        with this week&apos;s load against their capacity ·{" "}
+        <strong>{totalOpen}</strong> open tasks across the team ·{" "}
+        <strong>{totalOverdue}</strong> overdue
+      </p>
 
       {!peopleReady && (
         <div className={ui.notice}>
@@ -218,16 +239,48 @@ export default async function PeoplePage({
         </div>
       )}
 
-      <div className={ui.tableWrap}>
-        <table className={ui.table}>
+      <div className={ui.dbWrap}>
+        <table className={ui.dbTable}>
+          <colgroup>
+            <col style={{ minWidth: 220 }} />
+            <col style={{ minWidth: 110 }} />
+            <col style={{ minWidth: 120 }} />
+            <col style={{ minWidth: 150 }} />
+            <col style={{ minWidth: 130 }} />
+            <col style={{ minWidth: 220 }} />
+          </colgroup>
           <thead>
             <tr>
-              <th>Person</th>
-              <th>Role</th>
-              <th>Type</th>
-              <th>Department</th>
-              <th>Open tasks</th>
-              <th>This week vs capacity</th>
+              <th>
+                <span className={ui.dbTh}>
+                  <User size={13} /> Person
+                </span>
+              </th>
+              <th>
+                <span className={ui.dbTh}>
+                  <CircleDot size={13} /> Role
+                </span>
+              </th>
+              <th>
+                <span className={ui.dbTh}>
+                  <Tag size={13} /> Type
+                </span>
+              </th>
+              <th>
+                <span className={ui.dbTh}>
+                  <Network size={13} /> Department
+                </span>
+              </th>
+              <th>
+                <span className={ui.dbTh}>
+                  <Hash size={13} /> Open tasks
+                </span>
+              </th>
+              <th>
+                <span className={ui.dbTh}>
+                  <Clock size={13} /> This week vs capacity
+                </span>
+              </th>
             </tr>
           </thead>
           <tbody>

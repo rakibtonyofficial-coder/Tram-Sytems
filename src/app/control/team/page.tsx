@@ -1,6 +1,7 @@
 import { getWorkspaceContext } from "@/lib/control/workspace";
 import { createClient } from "@/lib/supabase/server";
 import type {
+  MemberType,
   WorkspaceInvite,
   WorkspaceMembership,
   WorkspaceRole,
@@ -12,6 +13,16 @@ import {
   revokeInvite,
 } from "./actions";
 import ComingSoonStrip from "../ui/coming-soon";
+import {
+  CalendarDays,
+  CircleDot,
+  Link2,
+  Mail,
+  Network,
+  Tag,
+  User,
+  Users,
+} from "lucide-react";
 import ui from "../ui/ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
@@ -50,6 +61,28 @@ function roleBadgeClass(role: WorkspaceRole): string {
   }
 }
 
+function typeBadgeClass(type: MemberType): string {
+  switch (type) {
+    case "freelancer":
+      return ui.badgeAmber;
+    case "contractor":
+      return ui.badgeGreen;
+    default:
+      return "";
+  }
+}
+
+const TYPE_LABELS: Record<MemberType, string> = {
+  employee: "Employee",
+  freelancer: "Freelancer",
+  contractor: "Contractor",
+};
+
+type MemberRow = WorkspaceMembership & {
+  member_type: MemberType;
+  department_id: string | null;
+};
+
 function formatDate(value: string): string {
   return new Date(value).toLocaleDateString(undefined, {
     year: "numeric",
@@ -69,15 +102,54 @@ export default async function TeamPage({
 
   const canManage = context.role === "owner" || context.role === "admin";
 
-  // Members of this workspace.
-  const { data: memberRows, error: membersError } = await supabase
+  // Members of this workspace. The select degrades to the base
+  // columns when the People migration has not run yet (same pattern
+  // as the People page), so Type and Department read as defaults
+  // instead of breaking the page.
+  let peopleReady = true;
+  let members: MemberRow[] = [];
+  let membersError = false;
+  const fullMembers = await supabase
     .from("workspace_members")
-    .select("id, workspace_id, user_id, role, created_at")
+    .select(
+      "id, workspace_id, user_id, role, created_at, member_type, department_id"
+    )
     .eq("workspace_id", context.workspace.id)
     .order("created_at", { ascending: true })
     .limit(200);
+  if (fullMembers.error) {
+    peopleReady = false;
+    const baseMembers = await supabase
+      .from("workspace_members")
+      .select("id, workspace_id, user_id, role, created_at")
+      .eq("workspace_id", context.workspace.id)
+      .order("created_at", { ascending: true })
+      .limit(200);
+    // The "tables not live" notice only fires when even the base
+    // query fails — a missing People column alone must not show it.
+    membersError = baseMembers.error != null;
+    members = ((baseMembers.data ?? []) as WorkspaceMembership[]).map(
+      (row) => ({
+        ...row,
+        member_type: "employee" as MemberType,
+        department_id: null,
+      })
+    );
+  } else {
+    members = (fullMembers.data ?? []) as MemberRow[];
+  }
 
-  const members = (memberRows ?? []) as WorkspaceMembership[];
+  // Department names for the members table.
+  const departmentName = new Map<string, string>();
+  if (peopleReady) {
+    const { data: departmentRows } = await supabase
+      .from("departments")
+      .select("id, name")
+      .eq("workspace_id", context.workspace.id);
+    for (const row of departmentRows ?? []) {
+      departmentName.set(row.id as string, row.name as string);
+    }
+  }
 
   // Display names from profiles (emails are not exposed there).
   const { data: profileRows } = await supabase
@@ -113,18 +185,22 @@ export default async function TeamPage({
 
   return (
     <main className={ui.page}>
-      <header className={ui.header}>
-        <div>
-          <p className={ui.kicker}>Brand You Brain / Team</p>
-          <h1 className={ui.title}>
-            Team, <em>aligned.</em>
-          </h1>
-          <p className={ui.subtitle}>
-            {members.length} member{members.length === 1 ? "" : "s"} in{" "}
-            {context.workspace.name}
-          </p>
+      <div className={ui.pageHead}>
+        <div className={ui.pageHeadMain}>
+          <span className={ui.pageHeadIcon}>
+            <Users size={19} strokeWidth={1.8} />
+          </span>
+          <h1 className={ui.pageHeadTitle}>Team</h1>
         </div>
-      </header>
+      </div>
+
+      <p className={ui.summaryLine}>
+        <strong>{members.length}</strong> member
+        {members.length === 1 ? "" : "s"} in {context.workspace.name}
+        {canManage && pendingInvites.length > 0
+          ? ` · ${pendingInvites.length} invite${pendingInvites.length === 1 ? "" : "s"} waiting to be accepted`
+          : ""}
+      </p>
 
       {membersError && (
         <div className={ui.notice}>
@@ -145,20 +221,50 @@ export default async function TeamPage({
 
       <ComingSoonStrip />
 
-      <section>
-        <h2 className={ui.panelTitle}>Members</h2>
+      <section className={ui.plainSection}>
+        <h2 className={ui.plainSectionTitle}>Members</h2>
         <p className={ui.panelHint}>
           {canManage
             ? "Owners and admins can change roles and remove members. The workspace owner is protected."
             : "You can see everyone in this workspace. Roles are managed by the workspace owner and admins."}
         </p>
-        <div className={ui.tableWrap}>
-          <table className={ui.table}>
+        <div className={ui.dbWrap}>
+          <table className={ui.dbTable}>
+            <colgroup>
+              <col style={{ minWidth: 200 }} />
+              <col style={{ minWidth: 110 }} />
+              <col style={{ minWidth: 120 }} />
+              <col style={{ minWidth: 150 }} />
+              <col style={{ minWidth: 120 }} />
+              {canManage && <col style={{ minWidth: 260 }} />}
+            </colgroup>
             <thead>
               <tr>
-                <th>Name</th>
-                <th>Role</th>
-                <th>Joined</th>
+                <th>
+                  <span className={ui.dbTh}>
+                    <User size={13} /> Name
+                  </span>
+                </th>
+                <th>
+                  <span className={ui.dbTh}>
+                    <CircleDot size={13} /> Role
+                  </span>
+                </th>
+                <th>
+                  <span className={ui.dbTh}>
+                    <Tag size={13} /> Type
+                  </span>
+                </th>
+                <th>
+                  <span className={ui.dbTh}>
+                    <Network size={13} /> Department
+                  </span>
+                </th>
+                <th>
+                  <span className={ui.dbTh}>
+                    <CalendarDays size={13} /> Joined
+                  </span>
+                </th>
                 {canManage && <th>Manage</th>}
               </tr>
             </thead>
@@ -178,6 +284,19 @@ export default async function TeamPage({
                       <span className={`${ui.badge} ${roleBadgeClass(member.role)}`}>
                         {member.role}
                       </span>
+                    </td>
+                    <td>
+                      <span
+                        className={`${ui.badge} ${typeBadgeClass(member.member_type)}`}
+                      >
+                        {TYPE_LABELS[member.member_type]}
+                      </span>
+                    </td>
+                    <td className={ui.cellMuted}>
+                      {member.department_id
+                        ? (departmentName.get(member.department_id) ??
+                          "Department")
+                        : "—"}
                     </td>
                     <td className={ui.cellMuted}>{formatDate(member.created_at)}</td>
                     {canManage && (
@@ -203,10 +322,7 @@ export default async function TeamPage({
                                   </option>
                                 ))}
                               </select>
-                              <button
-                                type="submit"
-                                className={`${ui.btnGhost} ${ui.btnSmall}`}
-                              >
+                              <button type="submit" className={ui.btnQuiet}>
                                 Save
                               </button>
                             </form>
@@ -216,10 +332,7 @@ export default async function TeamPage({
                                 name="membership_id"
                                 value={member.id}
                               />
-                              <button
-                                type="submit"
-                                className={`${ui.btnDanger} ${ui.btnSmall}`}
-                              >
+                              <button type="submit" className={ui.btnQuietDanger}>
                                 Remove
                               </button>
                             </form>
@@ -241,8 +354,8 @@ export default async function TeamPage({
 
       {canManage ? (
         <>
-          <section className={ui.panel}>
-            <h2 className={ui.panelTitle}>Invite a team member</h2>
+          <section className={ui.plainSection}>
+            <h2 className={ui.plainSectionTitle}>Invite a team member</h2>
             <p className={ui.panelHint}>
               Create an invite and share the link with them. The link works for
               7 days and can only be accepted by the person whose account email
@@ -280,29 +393,52 @@ export default async function TeamPage({
             </form>
           </section>
 
-          <section>
-            <h2 className={ui.panelTitle}>Pending invites</h2>
+          <section className={ui.plainSection}>
+            <h2 className={ui.plainSectionTitle}>Pending invites</h2>
             <p className={ui.panelHint}>
               Share the link with the invited person. Revoking a link stops it
               from being accepted.
             </p>
             {pendingInvites.length === 0 ? (
-              <div className={ui.empty}>
-                <p className={ui.emptyTitle}>No pending invites</p>
-                <p className={ui.emptyText}>
+              <div className={ui.emptyPlain}>
+                <p className={ui.emptyPlainTitle}>No pending invites</p>
+                <p className={ui.emptyPlainText}>
                   Invites you create will appear here with their shareable
                   links.
                 </p>
               </div>
             ) : (
-              <div className={ui.tableWrap}>
-                <table className={ui.table}>
+              <div className={ui.dbWrap}>
+                <table className={ui.dbTable}>
+                  <colgroup>
+                    <col style={{ minWidth: 200 }} />
+                    <col style={{ minWidth: 110 }} />
+                    <col style={{ minWidth: 320 }} />
+                    <col style={{ minWidth: 120 }} />
+                    <col style={{ minWidth: 90 }} />
+                  </colgroup>
                   <thead>
                     <tr>
-                      <th>Email</th>
-                      <th>Role</th>
-                      <th>Invite link</th>
-                      <th>Expires</th>
+                      <th>
+                        <span className={ui.dbTh}>
+                          <Mail size={13} /> Email
+                        </span>
+                      </th>
+                      <th>
+                        <span className={ui.dbTh}>
+                          <CircleDot size={13} /> Role
+                        </span>
+                      </th>
+                      <th>
+                        <span className={ui.dbTh}>
+                          <Link2 size={13} /> Invite link
+                        </span>
+                      </th>
+                      <th>
+                        <span className={ui.dbTh}>
+                          <CalendarDays size={13} /> Expires
+                        </span>
+                      </th>
                       <th></th>
                     </tr>
                   </thead>
@@ -330,10 +466,7 @@ export default async function TeamPage({
                         <td>
                           <form action={revokeInvite}>
                             <input type="hidden" name="id" value={invite.id} />
-                            <button
-                              type="submit"
-                              className={`${ui.btnDanger} ${ui.btnSmall}`}
-                            >
+                            <button type="submit" className={ui.btnQuietDanger}>
                               Revoke
                             </button>
                           </form>
@@ -347,17 +480,39 @@ export default async function TeamPage({
           </section>
 
           {inviteHistory.length > 0 && (
-            <section>
-              <h2 className={ui.panelTitle}>Invite history</h2>
+            <section className={ui.plainSection}>
+              <h2 className={ui.plainSectionTitle}>Invite history</h2>
               <p className={ui.panelHint}>The most recent completed invites.</p>
-              <div className={ui.tableWrap}>
-                <table className={ui.table}>
+              <div className={ui.dbWrap}>
+                <table className={ui.dbTable}>
+                  <colgroup>
+                    <col style={{ minWidth: 220 }} />
+                    <col style={{ minWidth: 110 }} />
+                    <col style={{ minWidth: 120 }} />
+                    <col style={{ minWidth: 130 }} />
+                  </colgroup>
                   <thead>
                     <tr>
-                      <th>Email</th>
-                      <th>Role</th>
-                      <th>Status</th>
-                      <th>Invited</th>
+                      <th>
+                        <span className={ui.dbTh}>
+                          <Mail size={13} /> Email
+                        </span>
+                      </th>
+                      <th>
+                        <span className={ui.dbTh}>
+                          <CircleDot size={13} /> Role
+                        </span>
+                      </th>
+                      <th>
+                        <span className={ui.dbTh}>
+                          <CircleDot size={13} /> Status
+                        </span>
+                      </th>
+                      <th>
+                        <span className={ui.dbTh}>
+                          <CalendarDays size={13} /> Invited
+                        </span>
+                      </th>
                     </tr>
                   </thead>
                   <tbody>

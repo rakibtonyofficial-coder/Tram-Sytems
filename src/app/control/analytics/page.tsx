@@ -8,6 +8,16 @@ import {
   loadAnalyticsOverview,
   type AnalyticsPreset,
 } from "./compute";
+import {
+  Building2,
+  CalendarClock,
+  ChartColumn,
+  CircleDot,
+  Clock,
+  Hash,
+  User,
+  Wallet,
+} from "lucide-react";
 import styles from "../ui/ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
@@ -91,24 +101,19 @@ export default async function AnalyticsOverviewPage({
 
   return (
     <div className={styles.page}>
-      <header className={styles.header}>
-        <div>
-          <p className={styles.kicker}>Analytics</p>
-          <h1 className={styles.title}>
-            Analytics, <em>the whole business.</em>
-          </h1>
-          <p className={styles.subtitle}>
-            Sales, clients, projects, team and finance for{" "}
-            {context.workspace.name} — {data.periodLabel}. Every number is
-            computed from live records, and every estimate says so.
-          </p>
+      <div className={styles.pageHead}>
+        <div className={styles.pageHeadMain}>
+          <span className={styles.pageHeadIcon}>
+            <ChartColumn size={19} strokeWidth={1.8} />
+          </span>
+          <h1 className={styles.pageHeadTitle}>Analytics</h1>
         </div>
         <div className={styles.headerActions}>
           <form method="get" action="/control/analytics" className={styles.toolbar}>
             <select
               name="range"
               defaultValue={preset}
-              className={styles.select}
+              className={styles.quietSelect}
               aria-label="Analytics period"
             >
               {ANALYTICS_PRESETS.map((option) => (
@@ -117,72 +122,47 @@ export default async function AnalyticsOverviewPage({
                 </option>
               ))}
             </select>
-            <button type="submit" className={`${styles.btnPrimary} ${styles.btnSmall}`}>
+            <button type="submit" className={styles.btnPrimary}>
               Apply
             </button>
           </form>
         </div>
-      </header>
+      </div>
+
+      <p className={styles.summaryLine}>
+        Sales, clients, projects, team and finance for{" "}
+        <strong>{context.workspace.name}</strong> — {data.periodLabel}.
+        Every number is computed from live records, and every estimate
+        says so.
+      </p>
 
       {/* ---------- Sales ---------- */}
-      <section className={styles.panel}>
-        <h2 className={styles.panelTitle}>Sales</h2>
+      <section className={styles.plainSection}>
+        <h2 className={styles.plainSectionTitle}>Sales</h2>
         <p className={styles.panelHint}>
           Lead and deal movement in the selected period. Won and lost are
           counted when the deal was decided — see the note at the bottom
           for how decision dates are derived.
         </p>
-        <div className={styles.stats}>
-          <div className={styles.stat}>
-            <p className={styles.statLabel}>New leads</p>
-            <p className={styles.statValue}>{data.newLeads}</p>
-            <p className={styles.statHint}>
-              Contacts created in this period at the lead stage.
-            </p>
-          </div>
-          <div className={styles.stat}>
-            <p className={styles.statLabel}>New contacts</p>
-            <p className={styles.statValue}>{data.newContacts}</p>
-            <p className={styles.statHint}>
-              All contacts created in this period, every stage.
-            </p>
-          </div>
-          <div className={styles.stat}>
-            <p className={styles.statLabel}>Deals created</p>
-            <p className={styles.statValue}>{data.dealsCreated}</p>
-            <p className={styles.statHint}>Deals opened in this period.</p>
-          </div>
-          <div className={styles.stat}>
-            <p className={styles.statLabel}>Deals won</p>
-            <p className={styles.statValue}>{data.dealsWon}</p>
-            <p className={styles.statHint}>
-              Decided as won in this period. {data.dealsLost} lost in the
-              same period.
-            </p>
-          </div>
-          <div className={styles.stat}>
-            <p className={styles.statLabel}>Win rate</p>
-            <p className={styles.statValue}>{percent(data.winRate)}</p>
-            <p className={styles.statHint}>
-              {data.winRate == null
-                ? "No deals were decided in this period."
-                : `Won out of ${data.dealsWon + data.dealsLost} decided deals.`}
-            </p>
-          </div>
-          <div className={styles.stat}>
-            <p className={styles.statLabel}>Avg sales cycle</p>
-            <p className={styles.statValue}>
-              {data.avgSalesCycleDays == null
-                ? "—"
-                : `${data.avgSalesCycleDays.toFixed(1)} days`}
-            </p>
-            <p className={styles.statHint}>
-              {data.avgSalesCycleDays == null
-                ? "No deals won in this period to measure."
-                : "Creation to decision, averaged over deals won in this period."}
-            </p>
-          </div>
-        </div>
+        <p className={styles.summaryLine}>
+          New leads <strong>{data.newLeads}</strong> (contacts created at
+          the lead stage) · New contacts <strong>{data.newContacts}</strong>{" "}
+          · Deals created <strong>{data.dealsCreated}</strong> · Deals won{" "}
+          <strong>{data.dealsWon}</strong> ({data.dealsLost} lost in the
+          same period) · Win rate <strong>{percent(data.winRate)}</strong>
+          {data.winRate == null
+            ? " (no deals were decided in this period)"
+            : ` (won out of ${data.dealsWon + data.dealsLost} decided deals)`}{" "}
+          · Average sales cycle{" "}
+          <strong>
+            {data.avgSalesCycleDays == null
+              ? "—"
+              : `${data.avgSalesCycleDays.toFixed(1)} days`}
+          </strong>
+          {data.avgSalesCycleDays == null
+            ? " (no deals won in this period to measure)"
+            : " (creation to decision, averaged over deals won)"}
+        </p>
         <p className={styles.panelHint}>
           Open pipeline now:{" "}
           <strong>
@@ -203,66 +183,69 @@ export default async function AnalyticsOverviewPage({
       </section>
 
       {/* ---------- Clients ---------- */}
-      <section className={styles.panel}>
-        <h2 className={styles.panelTitle}>Clients</h2>
+      <section className={styles.plainSection}>
+        <h2 className={styles.plainSectionTitle}>Clients</h2>
         <p className={styles.panelHint}>
           New business won and the money clients actually paid in this
           period.
         </p>
-        <div className={styles.stats}>
-          <div className={styles.stat}>
-            <p className={styles.statLabel}>New companies</p>
-            <p className={styles.statValue}>{data.newCompanies}</p>
-            <p className={styles.statHint}>Companies created in this period.</p>
-          </div>
-          <div className={styles.stat}>
-            <p className={styles.statLabel}>New clients won</p>
-            <p className={styles.statValue}>{data.newClientsWon}</p>
-            <p className={styles.statHint}>
-              Distinct companies (or contacts, where a deal has no company)
-              behind deals won in this period.
-            </p>
-          </div>
-          <div className={styles.stat}>
-            <p className={styles.statLabel}>Outstanding balances</p>
-            <p className={styles.statValue}>{money(data.outstandingHeadlineCents)}</p>
-            <p className={styles.statHint}>
-              Owed on issued invoices right now, in {currency}.
-              {othersText(
-                data.outstandingOthers.map((o) => ({
-                  currency: o.currency,
-                  cents: o.cents,
-                })),
-              )}
-            </p>
-          </div>
-        </div>
-        <h3 className={styles.panelTitle}>Top clients by collected revenue</h3>
+        <p className={styles.summaryLine}>
+          New companies <strong>{data.newCompanies}</strong> · New clients
+          won <strong>{data.newClientsWon}</strong> (distinct companies, or
+          contacts where a deal has no company, behind deals won) ·
+          Outstanding balances{" "}
+          <strong>{money(data.outstandingHeadlineCents)}</strong> (owed on
+          issued invoices right now, in {currency})
+          {othersText(
+            data.outstandingOthers.map((o) => ({
+              currency: o.currency,
+              cents: o.cents,
+            })),
+          )}
+        </p>
+        <h3 className={styles.panelTitle} style={{ marginTop: 18 }}>
+          Top clients by collected revenue
+        </h3>
         {data.topClients.length === 0 ? (
           <p className={styles.panelHint}>
             No payments collected in this period yet.
           </p>
         ) : (
-          <table className={styles.table}>
-            <thead>
-              <tr>
-                <th>Client</th>
-                <th>Collected</th>
-                <th>Share</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.topClients.map((row) => (
-                <tr key={row.name}>
-                  <td className={styles.cellStrong}>{row.name}</td>
-                  <td>{money(row.collectedCents)}</td>
-                  <td>
-                    <ShareBar share={row.share} />
-                  </td>
+          <div className={styles.dbWrap}>
+            <table className={styles.dbTable}>
+              <colgroup>
+                <col style={{ minWidth: 200 }} />
+                <col style={{ minWidth: 130 }} />
+                <col style={{ minWidth: 130 }} />
+              </colgroup>
+              <thead>
+                <tr>
+                  <th>
+                    <span className={styles.dbTh}>
+                      <Building2 size={13} /> Client
+                    </span>
+                  </th>
+                  <th>
+                    <span className={styles.dbTh}>
+                      <Wallet size={13} /> Collected
+                    </span>
+                  </th>
+                  <th>Share</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {data.topClients.map((row) => (
+                  <tr key={row.name}>
+                    <td className={styles.cellStrong}>{row.name}</td>
+                    <td>{money(row.collectedCents)}</td>
+                    <td>
+                      <ShareBar share={row.share} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
         <p className={styles.panelHint}>
           Payments collected in this period, in {currency}, grouped by the
@@ -272,51 +255,31 @@ export default async function AnalyticsOverviewPage({
       </section>
 
       {/* ---------- Projects ---------- */}
-      <section className={styles.panel}>
-        <h2 className={styles.panelTitle}>Projects</h2>
+      <section className={styles.plainSection}>
+        <h2 className={styles.plainSectionTitle}>Projects</h2>
         <p className={styles.panelHint}>
           Delivery health: what is running now, what finished in this
           period, and how budgets are holding up.
         </p>
-        <div className={styles.stats}>
-          <div className={styles.stat}>
-            <p className={styles.statLabel}>Active projects</p>
-            <p className={styles.statValue}>{data.activeProjects}</p>
-            <p className={styles.statHint}>
-              {data.projectStatusBreakdown.length === 0
-                ? "No projects yet."
-                : data.projectStatusBreakdown
-                    .map(
-                      (row) =>
-                        `${STATUS_LABELS[row.status] ?? row.status} ${row.count}`,
-                    )
-                    .join(" · ")}
-            </p>
-          </div>
-          <div className={styles.stat}>
-            <p className={styles.statLabel}>Completed in period</p>
-            <p className={styles.statValue}>{data.projectsCompletedInPeriod}</p>
-            <p className={styles.statHint}>
-              Projects in the completed status, last updated in this period.
-            </p>
-          </div>
-          <div className={styles.stat}>
-            <p className={styles.statLabel}>Overdue projects</p>
-            <p className={styles.statValue}>{data.overdueProjects}</p>
-            <p className={styles.statHint}>
-              Past their due date and not completed, cancelled or archived.
-            </p>
-          </div>
-          <div className={styles.stat}>
-            <p className={styles.statLabel}>Completion rate</p>
-            <p className={styles.statValue}>{percent(data.completionRate)}</p>
-            <p className={styles.statHint}>
-              {data.completionRate == null
-                ? "No projects finished (completed or cancelled) in this period."
-                : "Completed out of projects finished in this period (completed + cancelled)."}
-            </p>
-          </div>
-        </div>
+        <p className={styles.summaryLine}>
+          Active projects <strong>{data.activeProjects}</strong>
+          {data.projectStatusBreakdown.length === 0
+            ? " (no projects yet)"
+            : ` (${data.projectStatusBreakdown
+                .map(
+                  (row) =>
+                    `${STATUS_LABELS[row.status] ?? row.status} ${row.count}`,
+                )
+                .join(" · ")})`}{" "}
+          · Completed in period{" "}
+          <strong>{data.projectsCompletedInPeriod}</strong> · Overdue
+          projects <strong>{data.overdueProjects}</strong> (past their due
+          date and not completed, cancelled or archived) · Completion rate{" "}
+          <strong>{percent(data.completionRate)}</strong>
+          {data.completionRate == null
+            ? " (no projects finished — completed or cancelled — in this period)"
+            : " (completed out of projects finished: completed + cancelled)"}
+        </p>
         <p className={styles.panelHint}>
           {!data.budgetReady ? (
             <>
@@ -352,50 +315,59 @@ export default async function AnalyticsOverviewPage({
       </section>
 
       {/* ---------- Team ---------- */}
-      <section className={styles.panel}>
-        <h2 className={styles.panelTitle}>Team</h2>
+      <section className={styles.plainSection}>
+        <h2 className={styles.plainSectionTitle}>Team</h2>
         <p className={styles.panelHint}>
           Work finished in this period, what is late right now, and the
           time behind it.
         </p>
-        <div className={styles.stats}>
-          <div className={styles.stat}>
-            <p className={styles.statLabel}>Tasks completed</p>
-            <p className={styles.statValue}>{data.tasksCompletedInPeriod}</p>
-            <p className={styles.statHint}>
-              Top-level tasks marked done in this period.
-            </p>
-          </div>
-          <div className={styles.stat}>
-            <p className={styles.statLabel}>Overdue tasks</p>
-            <p className={styles.statValue}>{data.overdueTasks}</p>
-            <p className={styles.statHint}>
-              Past their due date and still open, right now.
-            </p>
-          </div>
-          <div className={styles.stat}>
-            <p className={styles.statLabel}>Time logged</p>
-            <p className={styles.statValue}>
-              {formatMinutes(data.minutesLoggedInPeriod)}
-            </p>
-            <p className={styles.statHint}>
-              Logged in this period. Running timers are not counted until
-              they are stopped.
-            </p>
-          </div>
-        </div>
+        <p className={styles.summaryLine}>
+          Tasks completed <strong>{data.tasksCompletedInPeriod}</strong>{" "}
+          (top-level tasks marked done) · Overdue tasks{" "}
+          <strong>{data.overdueTasks}</strong> (past their due date and
+          still open, right now) · Time logged{" "}
+          <strong>{formatMinutes(data.minutesLoggedInPeriod)}</strong>{" "}
+          (running timers are not counted until they are stopped)
+        </p>
         {data.memberLines.length === 0 ? (
           <p className={styles.panelHint}>No team members yet.</p>
         ) : (
-          <div className={styles.tableWrap} style={{ border: "none" }}>
-            <table className={styles.table}>
+          <div className={styles.dbWrap}>
+            <table className={styles.dbTable}>
+              <colgroup>
+                <col style={{ minWidth: 180 }} />
+                <col style={{ minWidth: 150 }} />
+                <col style={{ minWidth: 80 }} />
+                <col style={{ minWidth: 90 }} />
+                <col style={{ minWidth: 120 }} />
+              </colgroup>
               <thead>
                 <tr>
-                  <th>Member</th>
-                  <th>Completed in period</th>
-                  <th>Open</th>
-                  <th>Overdue</th>
-                  <th>Time logged</th>
+                  <th>
+                    <span className={styles.dbTh}>
+                      <User size={13} /> Member
+                    </span>
+                  </th>
+                  <th>
+                    <span className={styles.dbTh}>
+                      <Hash size={13} /> Completed in period
+                    </span>
+                  </th>
+                  <th>
+                    <span className={styles.dbTh}>
+                      <CircleDot size={13} /> Open
+                    </span>
+                  </th>
+                  <th>
+                    <span className={styles.dbTh}>
+                      <CalendarClock size={13} /> Overdue
+                    </span>
+                  </th>
+                  <th>
+                    <span className={styles.dbTh}>
+                      <Clock size={13} /> Time logged
+                    </span>
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -427,50 +399,29 @@ export default async function AnalyticsOverviewPage({
       </section>
 
       {/* ---------- Finance ---------- */}
-      <section className={styles.panel}>
-        <h2 className={styles.panelTitle}>Finance</h2>
+      <section className={styles.plainSection}>
+        <h2 className={styles.plainSectionTitle}>Finance</h2>
         <p className={styles.panelHint}>
           The money summary for this period — the full breakdown lives in{" "}
           <Link href="/control/finance/reports">Financial reports</Link>.
         </p>
-        <div className={styles.stats}>
-          <div className={styles.stat}>
-            <p className={styles.statLabel}>Collected</p>
-            <p className={styles.statValue}>{money(data.collectedCents)}</p>
-            <p className={styles.statHint}>
-              Cash received — payments dated in this period.
-              {othersText(data.collectedOthers)}
-            </p>
-          </div>
-          <div className={styles.stat}>
-            <p className={styles.statLabel}>Expenses</p>
-            <p className={styles.statValue}>{money(data.expensesCents)}</p>
-            <p className={styles.statHint}>
-              Expenses dated in this period.
-              {othersText(data.expensesOthers)}
-            </p>
-          </div>
-          <div className={styles.stat}>
-            <p className={styles.statLabel}>Net</p>
-            <p className={styles.statValue}>{money(data.netCents)}</p>
-            <p className={styles.statHint}>
-              Collected minus expenses, in {currency}.
-            </p>
-          </div>
-          <div className={styles.stat}>
-            <p className={styles.statLabel}>Outstanding receivables</p>
-            <p className={styles.statValue}>{money(data.outstandingHeadlineCents)}</p>
-            <p className={styles.statHint}>
-              Still owed on issued invoices, right now.
-              {othersText(
-                data.outstandingOthers.map((o) => ({
-                  currency: o.currency,
-                  cents: o.cents,
-                })),
-              )}
-            </p>
-          </div>
-        </div>
+        <p className={styles.summaryLine}>
+          Collected <strong>{money(data.collectedCents)}</strong> (cash
+          received — payments dated in this period)
+          {othersText(data.collectedOthers)} · Expenses{" "}
+          <strong>{money(data.expensesCents)}</strong>
+          {othersText(data.expensesOthers)} · Net{" "}
+          <strong>{money(data.netCents)}</strong> (collected minus
+          expenses, in {currency}) · Outstanding receivables{" "}
+          <strong>{money(data.outstandingHeadlineCents)}</strong> (still
+          owed on issued invoices, right now)
+          {othersText(
+            data.outstandingOthers.map((o) => ({
+              currency: o.currency,
+              cents: o.cents,
+            })),
+          )}
+        </p>
       </section>
 
       {/* ---------- How to read this ---------- */}

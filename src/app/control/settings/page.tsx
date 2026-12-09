@@ -7,6 +7,7 @@ import {
   updateProfileName,
   updateWorkspaceName,
 } from "./actions";
+import { Settings } from "lucide-react";
 import ui from "../ui/ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
@@ -127,17 +128,19 @@ export default async function SettingsPage({
 
   return (
     <main className={ui.page}>
-      <header className={ui.header}>
-        <div>
-          <p className={ui.kicker}>Brand You Brain / Settings</p>
-          <h1 className={ui.title}>
-            Settings, <em>tuned.</em>
-          </h1>
-          <p className={ui.subtitle}>
-            Your profile, this workspace, and how Brand You Brain works for you.
-          </p>
+      <div className={ui.pageHead}>
+        <div className={ui.pageHeadMain}>
+          <span className={ui.pageHeadIcon}>
+            <Settings size={19} strokeWidth={1.8} />
+          </span>
+          <h1 className={ui.pageHeadTitle}>Settings</h1>
         </div>
-      </header>
+      </div>
+
+      <p className={ui.summaryLine}>
+        Your profile, this workspace, and how Brand You Brain works for
+        you.
+      </p>
 
       {params.error && (
         <div className={ui.error}>
@@ -151,9 +154,8 @@ export default async function SettingsPage({
         </div>
       )}
 
-      <div className={ui.grid2}>
-        <section className={ui.panel}>
-          <h2 className={ui.panelTitle}>Your profile</h2>
+      <section className={ui.plainSection}>
+        <h2 className={ui.plainSectionTitle}>Your profile</h2>
           <p className={ui.panelHint}>
             How you appear to everyone in this workspace.
           </p>
@@ -199,8 +201,8 @@ export default async function SettingsPage({
           </form>
         </section>
 
-        <section className={ui.panel}>
-          <h2 className={ui.panelTitle}>Workspace</h2>
+      <section className={ui.plainSection}>
+        <h2 className={ui.plainSectionTitle}>Workspace</h2>
           <p className={ui.panelHint}>
             Details of the workspace you are currently working in.
           </p>
@@ -261,11 +263,10 @@ export default async function SettingsPage({
               Only workspace owners and admins can rename the workspace.
             </p>
           )}
-        </section>
-      </div>
+      </section>
 
-      <section className={ui.panel}>
-        <h2 className={ui.panelTitle}>Preferences</h2>
+      <section className={ui.plainSection}>
+        <h2 className={ui.plainSectionTitle}>Preferences</h2>
         <p className={ui.panelHint}>
           Defaults used when Brand You Brain shows money and times.
         </p>
@@ -350,8 +351,8 @@ export default async function SettingsPage({
         )}
       </section>
 
-      <section className={ui.panel}>
-        <h2 className={ui.panelTitle}>Session</h2>
+      <section className={ui.plainSection}>
+        <h2 className={ui.plainSectionTitle}>Session</h2>
         <p className={ui.panelHint}>
           Signed in as {context.email ?? "your account"} · Workspace{" "}
           {context.workspace.name}

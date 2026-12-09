@@ -11,6 +11,17 @@ import {
 } from "@/types/control/invoicing";
 import { createInvoice } from "./actions";
 import SubmitButton from "../ui/submit-button";
+import {
+  Building2,
+  CalendarClock,
+  CalendarDays,
+  CircleDot,
+  CreditCard,
+  Hash,
+  Receipt,
+  Scale,
+  Wallet,
+} from "lucide-react";
 import ui from "../ui/ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
@@ -146,20 +157,22 @@ export default async function InvoicesPage({
 
   return (
     <main className={ui.page}>
-      <header className={ui.header}>
-        <div>
-          <p className={ui.kicker}>Brand You Brain / Billing</p>
-          <h1 className={ui.title}>Invoices</h1>
-          <p className={ui.subtitle}>
-            {invoices.length} invoice{invoices.length === 1 ? "" : "s"} in {context.workspace.name}
-          </p>
+      <div className={ui.pageHead}>
+        <div className={ui.pageHeadMain}>
+          <span className={ui.pageHeadIcon}>
+            <Receipt size={19} strokeWidth={1.8} />
+          </span>
+          <h1 className={ui.pageHeadTitle}>Invoices</h1>
         </div>
         <div className={ui.headerActions}>
           <Link href="/control/products" className={ui.btnGhost}>
             Manage products →
           </Link>
+          <a href="#create-invoice" className={ui.btnPrimary}>
+            New invoice
+          </a>
         </div>
-      </header>
+      </div>
 
       {error && (
         <div className={ui.notice}>
@@ -174,89 +187,150 @@ export default async function InvoicesPage({
         </div>
       )}
 
-      <div className={ui.stats}>
-        <div className={ui.stat}>
-          <p className={ui.statLabel}>Outstanding</p>
-          <p className={ui.statValue}>{formatMoney(totalOutstandingCents)}</p>
-          <p className={ui.statHint}>Sent + overdue balances still to collect</p>
-        </div>
-        <div className={ui.stat}>
-          <p className={ui.statLabel}>Collected</p>
-          <p className={ui.statValue}>{formatMoney(totalPaidCents)}</p>
-          <p className={ui.statHint}>Payments recorded across all invoices</p>
-        </div>
+      <p className={ui.summaryLine}>
+        <strong>{invoices.length}</strong> invoice
+        {invoices.length === 1 ? "" : "s"} in {context.workspace.name} ·
+        Outstanding <strong>{formatMoney(totalOutstandingCents)}</strong>{" "}
+        (sent + overdue balances still to collect) · Collected{" "}
+        <strong>{formatMoney(totalPaidCents)}</strong> (payments recorded
+        across all invoices)
+      </p>
+
+      <div>
+        <form method="get" className={ui.toolbar}>
+          <select className={ui.quietSelect} name="status" defaultValue={params.status ?? ""}>
+            <option value="">All statuses</option>
+            {INVOICE_STATUSES.map((status) => (
+              <option key={status} value={status}>
+                {status}
+              </option>
+            ))}
+          </select>
+          <button type="submit" className={ui.btnQuiet}>
+            Filter
+          </button>
+        </form>
+
+        <div style={{ height: 10 }} />
+
+        {invoices.length === 0 && !error ? (
+          <div className={ui.emptyPlain}>
+            <p className={ui.emptyPlainTitle}>No invoices here yet</p>
+            <p className={ui.emptyPlainText}>
+              Create a draft below — add line items, send it, and share the public link with your client.
+            </p>
+          </div>
+        ) : (
+          <div className={ui.dbWrap}>
+            <table className={ui.dbTable}>
+              <colgroup>
+                <col style={{ minWidth: 120 }} />
+                <col style={{ minWidth: 180 }} />
+                <col style={{ minWidth: 110 }} />
+                <col style={{ minWidth: 110 }} />
+                <col style={{ minWidth: 110 }} />
+                <col style={{ minWidth: 110 }} />
+                <col style={{ minWidth: 110 }} />
+                <col style={{ minWidth: 110 }} />
+              </colgroup>
+              <thead>
+                <tr>
+                  <th>
+                    <span className={ui.dbTh}>
+                      <Hash size={13} /> Number
+                    </span>
+                  </th>
+                  <th>
+                    <span className={ui.dbTh}>
+                      <Building2 size={13} /> Client
+                    </span>
+                  </th>
+                  <th>
+                    <span className={ui.dbTh}>
+                      <CircleDot size={13} /> Status
+                    </span>
+                  </th>
+                  <th>
+                    <span className={ui.dbTh}>
+                      <CalendarDays size={13} /> Issued
+                    </span>
+                  </th>
+                  <th>
+                    <span className={ui.dbTh}>
+                      <CalendarClock size={13} /> Due
+                    </span>
+                  </th>
+                  <th style={{ textAlign: "right" }}>
+                    <span className={ui.dbTh}>
+                      <Wallet size={13} /> Total
+                    </span>
+                  </th>
+                  <th style={{ textAlign: "right" }}>
+                    <span className={ui.dbTh}>
+                      <CreditCard size={13} /> Paid
+                    </span>
+                  </th>
+                  <th style={{ textAlign: "right" }}>
+                    <span className={ui.dbTh}>
+                      <Scale size={13} /> Balance
+                    </span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {invoices.map((invoice) => {
+                  const totals = totalsByInvoice.get(invoice.id);
+                  return (
+                    <tr key={invoice.id}>
+                      <td>
+                        <Link href={`/control/invoices/${invoice.id}`}>
+                          {invoice.number}
+                        </Link>
+                      </td>
+                      <td>
+                        {invoice.companies?.name ??
+                          (invoice.contacts ? contactName(invoice.contacts) : "—")}
+                      </td>
+                      <td>
+                        <span className={invoiceStatusBadgeClass(invoice.status)}>{invoice.status}</span>
+                      </td>
+                      <td className={ui.cellMuted}>{invoice.issue_date}</td>
+                      <td className={ui.cellMuted}>{invoice.due_date ?? "—"}</td>
+                      <td className={`${ui.mono} ${ui.cellStrong}`} style={{ textAlign: "right" }}>
+                        {totals ? formatMoney(totals.totalCents, invoice.currency) : "—"}
+                      </td>
+                      <td className={ui.mono} style={{ textAlign: "right" }}>
+                        {totals ? formatMoney(totals.paidCents, invoice.currency) : "—"}
+                      </td>
+                      <td className={ui.mono} style={{ textAlign: "right" }}>
+                        {totals
+                          ? formatMoney(Math.max(totals.balanceCents, 0), invoice.currency)
+                          : "—"}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td colSpan={8} style={{ padding: 0, borderBottom: "none" }}>
+                    <a href="#create-invoice" className={ui.ghostRow}>
+                      New invoice
+                    </a>
+                  </td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        )}
       </div>
 
-      <form method="get" className={ui.toolbar}>
-        <select className={ui.select} name="status" defaultValue={params.status ?? ""}>
-          <option value="">All statuses</option>
-          {INVOICE_STATUSES.map((status) => (
-            <option key={status} value={status}>
-              {status}
-            </option>
-          ))}
-        </select>
-        <button type="submit" className={`${ui.btnGhost} ${ui.btnSmall}`}>
-          Filter
-        </button>
-      </form>
-
-      {invoices.length === 0 && !error ? (
-        <div className={ui.empty}>
-          <p className={ui.emptyTitle}>No invoices here yet</p>
-          <p className={ui.emptyText}>
-            Create a draft below — add line items, send it, and share the public link with your client.
-          </p>
-        </div>
-      ) : (
-        <div className={ui.tableWrap}>
-          <table className={ui.table}>
-            <thead>
-              <tr>
-                <th>Number</th>
-                <th>Client</th>
-                <th>Issued</th>
-                <th>Due</th>
-                <th style={{ textAlign: "right" }}>Total</th>
-                <th style={{ textAlign: "right" }}>Paid</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {invoices.map((invoice) => {
-                const totals = totalsByInvoice.get(invoice.id);
-                return (
-                  <tr key={invoice.id}>
-                    <td>
-                      <Link href={`/control/invoices/${invoice.id}`}>
-                        {invoice.number}
-                      </Link>
-                    </td>
-                    <td>
-                      {invoice.companies?.name ??
-                        (invoice.contacts ? contactName(invoice.contacts) : "—")}
-                    </td>
-                    <td className={ui.cellMuted}>{invoice.issue_date}</td>
-                    <td className={ui.cellMuted}>{invoice.due_date ?? "—"}</td>
-                    <td className={`${ui.mono} ${ui.cellStrong}`} style={{ textAlign: "right" }}>
-                      {totals ? formatMoney(totals.totalCents, invoice.currency) : "—"}
-                    </td>
-                    <td className={ui.mono} style={{ textAlign: "right" }}>
-                      {totals ? formatMoney(totals.paidCents, invoice.currency) : "—"}
-                    </td>
-                    <td>
-                      <span className={invoiceStatusBadgeClass(invoice.status)}>{invoice.status}</span>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      <section className={ui.panel}>
-        <h2 className={ui.panelTitle}>Create an invoice</h2>
+      <section
+        className={ui.plainSection}
+        id="create-invoice"
+        style={{ scrollMarginTop: 90 }}
+      >
+        <h2 className={ui.plainSectionTitle}>Create an invoice</h2>
         <p className={ui.panelHint}>
           Starts as a draft — add line items on the next screen.
         </p>

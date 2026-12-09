@@ -4,6 +4,15 @@ import { computeInvoiceTotals, formatMoney } from "@/lib/control/invoicing";
 import { createClient } from "@/lib/supabase/server";
 import { contactName } from "@/types/control/crm";
 import { recordPaymentGlobal } from "./actions";
+import {
+  Building2,
+  CalendarDays,
+  CreditCard,
+  Hash,
+  Receipt,
+  User,
+  Wallet,
+} from "lucide-react";
 import ui from "../../ui/ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
@@ -234,24 +243,19 @@ export default async function PaymentsPage({
 
   return (
     <main className={ui.page}>
-      <header className={ui.header}>
-        <div>
-          <p className={ui.kicker}>Brand You Brain / Finance / Payments</p>
-          <h1 className={ui.title}>
-            Payments, <em>recorded.</em>
-          </h1>
-          <p className={ui.subtitle}>
-            Every payment recorded against invoices in {context.workspace.name}
-            . Online payment processing is not connected — these are payments
-            your team records manually.
-          </p>
+      <div className={ui.pageHead}>
+        <div className={ui.pageHeadMain}>
+          <span className={ui.pageHeadIcon}>
+            <CreditCard size={19} strokeWidth={1.8} />
+          </span>
+          <h1 className={ui.pageHeadTitle}>Payments</h1>
         </div>
         <div className={ui.headerActions}>
-          <Link href="/control/finance" className={ui.btnGhost}>
-            ← Finance overview
-          </Link>
+          <a href="#record-payment" className={ui.btnPrimary}>
+            Record a payment
+          </a>
         </div>
-      </header>
+      </div>
 
       {error && (
         <div className={ui.notice}>
@@ -267,108 +271,127 @@ export default async function PaymentsPage({
         </div>
       )}
 
-      <div className={ui.stats}>
-        <div className={ui.stat}>
-          <p className={ui.statLabel}>Total collected</p>
-          <p className={ui.statValue}>
-            {formatMoney(headlineStat.total, headline)}
-          </p>
-          <p className={ui.statHint}>
-            All recorded payments{otherStatsNote ? ` · ${otherStatsNote}` : ""}
-          </p>
-        </div>
-        <div className={ui.stat}>
-          <p className={ui.statLabel}>Collected this month</p>
-          <p className={ui.statValue}>
-            {formatMoney(headlineStat.month, headline)}
-          </p>
-          <p className={ui.statHint}>Payments dated in the current month</p>
-        </div>
-        <div className={ui.stat}>
-          <p className={ui.statLabel}>Payments</p>
-          <p className={ui.statValue}>{headlineStat.count}</p>
-          <p className={ui.statHint}>
-            Individual payments in {headline}
-          </p>
-        </div>
-        <div className={ui.stat}>
-          <p className={ui.statLabel}>Average payment</p>
-          <p className={ui.statValue}>
-            {headlineStat.count > 0
-              ? formatMoney(
-                  Math.round(headlineStat.total / headlineStat.count),
-                  headline
-                )
-              : formatMoney(0, headline)}
-          </p>
-          <p className={ui.statHint}>Total collected ÷ payment count</p>
-        </div>
-      </div>
+      <p className={ui.summaryLine}>
+        Collected{" "}
+        <strong>{formatMoney(headlineStat.total, headline)}</strong> all time
+        {otherStatsNote ? ` · ${otherStatsNote}` : ""} ·{" "}
+        <strong>{formatMoney(headlineStat.month, headline)}</strong> this
+        month · <strong>{headlineStat.count}</strong> payment
+        {headlineStat.count === 1 ? "" : "s"} in {headline} · average{" "}
+        <strong>
+          {headlineStat.count > 0
+            ? formatMoney(
+                Math.round(headlineStat.total / headlineStat.count),
+                headline
+              )
+            : formatMoney(0, headline)}
+        </strong>
+        . Every payment recorded against invoices in{" "}
+        {context.workspace.name} — online payment processing is not
+        connected, so these are payments your team records manually.
+      </p>
 
-      <form method="get" className={ui.toolbar}>
-        <select
-          className={ui.select}
-          name="method"
-          defaultValue={methodFilter ?? ""}
-        >
-          <option value="">All methods</option>
-          {PAYMENT_METHODS.map((method) => (
-            <option key={method} value={method}>
-              {method}
-            </option>
-          ))}
-        </select>
-        <input
-          className={ui.input}
-          name="from"
-          type="date"
-          defaultValue={fromFilter ?? ""}
-          aria-label="From date"
-        />
-        <input
-          className={ui.input}
-          name="to"
-          type="date"
-          defaultValue={toFilter ?? ""}
-          aria-label="To date"
-        />
-        <button type="submit" className={`${ui.btnGhost} ${ui.btnSmall}`}>
-          Filter
-        </button>
-        {hasFilters && (
-          <Link
-            href="/control/finance/payments"
-            className={`${ui.btnGhost} ${ui.btnSmall}`}
+      <div>
+        <form method="get" className={ui.toolbar}>
+          <select
+            className={ui.quietSelect}
+            name="method"
+            defaultValue={methodFilter ?? ""}
           >
-            Clear
-          </Link>
-        )}
-      </form>
+            <option value="">All methods</option>
+            {PAYMENT_METHODS.map((method) => (
+              <option key={method} value={method}>
+                {method}
+              </option>
+            ))}
+          </select>
+          <input
+            className={ui.quietInput}
+            name="from"
+            type="date"
+            defaultValue={fromFilter ?? ""}
+            aria-label="From date"
+          />
+          <input
+            className={ui.quietInput}
+            name="to"
+            type="date"
+            defaultValue={toFilter ?? ""}
+            aria-label="To date"
+          />
+          <button type="submit" className={ui.btnQuiet}>
+            Filter
+          </button>
+          {hasFilters && (
+            <Link href="/control/finance/payments" className={ui.btnQuiet}>
+              Clear
+            </Link>
+          )}
+        </form>
 
-      {payments.length === 0 && !error ? (
-        <div className={ui.empty}>
-          <p className={ui.emptyTitle}>No payments here yet</p>
-          <p className={ui.emptyText}>
-            {hasFilters
-              ? "No payments match these filters. Clear them to see everything."
-              : "Record the first payment with the panel below — it will also settle the invoice if the balance reaches zero."}
-          </p>
-        </div>
-      ) : (
-        <div className={ui.tableWrap}>
-          <table className={ui.table}>
-            <thead>
-              <tr>
-                <th>Date</th>
-                <th>Invoice</th>
-                <th>Client</th>
-                <th style={{ textAlign: "right" }}>Amount</th>
-                <th>Method</th>
-                <th>Reference</th>
-                <th>Recorded by</th>
-              </tr>
-            </thead>
-            <tbody>
+        <div style={{ height: 10 }} />
+
+        {payments.length === 0 && !error ? (
+          <div className={ui.emptyPlain}>
+            <p className={ui.emptyPlainTitle}>No payments here yet</p>
+            <p className={ui.emptyPlainText}>
+              {hasFilters
+                ? "No payments match these filters. Clear them to see everything."
+                : "Record the first payment with the form below — it will also settle the invoice if the balance reaches zero."}
+            </p>
+          </div>
+        ) : (
+          <div className={ui.dbWrap}>
+            <table className={ui.dbTable}>
+              <colgroup>
+                <col style={{ minWidth: 110 }} />
+                <col style={{ minWidth: 110 }} />
+                <col style={{ minWidth: 160 }} />
+                <col style={{ minWidth: 110 }} />
+                <col style={{ minWidth: 110 }} />
+                <col style={{ minWidth: 140 }} />
+                <col style={{ minWidth: 130 }} />
+              </colgroup>
+              <thead>
+                <tr>
+                  <th>
+                    <span className={ui.dbTh}>
+                      <CalendarDays size={13} /> Date
+                    </span>
+                  </th>
+                  <th>
+                    <span className={ui.dbTh}>
+                      <Receipt size={13} /> Invoice
+                    </span>
+                  </th>
+                  <th>
+                    <span className={ui.dbTh}>
+                      <Building2 size={13} /> Client
+                    </span>
+                  </th>
+                  <th style={{ textAlign: "right" }}>
+                    <span className={ui.dbTh}>
+                      <Wallet size={13} /> Amount
+                    </span>
+                  </th>
+                  <th>
+                    <span className={ui.dbTh}>
+                      <CreditCard size={13} /> Method
+                    </span>
+                  </th>
+                  <th>
+                    <span className={ui.dbTh}>
+                      <Hash size={13} /> Reference
+                    </span>
+                  </th>
+                  <th>
+                    <span className={ui.dbTh}>
+                      <User size={13} /> Recorded by
+                    </span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
               {payments.map((payment) => {
                 const invoice = payment.invoices;
                 const client = invoice
@@ -414,13 +437,18 @@ export default async function PaymentsPage({
                   </tr>
                 );
               })}
-            </tbody>
-          </table>
-        </div>
-      )}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
 
-      <section className={ui.panel}>
-        <h2 className={ui.panelTitle}>Record a payment</h2>
+      <section
+        className={ui.plainSection}
+        id="record-payment"
+        style={{ scrollMarginTop: 90 }}
+      >
+        <h2 className={ui.plainSectionTitle}>Record a payment</h2>
         <p className={ui.panelHint}>
           Pick an invoice with an open balance. When a payment brings the
           balance to zero, a sent or overdue invoice is marked paid —

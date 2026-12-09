@@ -14,10 +14,10 @@ import {
   modeSummaryFor,
   rangeLabel,
   reportBuilderPath,
-  reportsListPath,
   toReportRow,
 } from "../../lib";
 import { duplicateReport } from "../../actions";
+import { ScrollText } from "lucide-react";
 import ui from "../../../../ui/ui.module.css";
 
 // Authenticated route: runs the report live on every request.
@@ -90,21 +90,12 @@ export default async function ReportViewPage({
 
   return (
     <main className={ui.page}>
-      <header className={ui.header}>
-        <div>
-          <p className={ui.kicker}>
-            Brand You Brain / Analytics /{" "}
-            <Link href={reportsListPath()}>Reports</Link>
-          </p>
-          <h1 className={ui.title}>{report.name}</h1>
-          <p className={ui.subtitle}>
-            {sourceDef.label} · {rangeLabel(definition.range)} ·{" "}
-            {modeSummaryFor(report.source, definition)} · updated{" "}
-            {formatDateTime(report.updated_at)}
-          </p>
-          {report.description && (
-            <p className={ui.subtitle}>{report.description}</p>
-          )}
+      <div className={ui.pageHead}>
+        <div className={ui.pageHeadMain}>
+          <span className={ui.pageHeadIcon}>
+            <ScrollText size={19} strokeWidth={1.8} />
+          </span>
+          <h1 className={ui.pageHeadTitle}>{report.name}</h1>
         </div>
         <div className={ui.headerActions}>
           <Link href={reportBuilderPath(report.id)} className={ui.btnGhost}>
@@ -120,7 +111,14 @@ export default async function ReportViewPage({
             </button>
           </form>
         </div>
-      </header>
+      </div>
+
+      <p className={ui.summaryLine}>
+        {sourceDef.label} · {rangeLabel(definition.range)} ·{" "}
+        {modeSummaryFor(report.source, definition)} · updated{" "}
+        {formatDateTime(report.updated_at)}
+        {report.description ? ` — ${report.description}` : ""}
+      </p>
 
       {query.saved === "1" && (
         <div className={ui.notice}>
@@ -156,28 +154,28 @@ export default async function ReportViewPage({
 
       {result.mode === "grouped" ? (
         <>
-          <div className={ui.stats}>
-            <div className={ui.stat}>
-              <p className={ui.statLabel}>
+          <div className={ui.bigFigures}>
+            <div>
+              <p className={ui.bigFigureLabel}>
                 {sumField ? `Total · sum of ${sumField.label}` : "Total records"}
               </p>
-              <p className={ui.statValue}>{formatValue(result.total)}</p>
-              <p className={ui.statHint}>
+              <p className={ui.bigFigureValue}>{formatValue(result.total)}</p>
+              <p className={ui.bigFigureSub}>
                 Across {result.groups.length} group
                 {result.groups.length === 1 ? "" : "s"}
               </p>
             </div>
           </div>
           {result.groups.length === 0 ? (
-            <div className={ui.empty}>
-              <p className={ui.emptyTitle}>No data matches this report</p>
-              <p className={ui.emptyText}>
+            <div className={ui.emptyPlain}>
+              <p className={ui.emptyPlainTitle}>No data matches this report</p>
+              <p className={ui.emptyPlainText}>
                 Try a wider range or fewer filters.
               </p>
             </div>
           ) : (
-            <div className={ui.tableWrap}>
-              <table className={ui.table}>
+            <div className={ui.dbWrap}>
+              <table className={ui.dbTable}>
                 <thead>
                   <tr>
                     <th>
@@ -217,28 +215,22 @@ export default async function ReportViewPage({
         </>
       ) : (
         <>
-          <div className={ui.stats}>
-            <div className={ui.stat}>
-              <p className={ui.statLabel}>Matching records</p>
-              <p className={ui.statValue}>
-                {result.total.toLocaleString("en-US")}
-              </p>
-              <p className={ui.statHint}>
-                {sourceDef.label} in {rangeLabel(definition.range)}
-              </p>
-            </div>
-          </div>
+          <p className={ui.summaryLine}>
+            <strong>{result.total.toLocaleString("en-US")}</strong>{" "}
+            matching records · {sourceDef.label} in{" "}
+            {rangeLabel(definition.range)}
+          </p>
           {result.rows.length === 0 ? (
-            <div className={ui.empty}>
-              <p className={ui.emptyTitle}>No data matches this report</p>
-              <p className={ui.emptyText}>
+            <div className={ui.emptyPlain}>
+              <p className={ui.emptyPlainTitle}>No data matches this report</p>
+              <p className={ui.emptyPlainText}>
                 Try a wider range or fewer filters.
               </p>
             </div>
           ) : (
             <>
-              <div className={ui.tableWrap}>
-                <table className={ui.table}>
+              <div className={ui.dbWrap}>
+                <table className={ui.dbTable}>
                   <thead>
                     <tr>
                       {columnKeys.map((key) => (

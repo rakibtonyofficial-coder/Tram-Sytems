@@ -304,8 +304,8 @@ export default function ReportBuilder(props: ReportBuilderProps) {
         value={JSON.stringify(definition)}
       />
 
-      <section className={styles.panel}>
-        <h2 className={styles.panelTitle}>Details</h2>
+      <section className={styles.plainSection}>
+        <h2 className={styles.plainSectionTitle}>Details</h2>
         <div className={styles.form}>
           <label className={styles.field}>
             <span className={styles.label}>Name</span>
@@ -328,8 +328,8 @@ export default function ReportBuilder(props: ReportBuilderProps) {
         </div>
       </section>
 
-      <section className={styles.panel}>
-        <h2 className={styles.panelTitle}>Source &amp; range</h2>
+      <section className={styles.plainSection}>
+        <h2 className={styles.plainSectionTitle}>Source &amp; range</h2>
         <p className={styles.panelHint}>
           The data source is fixed when a report is created — changing it
           would invalidate every field below, so create a new report for a
@@ -354,8 +354,8 @@ export default function ReportBuilder(props: ReportBuilderProps) {
         </label>
       </section>
 
-      <section className={styles.panel}>
-        <h2 className={styles.panelTitle}>Columns</h2>
+      <section className={styles.plainSection}>
+        <h2 className={styles.plainSectionTitle}>Columns</h2>
         <p className={styles.panelHint}>
           Fields shown in rows mode, in catalog order. Leave every box
           unticked and the report shows all fields instead.
@@ -392,8 +392,8 @@ export default function ReportBuilder(props: ReportBuilderProps) {
         </div>
       </section>
 
-      <section className={styles.panel}>
-        <h2 className={styles.panelTitle}>Filters</h2>
+      <section className={styles.plainSection}>
+        <h2 className={styles.plainSectionTitle}>Filters</h2>
         <p className={styles.panelHint}>
           All filters must pass for a record to appear (AND). Relation
           fields — owner, company, contact, project — match on the
@@ -487,8 +487,8 @@ export default function ReportBuilder(props: ReportBuilderProps) {
         </div>
       </section>
 
-      <section className={styles.panel}>
-        <h2 className={styles.panelTitle}>Mode &amp; grouping</h2>
+      <section className={styles.plainSection}>
+        <h2 className={styles.plainSectionTitle}>Mode &amp; grouping</h2>
         <p className={styles.panelHint}>
           Rows mode lists every matching record. Grouped mode rolls records
           up by one field and shows a count, or the sum of a numeric field,
@@ -572,8 +572,8 @@ export default function ReportBuilder(props: ReportBuilderProps) {
         </div>
       </section>
 
-      <section className={styles.panel}>
-        <h2 className={styles.panelTitle}>Validation</h2>
+      <section className={styles.plainSection}>
+        <h2 className={styles.plainSectionTitle}>Validation</h2>
         {issues.length === 0 ? (
           <p className={styles.panelHint} style={{ margin: 0 }}>
             This report passes every check and is ready to save. The same

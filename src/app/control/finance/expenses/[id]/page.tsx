@@ -3,6 +3,15 @@ import { notFound } from "next/navigation";
 import { getWorkspaceContext } from "@/lib/control/workspace";
 import { createClient } from "@/lib/supabase/server";
 import { centsToDollars, formatMoney } from "@/lib/control/invoicing";
+import {
+  Building2,
+  CalendarDays,
+  CreditCard,
+  Folder,
+  Receipt,
+  Tag,
+  Wallet,
+} from "lucide-react";
 import styles from "../../../ui/ui.module.css";
 import { deleteExpense, updateExpense } from "../actions";
 import {
@@ -58,23 +67,16 @@ export default async function ExpenseDetailPage({
   if (error) {
     return (
       <div className={styles.page}>
-        <header className={styles.header}>
-          <div>
-            <p className={styles.kicker}>Brand You Brain / Finance</p>
-            <h1 className={styles.title}>
-              Expense, <em>not live yet.</em>
-            </h1>
+        <div className={styles.docWrap}>
+          <Link href={EXPENSES_PATH} className={styles.docBack}>
+            ← All expenses
+          </Link>
+          <h1 className={styles.docTitle}>Expense — not live yet</h1>
+          <div className={styles.notice}>
+            The expenses table is not live on Supabase yet. Run the finance
+            migration (20261207004000_finance.sql) in the Supabase SQL Editor,
+            then reload this page.
           </div>
-          <div className={styles.headerActions}>
-            <Link href={EXPENSES_PATH} className={styles.btnGhost}>
-              ← All expenses
-            </Link>
-          </div>
-        </header>
-        <div className={styles.notice}>
-          The expenses table is not live on Supabase yet. Run the finance
-          migration (20261207004000_finance.sql) in the Supabase SQL Editor,
-          then reload this page.
         </div>
       </div>
     );
@@ -116,40 +118,120 @@ export default async function ExpenseDetailPage({
 
   return (
     <div className={styles.page}>
-      <header className={styles.header}>
-        <div>
-          <p className={styles.kicker}>Brand You Brain / Finance</p>
-          <h1 className={styles.title}>
-            {expense.title}
-          </h1>
-          <p className={styles.subtitle}>
-            {formatMoney(expense.amount_cents, expense.currency)} ·{" "}
-            {formatExpenseDate(expense.expense_date)} ·{" "}
-            {paymentMethodLabel(expense.payment_method)}
-            {expense.vendor ? ` · ${expense.vendor}` : ""}
-          </p>
+      <div className={styles.docWrap}>
+        <Link href={EXPENSES_PATH} className={styles.docBack}>
+          ← All expenses
+        </Link>
+        <div className={styles.docIconSlot}>
+          <Receipt size={30} strokeWidth={1.6} />
         </div>
-        <div className={styles.headerActions}>
+        <h1 className={styles.docTitle}>{expense.title}</h1>
+        <p className={styles.docSubtitle}>
+          {formatMoney(expense.amount_cents, expense.currency)} ·{" "}
+          {formatExpenseDate(expense.expense_date)} ·{" "}
+          {paymentMethodLabel(expense.payment_method)}
+          {expense.vendor ? ` · ${expense.vendor}` : ""}
+        </p>
+        <div className={styles.docActions}>
           <span className={categoryBadgeClass(expense.category, styles)}>
             {expense.category}
           </span>
-          <Link href={EXPENSES_PATH} className={styles.btnGhost}>
-            ← All expenses
-          </Link>
         </div>
-      </header>
 
-      {query.error && (
-        <div className={styles.error}>
-          {ERROR_MESSAGES[query.error] ??
-            "Something went wrong. Please try again."}
+        {query.error && (
+          <div className={styles.error}>
+            {ERROR_MESSAGES[query.error] ??
+              "Something went wrong. Please try again."}
+          </div>
+        )}
+
+        <div className={styles.propList}>
+          <div className={styles.propRow}>
+            <span className={styles.propLabel}>
+              <Wallet size={15} /> Amount
+            </span>
+            <span className={`${styles.propValue} ${styles.cellStrong}`}>
+              {formatMoney(expense.amount_cents, expense.currency)}
+            </span>
+          </div>
+          <div className={styles.propRow}>
+            <span className={styles.propLabel}>
+              <CalendarDays size={15} /> Date
+            </span>
+            <span className={styles.propValue}>
+              {formatExpenseDate(expense.expense_date)}
+            </span>
+          </div>
+          <div className={styles.propRow}>
+            <span className={styles.propLabel}>
+              <Tag size={15} /> Category
+            </span>
+            <span className={styles.propValue}>
+              <span className={categoryBadgeClass(expense.category, styles)}>
+                {expense.category}
+              </span>
+            </span>
+          </div>
+          <div className={styles.propRow}>
+            <span className={styles.propLabel}>
+              <Building2 size={15} /> Vendor
+            </span>
+            <span className={styles.propValue}>
+              {expense.vendor ?? (
+                <span className={styles.propMuted}>Empty</span>
+              )}
+            </span>
+          </div>
+          <div className={styles.propRow}>
+            <span className={styles.propLabel}>
+              <CreditCard size={15} /> Paid via
+            </span>
+            <span className={styles.propValue}>
+              {paymentMethodLabel(expense.payment_method)}
+            </span>
+          </div>
+          <div className={styles.propRow}>
+            <span className={styles.propLabel}>
+              <Folder size={15} /> Project
+            </span>
+            <span className={styles.propValue}>
+              {expense.project_id ? (
+                <Link href={`/control/projects/${expense.project_id}`}>
+                  {projectName ?? "Project"}
+                </Link>
+              ) : (
+                <span className={styles.propMuted}>Empty</span>
+              )}
+            </span>
+          </div>
+          <div className={styles.propRow}>
+            <span className={styles.propLabel}>
+              <Receipt size={15} /> Receipt
+            </span>
+            <span className={styles.propValue}>
+              {expense.receipt_path ? (
+                receiptUrl ? (
+                  <a href={receiptUrl} target="_blank" rel="noreferrer">
+                    View receipt
+                  </a>
+                ) : (
+                  "Attached"
+                )
+              ) : (
+                <span className={styles.propMuted}>None</span>
+              )}
+            </span>
+          </div>
         </div>
-      )}
+        {expense.description && (
+          <p className={styles.summaryLine} style={{ marginTop: 14 }}>
+            {expense.description}
+          </p>
+        )}
 
-      <div className={styles.grid2}>
-        <section className={styles.panel}>
-          <h2 className={styles.panelTitle}>Edit expense</h2>
-          <p className={styles.panelHint}>
+        <section className={styles.docSection}>
+          <h2 className={styles.docSectionTitle}>Edit expense</h2>
+          <p className={styles.docSectionHint}>
             Amounts are entered in major units and stored as cents.
           </p>
           <form action={updateExpense} className={styles.form}>
@@ -340,100 +422,31 @@ export default async function ExpenseDetailPage({
           </form>
         </section>
 
-        <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
-          <section className={styles.panel}>
-            <h2 className={styles.panelTitle}>Details</h2>
-            <p className={styles.panelHint}>
-              Logged in {context.workspace.name}.
-            </p>
-            <div className={styles.listRow}>
-              <span className={styles.cellMuted}>Amount</span>
-              <span className={styles.cellStrong}>
-                {formatMoney(expense.amount_cents, expense.currency)}
-              </span>
-            </div>
-            <div className={styles.listRow}>
-              <span className={styles.cellMuted}>Date</span>
-              <span>{formatExpenseDate(expense.expense_date)}</span>
-            </div>
-            <div className={styles.listRow}>
-              <span className={styles.cellMuted}>Category</span>
-              <span className={categoryBadgeClass(expense.category, styles)}>
-                {expense.category}
-              </span>
-            </div>
-            <div className={styles.listRow}>
-              <span className={styles.cellMuted}>Vendor</span>
-              <span>{expense.vendor ?? "—"}</span>
-            </div>
-            <div className={styles.listRow}>
-              <span className={styles.cellMuted}>Paid via</span>
-              <span>{paymentMethodLabel(expense.payment_method)}</span>
-            </div>
-            <div className={styles.listRow}>
-              <span className={styles.cellMuted}>Project</span>
-              <span>
-                {expense.project_id ? (
-                  <Link href={`/control/projects/${expense.project_id}`}>
-                    {projectName ?? "Project"}
-                  </Link>
-                ) : (
-                  "—"
-                )}
-              </span>
-            </div>
-            <div className={styles.listRow}>
-              <span className={styles.cellMuted}>Receipt</span>
-              <span>
-                {expense.receipt_path ? (
-                  receiptUrl ? (
-                    <a href={receiptUrl} target="_blank" rel="noreferrer">
-                      View receipt
-                    </a>
-                  ) : (
-                    "Attached"
-                  )
-                ) : (
-                  "None"
-                )}
-              </span>
-            </div>
-            {expense.description && (
-              <>
-                <hr className={styles.divider} />
-                <p className={styles.cellMuted} style={{ margin: 0 }}>
-                  {expense.description}
-                </p>
-              </>
-            )}
-          </section>
-
-          <section className={styles.panel}>
-            <h2 className={styles.panelTitle}>Delete this expense</h2>
-            {canDelete ? (
-              <>
-                <p className={styles.panelHint}>
-                  This removes the expense and its receipt permanently. It
-                  cannot be undone.
-                </p>
-                <form action={deleteExpense}>
-                  <input type="hidden" name="id" value={expense.id} />
-                  <button
-                    type="submit"
-                    className={`${styles.btnDanger} ${styles.btnSmall}`}
-                  >
-                    Delete expense
-                  </button>
-                </form>
-              </>
-            ) : (
-              <p className={styles.panelHint}>
-                Only the person who logged this expense, or an owner, admin
-                or manager, can delete it.
+        <section className={styles.docSection}>
+          <h2 className={styles.docSectionTitle}>Delete this expense</h2>
+          {canDelete ? (
+            <>
+              <p className={styles.docSectionHint}>
+                This removes the expense and its receipt permanently. It
+                cannot be undone.
               </p>
-            )}
-          </section>
-        </div>
+              <form action={deleteExpense}>
+                <input type="hidden" name="id" value={expense.id} />
+                <button
+                  type="submit"
+                  className={`${styles.btnDanger} ${styles.btnSmall}`}
+                >
+                  Delete expense
+                </button>
+              </form>
+            </>
+          ) : (
+            <p className={styles.docSectionHint}>
+              Only the person who logged this expense, or an owner, admin
+              or manager, can delete it.
+            </p>
+          )}
+        </section>
       </div>
     </div>
   );

@@ -4,6 +4,7 @@ import { computeInvoiceTotals, formatMoney } from "@/lib/control/invoicing";
 import { createClient } from "@/lib/supabase/server";
 import { contactName } from "@/types/control/crm";
 import type { InvoiceTotals } from "@/types/control/invoicing";
+import { CalendarDays, Receipt, Scale, Wallet } from "lucide-react";
 import ui from "../ui/ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
@@ -295,19 +296,12 @@ export default async function FinanceOverviewPage() {
 
   return (
     <main className={ui.page}>
-      <header className={ui.header}>
-        <div>
-          <p className={ui.kicker}>Brand You Brain / Finance</p>
-          <h1 className={ui.title}>
-            Finance, <em>clearly.</em>
-          </h1>
-          <p className={ui.subtitle}>
-            Money in, money out and what is still owed in {context.workspace.name}
-            {invoiceCountByCurrency.size > 1
-              ? ` · headline figures in ${headline}`
-              : ""}
-            .
-          </p>
+      <div className={ui.pageHead}>
+        <div className={ui.pageHeadMain}>
+          <span className={ui.pageHeadIcon}>
+            <Wallet size={19} strokeWidth={1.8} />
+          </span>
+          <h1 className={ui.pageHeadTitle}>Finance</h1>
         </div>
         <div className={ui.headerActions}>
           <Link href="/control/finance/payments" className={ui.btnGhost}>
@@ -317,67 +311,73 @@ export default async function FinanceOverviewPage() {
             View invoices
           </Link>
         </div>
-      </header>
+      </div>
 
-      <div className={ui.stats}>
-        <div className={ui.stat}>
-          <p className={ui.statLabel}>Collected · all time</p>
-          <p className={ui.statValue}>{formatMoney(head.collectedAll, headline)}</p>
-          <p className={ui.statHint}>
-            {paidInvoiceCount} paid invoice{paidInvoiceCount === 1 ? "" : "s"}
-            {othersNote(figures, headline, (f) => f.collectedAll)
-              ? ` · ${othersNote(figures, headline, (f) => f.collectedAll)}`
-              : ""}
+      <p className={ui.summaryLine}>
+        Money in, money out and what is still owed in{" "}
+        <strong>{context.workspace.name}</strong>
+        {invoiceCountByCurrency.size > 1
+          ? ` · headline figures in ${headline}`
+          : ""}
+      </p>
+
+      <div className={ui.bigFigures}>
+        <div>
+          <p className={ui.bigFigureLabel}>Collected · this month</p>
+          <p className={ui.bigFigureValue}>
+            {formatMoney(head.collectedMonth, headline)}
           </p>
-        </div>
-        <div className={ui.stat}>
-          <p className={ui.statLabel}>Collected · this month</p>
-          <p className={ui.statValue}>{formatMoney(head.collectedMonth, headline)}</p>
-          <p className={ui.statHint}>
+          <p className={ui.bigFigureSub}>
             Payments received in {monthLabel(currentMonth)}
           </p>
         </div>
-        <div className={ui.stat}>
-          <p className={ui.statLabel}>Outstanding</p>
-          <p className={ui.statValue}>{formatMoney(head.outstanding, headline)}</p>
-          <p className={ui.statHint}>
-            Sent + overdue balances · {formatMoney(head.invoicedTotal, headline)}{" "}
-            invoiced in total
+        <div>
+          <p className={ui.bigFigureLabel}>Waiting to be paid</p>
+          <p className={ui.bigFigureValue}>
+            {formatMoney(head.outstanding, headline)}
+          </p>
+          <p className={ui.bigFigureSub}>
+            Sent + overdue balances still to collect
             {otherOutstandingNote ? ` · ${otherOutstandingNote}` : ""}
           </p>
         </div>
-        <div className={ui.stat}>
-          <p className={ui.statLabel}>Overdue</p>
-          <p className={ui.statValue}>{formatMoney(head.overdueAmount, headline)}</p>
-          <p className={ui.statHint}>
-            {head.overdueCount} invoice{head.overdueCount === 1 ? "" : "s"} past
-            their due date
-            {othersNote(figures, headline, (f) => f.overdueCount, true)
-              ? ` · ${othersNote(figures, headline, (f) => f.overdueCount, true)} overdue`
-              : ""}
+        <div>
+          <p className={ui.bigFigureLabel}>Expenses · this month</p>
+          <p className={ui.bigFigureValue}>
+            {formatMoney(head.expensesMonth, headline)}
           </p>
-        </div>
-        <div className={ui.stat}>
-          <p className={ui.statLabel}>Expenses · this month</p>
-          <p className={ui.statValue}>{formatMoney(head.expensesMonth, headline)}</p>
-          <p className={ui.statHint}>
+          <p className={ui.bigFigureSub}>
             {expensesLive
               ? `Recorded expenses in ${monthLabel(currentMonth)}${otherExpensesNote ? ` · ${otherExpensesNote}` : ""}`
               : "Expenses arrive with the Finance migration — showing 0 for now"}
           </p>
         </div>
-        <div className={ui.stat}>
-          <p className={ui.statLabel}>Net · this month</p>
-          <p className={ui.statValue}>{formatMoney(netMonth, headline)}</p>
-          <p className={ui.statHint}>
-            {head.expensesMonth > 0
-              ? `Collected minus expenses, ${headline} only`
-              : otherExpensesNote
-                ? `Collected only — this month's expenses are in another currency and are not netted`
-                : `Collected minus expenses, ${headline} only`}
-          </p>
-        </div>
       </div>
+
+      <p className={ui.summaryLine}>
+        Collected all time{" "}
+        <strong>{formatMoney(head.collectedAll, headline)}</strong> (
+        {paidInvoiceCount} paid invoice{paidInvoiceCount === 1 ? "" : "s"}
+        {othersNote(figures, headline, (f) => f.collectedAll)
+          ? ` · ${othersNote(figures, headline, (f) => f.collectedAll)}`
+          : ""}
+        ) · Invoiced in total{" "}
+        <strong>{formatMoney(head.invoicedTotal, headline)}</strong> · Overdue{" "}
+        <strong>{formatMoney(head.overdueAmount, headline)}</strong> (
+        {head.overdueCount} invoice{head.overdueCount === 1 ? "" : "s"} past
+        their due date
+        {othersNote(figures, headline, (f) => f.overdueCount, true)
+          ? ` · ${othersNote(figures, headline, (f) => f.overdueCount, true)} overdue`
+          : ""}
+        ) · Net this month <strong>{formatMoney(netMonth, headline)}</strong>{" "}
+        (
+        {head.expensesMonth > 0
+          ? `collected minus expenses, ${headline} only`
+          : otherExpensesNote
+            ? `collected only — this month's expenses are in another currency and are not netted`
+            : `collected minus expenses, ${headline} only`}
+        )
+      </p>
 
       <p className={ui.subtitle} style={{ margin: 0 }}>
         <strong style={{ color: "var(--tc-text)" }}>Collected</strong> is money
@@ -387,20 +387,43 @@ export default async function FinanceOverviewPage() {
         Outstanding above is invoiced money still waiting to arrive.
       </p>
 
-      <section className={ui.panel}>
-        <h2 className={ui.panelTitle}>Cash flow · last 6 months</h2>
+      <section className={ui.plainSection}>
+        <h2 className={ui.plainSectionTitle}>Cash flow · last 6 months</h2>
         <p className={ui.panelHint}>
           Payments received vs expenses recorded, in {headline}.
           {!expensesLive &&
             " Expenses show as 0 until the Finance migration runs."}
         </p>
-        <table className={ui.table}>
+        <div className={ui.dbWrap}>
+        <table className={ui.dbTable}>
+          <colgroup>
+            <col style={{ minWidth: 130 }} />
+            <col style={{ minWidth: 220 }} />
+            <col style={{ minWidth: 220 }} />
+            <col style={{ minWidth: 130 }} />
+          </colgroup>
           <thead>
             <tr>
-              <th>Month</th>
-              <th>Collected</th>
-              <th>Expenses</th>
-              <th style={{ textAlign: "right" }}>Net</th>
+              <th>
+                <span className={ui.dbTh}>
+                  <CalendarDays size={13} /> Month
+                </span>
+              </th>
+              <th>
+                <span className={ui.dbTh}>
+                  <Wallet size={13} /> Collected
+                </span>
+              </th>
+              <th>
+                <span className={ui.dbTh}>
+                  <Receipt size={13} /> Expenses
+                </span>
+              </th>
+              <th style={{ textAlign: "right" }}>
+                <span className={ui.dbTh}>
+                  <Scale size={13} /> Net
+                </span>
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -454,11 +477,12 @@ export default async function FinanceOverviewPage() {
             ))}
           </tbody>
         </table>
+        </div>
       </section>
 
       <div className={ui.grid2}>
-        <section className={ui.panel}>
-          <h2 className={ui.panelTitle}>Recent payments</h2>
+        <section className={ui.plainSection}>
+          <h2 className={ui.plainSectionTitle}>Recent payments</h2>
           <p className={ui.panelHint}>The latest money recorded as received.</p>
           {recentPayments.length === 0 ? (
             <p className={ui.cellMuted}>No payments recorded yet.</p>
@@ -494,8 +518,8 @@ export default async function FinanceOverviewPage() {
           </div>
         </section>
 
-        <section className={ui.panel}>
-          <h2 className={ui.panelTitle}>Outstanding invoices</h2>
+        <section className={ui.plainSection}>
+          <h2 className={ui.plainSectionTitle}>Outstanding invoices</h2>
           <p className={ui.panelHint}>
             Largest unpaid balances in {headline}.
             {otherOutstandingNote

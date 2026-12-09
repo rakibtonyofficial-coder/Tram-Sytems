@@ -10,6 +10,7 @@ import {
   toReportRow,
 } from "../lib";
 import ReportBuilder from "./builder";
+import { ScrollText } from "lucide-react";
 import ui from "../../../ui/ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
@@ -58,19 +59,12 @@ export default async function ReportBuilderPage({
 
   return (
     <main className={ui.page}>
-      <header className={ui.header}>
-        <div>
-          <p className={ui.kicker}>
-            Brand You Brain / Analytics /{" "}
-            <Link href={reportsListPath()}>Reports</Link>
-          </p>
-          <h1 className={ui.title}>
-            {report.name} <em>— builder</em>
-          </h1>
-          <p className={ui.subtitle}>
-            Source: {sourceDef.label} · last updated{" "}
-            {formatDateTime(report.updated_at)}
-          </p>
+      <div className={ui.pageHead}>
+        <div className={ui.pageHeadMain}>
+          <span className={ui.pageHeadIcon}>
+            <ScrollText size={19} strokeWidth={1.8} />
+          </span>
+          <h1 className={ui.pageHeadTitle}>{report.name}</h1>
         </div>
         <div className={ui.headerActions}>
           <Link href={reportViewPath(report.id)} className={ui.btnPrimary}>
@@ -80,7 +74,12 @@ export default async function ReportBuilderPage({
             All reports
           </Link>
         </div>
-      </header>
+      </div>
+
+      <p className={ui.summaryLine}>
+        Report builder · Source <strong>{sourceDef.label}</strong> · last
+        updated {formatDateTime(report.updated_at)}
+      </p>
 
       {errorMessage && <div className={ui.error}>{errorMessage}</div>}
       {validationIssues.length > 0 && (

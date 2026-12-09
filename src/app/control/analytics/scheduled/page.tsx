@@ -10,6 +10,14 @@ import {
   deleteSchedule,
   toggleSchedule,
 } from "./actions";
+import {
+  CalendarClock,
+  CircleDot,
+  FileText,
+  Mail,
+  MailClock,
+  Repeat,
+} from "lucide-react";
 import ui from "../../ui/ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
@@ -103,27 +111,20 @@ export default async function ScheduledReportsPage({
 
   return (
     <main className={ui.page}>
-      <header className={ui.header}>
-        <div>
-          <p className={ui.kicker}>Brand You Brain / Analytics / Scheduled</p>
-          <h1 className={ui.title}>
-            Scheduled reports, <em>ready when email is.</em>
-          </h1>
-          <p className={ui.subtitle}>
-            {schedules.length} schedule{schedules.length === 1 ? "" : "s"} in{" "}
-            {context.workspace.name} — all of them waiting for delivery to
-            be connected.
-          </p>
+      <div className={ui.pageHead}>
+        <div className={ui.pageHeadMain}>
+          <span className={ui.pageHeadIcon}>
+            <MailClock size={19} strokeWidth={1.8} />
+          </span>
+          <h1 className={ui.pageHeadTitle}>Scheduled reports</h1>
         </div>
-        <div className={ui.headerActions}>
-          <Link href="/control/analytics/reports" className={ui.btnGhost}>
-            Custom reports
-          </Link>
-          <Link href="/control/analytics" className={ui.btnGhost}>
-            Analytics overview
-          </Link>
-        </div>
-      </header>
+      </div>
+
+      <p className={ui.summaryLine}>
+        <strong>{schedules.length}</strong> schedule
+        {schedules.length === 1 ? "" : "s"} in {context.workspace.name} —
+        all of them waiting for delivery to be connected.
+      </p>
 
       {notLive && <div className={ui.notice}>{NOT_LIVE_MESSAGE}</div>}
       {params.created === "1" && (
@@ -134,21 +135,18 @@ export default async function ScheduledReportsPage({
       )}
       {errorMessage && <div className={ui.error}>{errorMessage}</div>}
 
-      <section className={ui.panel}>
-        <h2 className={ui.panelTitle}>Delivery is not connected yet</h2>
-        <p className={ui.panelHint} style={{ margin: 0 }}>
-          Scheduled delivery needs two things Brand You Brain does not have
-          yet: a connected email provider to send the reports, and a
-          background scheduler to send them on time. Neither is connected,
-          so you can prepare schedules now — report, recipients, frequency —
-          and they will start delivering as soon as email is connected.
-          Nothing has ever been sent from this page, and no schedule below
-          has delivered a report.
-        </p>
-      </section>
+      <div className={ui.notice}>
+        <strong>Delivery is not connected yet.</strong> Scheduled delivery
+        needs two things Brand You Brain does not have yet: a connected
+        email provider to send the reports, and a background scheduler to
+        send them on time. Neither is connected, so you can prepare
+        schedules now — report, recipients, frequency — and they will start
+        delivering as soon as email is connected. Nothing has ever been
+        sent from this page, and no schedule below has delivered a report.
+      </div>
 
-      <section className={ui.panel}>
-        <h2 className={ui.panelTitle}>New schedule</h2>
+      <section className={ui.plainSection}>
+        <h2 className={ui.plainSectionTitle}>New schedule</h2>
         <p className={ui.panelHint}>
           The schedule is stored exactly as you set it. When delivery is
           connected, enabled schedules will send the report&rsquo;s latest
@@ -229,23 +227,51 @@ export default async function ScheduledReportsPage({
       </section>
 
       {schedules.length === 0 && !notLive ? (
-        <div className={ui.empty}>
-          <p className={ui.emptyTitle}>No schedules yet</p>
-          <p className={ui.emptyText}>
+        <div className={ui.emptyPlain}>
+          <p className={ui.emptyPlainTitle}>No schedules yet</p>
+          <p className={ui.emptyPlainText}>
             Prepare one above and it will be ready the moment email
             delivery is connected.
           </p>
         </div>
       ) : (
-        <div className={ui.tableWrap}>
-          <table className={ui.table}>
+        <div className={ui.dbWrap}>
+          <table className={ui.dbTable}>
+            <colgroup>
+              <col style={{ minWidth: 200 }} />
+              <col style={{ minWidth: 220 }} />
+              <col style={{ minWidth: 110 }} />
+              <col style={{ minWidth: 200 }} />
+              <col style={{ minWidth: 110 }} />
+              <col style={{ minWidth: 170 }} />
+            </colgroup>
             <thead>
               <tr>
-                <th>Report</th>
-                <th>Recipients</th>
-                <th>Frequency</th>
-                <th>Status</th>
-                <th>Last sent</th>
+                <th>
+                  <span className={ui.dbTh}>
+                    <FileText size={13} /> Report
+                  </span>
+                </th>
+                <th>
+                  <span className={ui.dbTh}>
+                    <Mail size={13} /> Recipients
+                  </span>
+                </th>
+                <th>
+                  <span className={ui.dbTh}>
+                    <Repeat size={13} /> Frequency
+                  </span>
+                </th>
+                <th>
+                  <span className={ui.dbTh}>
+                    <CircleDot size={13} /> Status
+                  </span>
+                </th>
+                <th>
+                  <span className={ui.dbTh}>
+                    <CalendarClock size={13} /> Last sent
+                  </span>
+                </th>
                 <th></th>
               </tr>
             </thead>
@@ -287,19 +313,13 @@ export default async function ScheduledReportsPage({
                     >
                       <form action={toggleSchedule}>
                         <input type="hidden" name="id" value={schedule.id} />
-                        <button
-                          type="submit"
-                          className={`${ui.btnGhost} ${ui.btnSmall}`}
-                        >
+                        <button type="submit" className={ui.btnQuiet}>
                           {schedule.enabled ? "Disable" : "Enable"}
                         </button>
                       </form>
                       <form action={deleteSchedule}>
                         <input type="hidden" name="id" value={schedule.id} />
-                        <button
-                          type="submit"
-                          className={`${ui.btnDanger} ${ui.btnSmall}`}
-                        >
+                        <button type="submit" className={ui.btnQuietDanger}>
                           Delete
                         </button>
                       </form>
@@ -312,8 +332,8 @@ export default async function ScheduledReportsPage({
         </div>
       )}
 
-      <section className={ui.panel}>
-        <h2 className={ui.panelTitle}>Delivery history</h2>
+      <section className={ui.plainSection}>
+        <h2 className={ui.plainSectionTitle}>Delivery history</h2>
         <p className={ui.panelHint} style={{ margin: 0 }}>
           No deliveries yet — nothing has ever been sent. Once an email
           provider is connected and schedules start running, every delivery

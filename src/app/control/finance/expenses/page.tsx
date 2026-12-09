@@ -2,6 +2,16 @@ import Link from "next/link";
 import { getWorkspaceContext } from "@/lib/control/workspace";
 import { createClient } from "@/lib/supabase/server";
 import { formatMoney } from "@/lib/control/invoicing";
+import {
+  Building2,
+  CalendarDays,
+  CreditCard,
+  FileText,
+  Folder,
+  Receipt,
+  Tag,
+  Wallet,
+} from "lucide-react";
 import styles from "../../ui/ui.module.css";
 import { createExpense } from "./actions";
 import {
@@ -203,19 +213,19 @@ export default async function ExpensesPage({
 
   return (
     <div className={styles.page}>
-      <header className={styles.header}>
-        <div>
-          <p className={styles.kicker}>Brand You Brain / Finance</p>
-          <h1 className={styles.title}>
-            Expenses, <em>every taka tracked.</em>
-          </h1>
-          <p className={styles.subtitle}>
-            {expenses.length} expense{expenses.length === 1 ? "" : "s"} logged
-            in {context.workspace.name} — what the business spends, where it
-            goes, and the receipt to prove it.
-          </p>
+      <div className={styles.pageHead}>
+        <div className={styles.pageHeadMain}>
+          <span className={styles.pageHeadIcon}>
+            <Receipt size={19} strokeWidth={1.8} />
+          </span>
+          <h1 className={styles.pageHeadTitle}>Expenses</h1>
         </div>
-      </header>
+        <div className={styles.headerActions}>
+          <a href="#add-expense" className={styles.btnPrimary}>
+            Add an expense
+          </a>
+        </div>
+      </div>
 
       {notLive && (
         <div className={styles.notice}>
@@ -231,54 +241,41 @@ export default async function ExpensesPage({
         </div>
       )}
 
-      <section className={styles.stats}>
-        <article className={styles.stat}>
-          <p className={styles.statLabel}>This month</p>
-          <p className={styles.statValue}>
-            {headline
-              ? formatMoney(monthTotals.get(headline) ?? 0, headline)
-              : "—"}
-          </p>
-          <p className={styles.statHint}>
-            {otherCurrenciesHint(monthTotals, headline) ??
-              "Across every category"}
-          </p>
-        </article>
-        <article className={styles.stat}>
-          <p className={styles.statLabel}>All time</p>
-          <p className={styles.statValue}>
-            {headline
-              ? formatMoney(allTimeTotals.get(headline) ?? 0, headline)
-              : "—"}
-          </p>
-          <p className={styles.statHint}>
-            {otherCurrenciesHint(allTimeTotals, headline) ??
-              "Since the first expense"}
-          </p>
-        </article>
-        <article className={styles.stat}>
-          <p className={styles.statLabel}>Expenses this month</p>
-          <p className={styles.statValue}>{thisMonth.length}</p>
-          <p className={styles.statHint}>
-            {expenses.length} logged in total
-          </p>
-        </article>
-        <article className={styles.stat}>
-          <p className={styles.statLabel}>Top category this month</p>
-          <p className={styles.statValue}>
-            {topCategory ? topCategory.name : "—"}
-          </p>
-          <p className={styles.statHint}>
-            {topCategory && headline
-              ? `${formatMoney(topCategory.cents, headline)} spent`
-              : "Nothing logged yet this month"}
-          </p>
-        </article>
-      </section>
+      <p className={styles.summaryLine}>
+        This month{" "}
+        <strong>
+          {headline
+            ? formatMoney(monthTotals.get(headline) ?? 0, headline)
+            : "—"}
+        </strong>
+        {otherCurrenciesHint(monthTotals, headline)
+          ? ` (${otherCurrenciesHint(monthTotals, headline)})`
+          : ""}{" "}
+        · All time{" "}
+        <strong>
+          {headline
+            ? formatMoney(allTimeTotals.get(headline) ?? 0, headline)
+            : "—"}
+        </strong>
+        {otherCurrenciesHint(allTimeTotals, headline)
+          ? ` (${otherCurrenciesHint(allTimeTotals, headline)})`
+          : ""}{" "}
+        · <strong>{thisMonth.length}</strong> expense
+        {thisMonth.length === 1 ? "" : "s"} this month, {expenses.length}{" "}
+        logged in total in {context.workspace.name} · Top category this
+        month <strong>{topCategory ? topCategory.name : "—"}</strong>
+        {topCategory && headline
+          ? ` (${formatMoney(topCategory.cents, headline)} spent)`
+          : " (nothing logged yet this month)"}
+      </p>
 
       <div className={styles.grid2}>
-        <section className={styles.panel}>
-          <h2 className={styles.panelTitle}>Add an expense</h2>
+        <section
+          className={styles.plainSection}
+          id="add-expense"
+          style={{ scrollMarginTop: 90 }}
+        >
+          <h2 className={styles.plainSectionTitle}>Add an expense</h2>
           <p className={styles.panelHint}>
             Amounts are entered in major units (e.g. 1250.50) and stored as
             cents. Receipts are optional — images or PDF, up to 10 MB.
@@ -441,8 +438,8 @@ export default async function ExpensesPage({
           </form>
         </section>
 
-        <section className={styles.panel}>
-          <h2 className={styles.panelTitle}>Where this month went</h2>
+        <section className={styles.plainSection}>
+          <h2 className={styles.plainSectionTitle}>Where this month went</h2>
           <p className={styles.panelHint}>
             {headline
               ? `Spending by category in ${headline} for the current month.`
@@ -478,86 +475,130 @@ export default async function ExpensesPage({
         </section>
       </div>
 
-      <form
-        method="get"
-        action={EXPENSES_PATH}
-        className={styles.toolbar}
-        style={{ gap: 10 }}
-      >
-        <input
-          name="q"
-          className={`${styles.input} ${styles.grow}`}
-          placeholder="Search title or vendor…"
-          defaultValue={params.q ?? ""}
-        />
-        <select
-          name="category"
-          className={styles.select}
-          defaultValue={categoryFilter}
-          aria-label="Category"
+      <div>
+        <form
+          method="get"
+          action={EXPENSES_PATH}
+          className={styles.toolbar}
         >
-          <option value="">All categories</option>
-          {categories.map((category) => (
-            <option key={category} value={category}>
-              {category}
-            </option>
-          ))}
-        </select>
-        <select
-          name="project"
-          className={styles.select}
-          defaultValue={projectFilter}
-          aria-label="Project"
-        >
-          <option value="">All projects</option>
-          {projects.map((project) => (
-            <option key={project.id} value={project.id}>
-              {project.name}
-            </option>
-          ))}
-        </select>
-        <input
-          name="month"
-          className={styles.input}
-          type="month"
-          defaultValue={monthFilter}
-          aria-label="Month"
-        />
-        <button type="submit" className={styles.btnGhost}>
-          Filter
-        </button>
-        {hasFilters && (
-          <Link href={EXPENSES_PATH} className={styles.btnGhost}>
-            Clear
-          </Link>
-        )}
-      </form>
+          <input
+            name="q"
+            className={`${styles.quietInput} ${styles.grow}`}
+            placeholder="Search title or vendor…"
+            defaultValue={params.q ?? ""}
+          />
+          <select
+            name="category"
+            className={styles.quietSelect}
+            defaultValue={categoryFilter}
+            aria-label="Category"
+          >
+            <option value="">All categories</option>
+            {categories.map((category) => (
+              <option key={category} value={category}>
+                {category}
+              </option>
+            ))}
+          </select>
+          <select
+            name="project"
+            className={styles.quietSelect}
+            defaultValue={projectFilter}
+            aria-label="Project"
+          >
+            <option value="">All projects</option>
+            {projects.map((project) => (
+              <option key={project.id} value={project.id}>
+                {project.name}
+              </option>
+            ))}
+          </select>
+          <input
+            name="month"
+            className={styles.quietInput}
+            type="month"
+            defaultValue={monthFilter}
+            aria-label="Month"
+          />
+          <button type="submit" className={styles.btnQuiet}>
+            Filter
+          </button>
+          {hasFilters && (
+            <Link href={EXPENSES_PATH} className={styles.btnQuiet}>
+              Clear
+            </Link>
+          )}
+        </form>
 
-      {expenses.length === 0 && !notLive ? (
-        <div className={styles.empty}>
-          <p className={styles.emptyTitle}>No expenses yet</p>
-          <p className={styles.emptyText}>
-            Log the first one with the form above — subscriptions, ads,
-            contractors, the lot — and Brand You Brain will keep the running
-            total for you.
-          </p>
-        </div>
-      ) : (
-        <section className={styles.tableWrap}>
-          <table className={styles.table}>
-            <thead>
-              <tr>
-                <th>Date</th>
-                <th>Title</th>
-                <th>Category</th>
-                <th>Vendor</th>
-                <th>Project</th>
-                <th>Paid via</th>
-                <th>Receipt</th>
-                <th style={{ textAlign: "right" }}>Amount</th>
-              </tr>
-            </thead>
-            <tbody>
+        <div style={{ height: 10 }} />
+
+        {expenses.length === 0 && !notLive ? (
+          <div className={styles.emptyPlain}>
+            <p className={styles.emptyPlainTitle}>No expenses yet</p>
+            <p className={styles.emptyPlainText}>
+              Log the first one with the form above — subscriptions, ads,
+              contractors, the lot — and Brand You Brain will keep the running
+              total for you.
+            </p>
+          </div>
+        ) : (
+          <div className={styles.dbWrap}>
+            <table className={styles.dbTable}>
+              <colgroup>
+                <col style={{ minWidth: 110 }} />
+                <col style={{ minWidth: 200 }} />
+                <col style={{ minWidth: 130 }} />
+                <col style={{ minWidth: 130 }} />
+                <col style={{ minWidth: 130 }} />
+                <col style={{ minWidth: 110 }} />
+                <col style={{ minWidth: 90 }} />
+                <col style={{ minWidth: 110 }} />
+              </colgroup>
+              <thead>
+                <tr>
+                  <th>
+                    <span className={styles.dbTh}>
+                      <CalendarDays size={13} /> Date
+                    </span>
+                  </th>
+                  <th>
+                    <span className={styles.dbTh}>
+                      <FileText size={13} /> Title
+                    </span>
+                  </th>
+                  <th>
+                    <span className={styles.dbTh}>
+                      <Tag size={13} /> Category
+                    </span>
+                  </th>
+                  <th>
+                    <span className={styles.dbTh}>
+                      <Building2 size={13} /> Vendor
+                    </span>
+                  </th>
+                  <th>
+                    <span className={styles.dbTh}>
+                      <Folder size={13} /> Project
+                    </span>
+                  </th>
+                  <th>
+                    <span className={styles.dbTh}>
+                      <CreditCard size={13} /> Paid via
+                    </span>
+                  </th>
+                  <th>
+                    <span className={styles.dbTh}>
+                      <Receipt size={13} /> Receipt
+                    </span>
+                  </th>
+                  <th style={{ textAlign: "right" }}>
+                    <span className={styles.dbTh}>
+                      <Wallet size={13} /> Amount
+                    </span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
               {visible.map((row) => (
                 <tr key={row.id}>
                   <td className={styles.cellMuted}>
@@ -621,16 +662,17 @@ export default async function ExpensesPage({
                   </td>
                 </tr>
               )}
-            </tbody>
-          </table>
-          {filtered.length > TABLE_LIMIT && (
-            <p className={styles.panelHint} style={{ padding: "12px 18px 0" }}>
-              Showing the {TABLE_LIMIT} most recent of {filtered.length}{" "}
-              matching expenses.
-            </p>
-          )}
-        </section>
-      )}
+              </tbody>
+            </table>
+          </div>
+        )}
+        {filtered.length > TABLE_LIMIT && expenses.length > 0 && (
+          <p className={styles.panelHint} style={{ marginTop: 10 }}>
+            Showing the {TABLE_LIMIT} most recent of {filtered.length}{" "}
+            matching expenses.
+          </p>
+        )}
+      </div>
     </div>
   );
 }

@@ -6,6 +6,7 @@ import {
   deleteDepartment,
   updateDepartment,
 } from "./actions";
+import { Network } from "lucide-react";
 import ui from "../../ui/ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
@@ -60,22 +61,28 @@ export default async function DepartmentsPage({
     }
   }
 
+  const totalAssigned = [...memberCount.values()].reduce(
+    (sum, count) => sum + count,
+    0
+  );
+
   return (
     <main className={ui.page}>
-      <header className={ui.header}>
-        <div>
-          <p className={ui.kicker}>Brand You Brain / Team / Departments</p>
-          <h1 className={ui.title}>
-            Departments, <em>organised.</em>
-          </h1>
-          <p className={ui.subtitle}>
-            {departments.length} department
-            {departments.length === 1 ? "" : "s"} in {context.workspace.name}.
-            People keep their membership when a department is removed —
-            only the label goes away.
-          </p>
+      <div className={ui.pageHead}>
+        <div className={ui.pageHeadMain}>
+          <span className={ui.pageHeadIcon}>
+            <Network size={19} strokeWidth={1.8} />
+          </span>
+          <h1 className={ui.pageHeadTitle}>Departments</h1>
         </div>
-      </header>
+      </div>
+
+      <p className={ui.summaryLine}>
+        <strong>{departments.length}</strong> department
+        {departments.length === 1 ? "" : "s"} in {context.workspace.name} ·{" "}
+        <strong>{totalAssigned}</strong> people assigned. People keep their
+        membership when a department is removed — only the label goes away.
+      </p>
 
       {departmentsError && (
         <div className={ui.notice}>
@@ -95,19 +102,19 @@ export default async function DepartmentsPage({
       )}
 
       {!departmentsError && departments.length === 0 ? (
-        <div className={ui.empty}>
-          <p className={ui.emptyTitle}>No departments yet</p>
-          <p className={ui.emptyText}>
+        <div className={ui.emptyPlain}>
+          <p className={ui.emptyPlainTitle}>No departments yet</p>
+          <p className={ui.emptyPlainText}>
             Create the first department below — Engineering, Design,
             Marketing — then assign people to it from their People profile.
           </p>
         </div>
       ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+        <div>
           {departments.map((department) => {
             const count = memberCount.get(department.id) ?? 0;
             return (
-              <section key={department.id} className={ui.panel}>
+              <section key={department.id} className={ui.plainSection}>
                 <div
                   className={ui.linkRow}
                   style={{ justifyContent: "space-between" }}
@@ -128,10 +135,7 @@ export default async function DepartmentsPage({
                   {canManage && (
                     <form action={deleteDepartment}>
                       <input type="hidden" name="id" value={department.id} />
-                      <button
-                        type="submit"
-                        className={`${ui.btnDanger} ${ui.btnSmall}`}
-                      >
+                      <button type="submit" className={ui.btnQuietDanger}>
                         Delete
                       </button>
                     </form>
@@ -188,8 +192,8 @@ export default async function DepartmentsPage({
       )}
 
       {canManage && !departmentsError ? (
-        <section className={ui.panel}>
-          <h2 className={ui.panelTitle}>Create a department</h2>
+        <section className={ui.plainSection}>
+          <h2 className={ui.plainSectionTitle}>Create a department</h2>
           <p className={ui.panelHint}>
             Departments group people for the directory and reporting. Names
             must be unique inside the workspace.

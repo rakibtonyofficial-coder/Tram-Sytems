@@ -14,6 +14,14 @@ import {
   type SavedReportRow,
 } from "./lib";
 import { createReport, deleteReport, duplicateReport } from "./actions";
+import {
+  CalendarClock,
+  CircleDot,
+  FileText,
+  Hash,
+  ScrollText,
+  User,
+} from "lucide-react";
 import ui from "../../ui/ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
@@ -77,50 +85,82 @@ export default async function ReportsPage({
 
   return (
     <main className={ui.page}>
-      <header className={ui.header}>
-        <div>
-          <p className={ui.kicker}>Brand You Brain / Analytics / Reports</p>
-          <h1 className={ui.title}>
-            Reports, <em>built your way.</em>
-          </h1>
-          <p className={ui.subtitle}>
-            {reports.length} saved report{reports.length === 1 ? "" : "s"} in{" "}
-            {context.workspace.name}. Every report runs live against your
-            data — nothing here is a cached snapshot.
-          </p>
+      <div className={ui.pageHead}>
+        <div className={ui.pageHeadMain}>
+          <span className={ui.pageHeadIcon}>
+            <ScrollText size={19} strokeWidth={1.8} />
+          </span>
+          <h1 className={ui.pageHeadTitle}>Reports</h1>
         </div>
         <div className={ui.headerActions}>
-          <Link href="/control/analytics/scheduled" className={ui.btnGhost}>
-            Scheduled reports
-          </Link>
-          <Link href="/control/analytics" className={ui.btnGhost}>
-            Analytics overview
-          </Link>
+          <a href="#new-report" className={ui.btnPrimary}>
+            New report
+          </a>
         </div>
-      </header>
+      </div>
+
+      <p className={ui.summaryLine}>
+        <strong>{reports.length}</strong> saved report
+        {reports.length === 1 ? "" : "s"} in {context.workspace.name}. Every
+        report runs live against your data — nothing here is a cached
+        snapshot.
+      </p>
 
       {error && <div className={ui.notice}>{NOT_LIVE_MESSAGE}</div>}
       {errorMessage && <div className={ui.error}>{errorMessage}</div>}
 
       {reports.length === 0 && !error ? (
-        <div className={ui.empty}>
-          <p className={ui.emptyTitle}>No saved reports yet</p>
-          <p className={ui.emptyText}>
+        <div className={ui.emptyPlain}>
+          <p className={ui.emptyPlainTitle}>No saved reports yet</p>
+          <p className={ui.emptyPlainText}>
             Create one below: pick a data source, then choose columns,
             filters and grouping in the builder.
           </p>
         </div>
       ) : (
-        <div className={ui.tableWrap}>
-          <table className={ui.table}>
+        <div className={ui.dbWrap}>
+          <table className={ui.dbTable}>
+            <colgroup>
+              <col style={{ minWidth: 220 }} />
+              <col style={{ minWidth: 120 }} />
+              <col style={{ minWidth: 120 }} />
+              <col style={{ minWidth: 170 }} />
+              <col style={{ minWidth: 140 }} />
+              <col style={{ minWidth: 130 }} />
+              <col style={{ minWidth: 230 }} />
+            </colgroup>
             <thead>
               <tr>
-                <th>Report</th>
-                <th>Source</th>
-                <th>Range</th>
-                <th>Mode</th>
-                <th>Updated</th>
-                <th>Created by</th>
+                <th>
+                  <span className={ui.dbTh}>
+                    <FileText size={13} /> Report
+                  </span>
+                </th>
+                <th>
+                  <span className={ui.dbTh}>
+                    <Hash size={13} /> Source
+                  </span>
+                </th>
+                <th>
+                  <span className={ui.dbTh}>
+                    <CalendarClock size={13} /> Range
+                  </span>
+                </th>
+                <th>
+                  <span className={ui.dbTh}>
+                    <CircleDot size={13} /> Mode
+                  </span>
+                </th>
+                <th>
+                  <span className={ui.dbTh}>
+                    <CalendarClock size={13} /> Updated
+                  </span>
+                </th>
+                <th>
+                  <span className={ui.dbTh}>
+                    <User size={13} /> Created by
+                  </span>
+                </th>
                 <th></th>
               </tr>
             </thead>
@@ -165,25 +205,19 @@ export default async function ReportsPage({
                       </Link>
                       <Link
                         href={reportBuilderPath(report.id)}
-                        className={`${ui.btnGhost} ${ui.btnSmall}`}
+                        className={ui.btnQuiet}
                       >
                         Edit
                       </Link>
                       <form action={duplicateReport}>
                         <input type="hidden" name="id" value={report.id} />
-                        <button
-                          type="submit"
-                          className={`${ui.btnGhost} ${ui.btnSmall}`}
-                        >
+                        <button type="submit" className={ui.btnQuiet}>
                           Duplicate
                         </button>
                       </form>
                       <form action={deleteReport}>
                         <input type="hidden" name="id" value={report.id} />
-                        <button
-                          type="submit"
-                          className={`${ui.btnDanger} ${ui.btnSmall}`}
-                        >
+                        <button type="submit" className={ui.btnQuietDanger}>
                           Delete
                         </button>
                       </form>
@@ -192,12 +226,25 @@ export default async function ReportsPage({
                 </tr>
               ))}
             </tbody>
+            <tfoot>
+              <tr>
+                <td colSpan={7}>
+                  <a href="#new-report" className={ui.ghostRow}>
+                    + New report
+                  </a>
+                </td>
+              </tr>
+            </tfoot>
           </table>
         </div>
       )}
 
-      <section className={ui.panel}>
-        <h2 className={ui.panelTitle}>New report</h2>
+      <section
+        className={ui.plainSection}
+        id="new-report"
+        style={{ scrollMarginTop: 90 }}
+      >
+        <h2 className={ui.plainSectionTitle}>New report</h2>
         <p className={ui.panelHint}>
           Starts with the first four fields of the source as columns and a
           “This month” range. The source is fixed once the report exists —
@@ -233,28 +280,28 @@ export default async function ReportsPage({
         </form>
       </section>
 
-      <section className={ui.panel}>
-        <h2 className={ui.panelTitle}>Data sources</h2>
+      <section className={ui.plainSection}>
+        <h2 className={ui.plainSectionTitle}>Data sources</h2>
         <p className={ui.panelHint}>
           What each source can report on. Money is always shown in the
           record&rsquo;s own currency — reports never convert between
           currencies.
         </p>
-        <div className={ui.grid3}>
-          {REPORT_SOURCE_LIST.map((source) => (
-            <div key={source.key} className={ui.card}>
-              <p className={ui.cardTitle}>{source.label}</p>
-              <p className={ui.cardMeta}>
-                {source.fields.length} fields ·{" "}
-                {source.fields.filter((f) => f.groupable).length} groupable ·{" "}
-                {source.fields.filter((f) => f.summable).length} summable
-              </p>
-              <p className={ui.cardMeta}>
+        {REPORT_SOURCE_LIST.map((source) => (
+          <div key={source.key} className={ui.listRow}>
+            <div>
+              <span className={ui.cellStrong}>{source.label}</span>
+              <div className={ui.cellMuted}>
                 {source.fields.map((f) => f.label).join(" · ")}
-              </p>
+              </div>
             </div>
-          ))}
-        </div>
+            <span className={ui.cellMuted} style={{ textAlign: "right" }}>
+              {source.fields.length} fields ·{" "}
+              {source.fields.filter((f) => f.groupable).length} groupable ·{" "}
+              {source.fields.filter((f) => f.summable).length} summable
+            </span>
+          </div>
+        ))}
       </section>
     </main>
   );
