@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import {
   CalendarRange,
   CircleDollarSign,
+  ClipboardCheck,
   File,
   FileText,
   Flag,
@@ -42,6 +43,7 @@ import {
   deleteMilestone,
   deleteProjectFile,
   removeProjectMember,
+  submitDeliverableForReview,
   toggleMilestone,
   updateProject,
   uploadProjectFile,
@@ -78,8 +80,24 @@ type ProjectFileRow = {
   name: string;
   size_bytes: number | null;
   uploaded_by: string;
+  // Portal-upgrade marker (migration 20261210110000): set when
+  // the file was uploaded by a client through the portal.
+  // Null for team uploads — and for every row until the
+  // migration runs (the loader retries without the column).
+  portal_access_id: string | null;
   created_at: string;
   downloadUrl: string | null;
+};
+
+type DeliverableReviewRow = {
+  id: string;
+  title: string;
+  note: string | null;
+  status: string;
+  client_comment: string | null;
+  task_id: string | null;
+  created_at: string;
+  decided_at: string | null;
 };
 
 // Widened status set from the projects-depth migration. The shared
@@ -191,6 +209,7 @@ export default async function ProjectDetailPage({
     { data: fileData, error: filesError },
     { data: companies },
     members,
+    { data: reviewData, error: reviewsError },
   ] = await Promise.all([
     supabase
       .from("projects")
@@ -217,21 +236,49 @@ export default async function ProjectDetailPage({
       .select("user_id")
       .eq("project_id", id)
       .eq("workspace_id", workspaceId),
-    supabase
-      .from("project_files")
-      .select("id, name, size_bytes, uploaded_by, created_at, storage_path")
-      .eq("project_id", id)
-      .eq("workspace_id", workspaceId)
-      .order("created_at", { ascending: false }),
+    // Portal-upgrade marker column: until migration
+    // 20261210110000 runs the column does not exist, so on
+    // error retry without it (rows then read as team uploads).
+    (async () => {
+      const withMarker = await supabase
+        .from("project_files")
+        .select(
+          "id, name, size_bytes, uploaded_by, portal_access_id, created_at, storage_path"
+        )
+        .eq("project_id", id)
+        .eq("workspace_id", workspaceId)
+        .order("created_at", { ascending: false });
+      if (!withMarker.error) return withMarker;
+      return supabase
+        .from("project_files")
+        .select("id, name, size_bytes, uploaded_by, created_at, storage_path")
+        .eq("project_id", id)
+        .eq("workspace_id", workspaceId)
+        .order("created_at", { ascending: false });
+    })(),
     supabase
       .from("companies")
       .select("id, name")
       .eq("workspace_id", workspaceId)
       .order("name"),
     loadMembers(supabase, workspaceId),
+    // Deliverable reviews (portal-upgrade migration): a
+    // missing table degrades to the migration note below.
+    supabase
+      .from("deliverable_reviews")
+      .select(
+        "id, title, note, status, client_comment, task_id, created_at, decided_at"
+      )
+      .eq("project_id", id)
+      .eq("workspace_id", workspaceId)
+      .order("created_at", { ascending: false }),
   ]);
 
   if (!projectData) notFound();
+
+  const deliverableReviews: DeliverableReviewRow[] | null = reviewsError
+    ? null
+    : ((reviewData ?? []) as DeliverableReviewRow[]);
   const project = projectData as ProjectDepthRow;
 
   const allTaskRows = (taskData ?? []) as unknown as TaskDataRow[];
@@ -311,6 +358,9 @@ export default async function ProjectDetailPage({
           name: row.name as string,
           size_bytes: (row.size_bytes as number | null) ?? null,
           uploaded_by: row.uploaded_by as string,
+          portal_access_id:
+            (row as { portal_access_id?: string | null }).portal_access_id ??
+            null,
           created_at: row.created_at as string,
           downloadUrl: signed?.signedUrl ?? null,
         };
@@ -961,10 +1011,20 @@ export default async function ProjectDetailPage({
                     <File size={16} className={detail.nRowIcon} aria-hidden />
                     <div className={styles.grow}>
                       <span className={styles.cellStrong}>{file.name}</span>{" "}
+                      {file.portal_access_id && (
+                        <span
+                          className={`${styles.badge} ${styles.badgePurple}`}
+                        >
+                          Client upload
+                        </span>
+                      )}{" "}
                       <span className={styles.cellMuted}>
                         {formatBytes(file.size_bytes)} ·{" "}
-                        {memberName.get(file.uploaded_by) ?? "Team member"} ·{" "}
-                        {file.created_at.slice(0, 10)}
+                        {file.portal_access_id
+                          ? "Uploaded by the client"
+                          : (memberName.get(file.uploaded_by) ??
+                            "Team member")}{" "}
+                        · {file.created_at.slice(0, 10)}
                       </span>
                     </div>
                     {file.downloadUrl && (
@@ -1013,6 +1073,120 @@ export default async function ProjectDetailPage({
               <div>
                 <button type="submit" className={styles.btnPrimary}>
                   Upload file
+                </button>
+              </div>
+            </form>
+          </>
+        )}
+      </section>
+
+      <section className={detail.section}>
+        <h2 className={detail.sectionTitle}><ClipboardCheck size={17} aria-hidden /> Client review</h2>
+        {deliverableReviews === null ? (
+          <MigrationNote>
+            Client reviews arrive with the Portal upgrade migration.
+          </MigrationNote>
+        ) : (
+          <>
+            <p className={styles.panelHint}>
+              Send finished work to the client&apos;s portal. They can
+              approve it or request changes, and you will see their answer
+              here (and in Notifications).
+            </p>
+            {deliverableReviews.length > 0 && (
+              <div style={{ marginTop: 12 }}>
+                {deliverableReviews.map((review) => (
+                  <div key={review.id} className={detail.nRow}>
+                    <ClipboardCheck
+                      size={16}
+                      className={detail.nRowIcon}
+                      aria-hidden
+                    />
+                    <div className={styles.grow}>
+                      <span className={styles.cellStrong}>{review.title}</span>{" "}
+                      <span
+                        className={
+                          review.status === "approved"
+                            ? `${styles.badge} ${styles.badgeGreen}`
+                            : review.status === "changes_requested"
+                              ? `${styles.badge} ${styles.badgeRed}`
+                              : `${styles.badge} ${styles.badgeAmber}`
+                        }
+                      >
+                        {review.status === "approved"
+                          ? "Approved"
+                          : review.status === "changes_requested"
+                            ? "Changes requested"
+                            : "Waiting for client"}
+                      </span>
+                      <div className={styles.cellMuted}>
+                        {review.task_id
+                          ? `For task: ${
+                              allTaskRows.find(
+                                (row) => row.id === review.task_id
+                              )?.title ?? "—"
+                            } · `
+                          : ""}
+                        Sent {review.created_at.slice(0, 10)}
+                        {review.decided_at
+                          ? ` · decided ${review.decided_at.slice(0, 10)}`
+                          : ""}
+                      </div>
+                      {review.note && (
+                        <div className={styles.cellMuted}>{review.note}</div>
+                      )}
+                      {review.client_comment && (
+                        <div className={styles.cellMuted}>
+                          Client said: {review.client_comment}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+            <form
+              action={submitDeliverableForReview}
+              className={styles.form}
+              style={{ marginTop: 16 }}
+            >
+              <input type="hidden" name="project_id" value={project.id} />
+              <div className={styles.formRow}>
+                <label className={styles.field}>
+                  <span className={styles.label}>What are you sending?</span>
+                  <input
+                    className={styles.input}
+                    type="text"
+                    name="title"
+                    placeholder="e.g. New homepage design — v2"
+                    required
+                    maxLength={200}
+                  />
+                </label>
+                <label className={styles.field}>
+                  <span className={styles.label}>Linked task (optional)</span>
+                  <select className={styles.select} name="task_id" defaultValue="">
+                    <option value="">No task</option>
+                    {tasks.map((task) => (
+                      <option key={task.id} value={task.id}>
+                        {task.title}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+              <label className={styles.field}>
+                <span className={styles.label}>Note for the client (optional)</span>
+                <textarea
+                  className={styles.textarea}
+                  name="note"
+                  placeholder="What to look at, what changed since last time…"
+                  maxLength={2000}
+                />
+              </label>
+              <div>
+                <button type="submit" className={styles.btnPrimary}>
+                  Send for client review
                 </button>
               </div>
             </form>

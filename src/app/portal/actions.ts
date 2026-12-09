@@ -4,6 +4,12 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { logSignUpError, signUpErrorCode } from "@/lib/supabase/auth-errors";
+import { getPortalProjectFiles } from "@/lib/portal";
+import {
+  portalFileDisplayName,
+  portalFileSizeProblem,
+  portalStoragePath,
+} from "@/lib/portal-files";
 
 /**
  * Portal auth + invite actions. Sign-in / sign-up mirror the
@@ -165,5 +171,156 @@ export async function submitPortalRequest(
     error:
       (payload?.error && REQUEST_ERRORS[payload.error]) ??
       "Could not send your request. Please try again.",
+  };
+}
+
+/* =========================================================
+ * Portal upgrade actions (migration 20261210110000). Both
+ * fail soft: when the migration has not been run, the RPCs
+ * do not exist and the actions return a "not available yet"
+ * result instead of throwing.
+ * ========================================================= */
+
+export type PortalActionResult = { ok: true } | { ok: false; error: string };
+
+const FILE_ERRORS: Record<string, string> = {
+  project_not_found: "That project is not available on your portal.",
+  file_too_large: "That file is larger than 10 MB. Please choose a smaller file.",
+  file_empty: "That file appears to be empty. Please choose another file.",
+  name_required: "The file needs a name. Please try again.",
+  invalid_path: "The upload could not be verified. Please try again.",
+  no_access: "Your portal access is no longer active. Please contact your team.",
+  not_signed_in: "Your session has expired. Please sign in again.",
+};
+
+/**
+ * Inline action for the portal file upload form. The object
+ * is uploaded with the client's own session (the portal
+ * storage INSERT policy scopes the path to their projects),
+ * then registered through the SECURITY DEFINER RPC, which
+ * re-validates scope + path and writes the project_files
+ * row. A failed registration removes the uploaded object so
+ * no orphan is left behind.
+ */
+export async function uploadPortalFile(
+  projectId: string,
+  formData: FormData
+): Promise<PortalActionResult> {
+  const fileInfo = await getPortalProjectFiles(projectId);
+  if (!fileInfo) {
+    return {
+      ok: false,
+      error: "File uploads are not available yet. Please send a request instead.",
+    };
+  }
+
+  const file = formData.get("file");
+  if (!(file instanceof File) || file.size === 0) {
+    return { ok: false, error: "Please choose a file to upload." };
+  }
+
+  const problem = portalFileSizeProblem(file.size);
+  if (problem === "too_large") {
+    return { ok: false, error: FILE_ERRORS.file_too_large };
+  }
+  if (problem === "empty") {
+    return { ok: false, error: FILE_ERRORS.file_empty };
+  }
+
+  const supabase = await createClient();
+  const storagePath = portalStoragePath(
+    fileInfo.workspace_id,
+    projectId,
+    file.name
+  );
+
+  const { error: uploadError } = await supabase.storage
+    .from("project-files")
+    .upload(storagePath, file, {
+      contentType: file.type || undefined,
+      upsert: false,
+    });
+
+  if (uploadError) {
+    return {
+      ok: false,
+      error: "The upload failed. Please check the file and try again.",
+    };
+  }
+
+  const { data, error } = await supabase.rpc("register_portal_project_file", {
+    p_project_id: projectId,
+    p_name: portalFileDisplayName(file.name),
+    p_storage_path: storagePath,
+    p_size_bytes: file.size,
+    p_content_type: file.type || null,
+  });
+
+  const payload =
+    !error && data && typeof data === "object"
+      ? (data as { ok?: boolean; error?: string })
+      : null;
+
+  if (!payload?.ok) {
+    // Do not leave an orphaned object behind when the row fails.
+    await supabase.storage.from("project-files").remove([storagePath]);
+    return {
+      ok: false,
+      error:
+        (payload?.error && FILE_ERRORS[payload.error]) ??
+        "The upload could not be completed. Please try again.",
+    };
+  }
+
+  return { ok: true };
+}
+
+const REVIEW_ERRORS: Record<string, string> = {
+  already_decided: "This item has already been decided. Refresh the page to see the latest state.",
+  comment_required: "Please add a comment telling your team what to change.",
+  decision_invalid: "That decision is not valid. Please try again.",
+  review_not_found: "That item is no longer available on your portal.",
+  no_access: "Your portal access is no longer active. Please contact your team.",
+  not_signed_in: "Your session has expired. Please sign in again.",
+};
+
+/**
+ * Inline action for a deliverable decision: calls the
+ * decide_portal_review RPC (scope check + pending check +
+ * team notification all happen inside the RPC).
+ */
+export async function decidePortalReview(
+  reviewId: string,
+  decision: string,
+  comment: string
+): Promise<PortalActionResult> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("decide_portal_review", {
+    p_review_id: reviewId,
+    p_decision: decision,
+    p_comment: comment,
+  });
+
+  if (error) {
+    return {
+      ok: false,
+      error: "Could not save your decision. Please try again.",
+    };
+  }
+
+  const payload =
+    data && typeof data === "object"
+      ? (data as { ok?: boolean; error?: string })
+      : null;
+
+  if (payload?.ok) {
+    return { ok: true };
+  }
+
+  return {
+    ok: false,
+    error:
+      (payload?.error && REVIEW_ERRORS[payload.error]) ??
+      "Could not save your decision. Please try again.",
   };
 }

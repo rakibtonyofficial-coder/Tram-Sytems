@@ -755,6 +755,64 @@ export async function deleteProjectFile(formData: FormData) {
   redirect(projectPath(projectId));
 }
 
+// =========================================================
+// DELIVERABLE REVIEWS (portal-upgrade migration) — submit a
+// piece of work for the client's portal approval. The row
+// is written under the member's own RLS; the client decides
+// through the decide_portal_review RPC. Until the migration
+// runs, the insert fails and the page shows its generic
+// error, while the panel itself renders a migration note.
+// =========================================================
+
+export async function submitDeliverableForReview(formData: FormData) {
+  const context = await getWorkspaceContext();
+  const supabase = await createClient();
+  const workspaceId = context.workspace.id;
+
+  const projectId = text(formData, "project_id");
+  if (!projectId) {
+    redirect("/control/projects");
+  }
+
+  const title = text(formData, "title");
+  if (!title) {
+    redirect(`${projectPath(projectId)}?error=review-title-required`);
+  }
+
+  const note = text(formData, "note");
+  const taskId = text(formData, "task_id");
+
+  // A linked task must belong to this project — never trust
+  // the submitted id on its own.
+  if (taskId) {
+    const { data: taskRow } = await supabase
+      .from("tasks")
+      .select("id")
+      .eq("id", taskId)
+      .eq("project_id", projectId)
+      .eq("workspace_id", workspaceId)
+      .maybeSingle();
+    if (!taskRow) {
+      redirect(`${projectPath(projectId)}?error=review-task-invalid`);
+    }
+  }
+
+  const { error } = await supabase.from("deliverable_reviews").insert({
+    workspace_id: workspaceId,
+    project_id: projectId,
+    task_id: taskId,
+    title,
+    note,
+  });
+
+  if (error) {
+    redirect(`${projectPath(projectId)}?error=review-failed`);
+  }
+
+  revalidatePath(projectPath(projectId));
+  redirect(projectPath(projectId));
+}
+
 export async function addDependency(formData: FormData) {
   const context = await getWorkspaceContext();
   const supabase = await createClient();

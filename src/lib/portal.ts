@@ -151,6 +151,84 @@ export const getPortalRequests = cache(
   }
 );
 
+/* =========================================================
+ * Portal upgrade (migration 20261210110000): project files
+ * with upload/download, deliverable reviews, proposals.
+ * Every helper below returns null when its RPC is missing
+ * (migration not run yet) OR the record is out of scope —
+ * pages treat null as "feature not available" and fall back
+ * to the pre-upgrade rendering, so the portal keeps working
+ * exactly as before until Rakib runs the migration.
+ * ========================================================= */
+
+export type PortalProjectFile = {
+  id: string;
+  name: string;
+  size_bytes: number | null;
+  content_type: string | null;
+  created_at: string;
+  from_client: boolean;
+};
+
+export type PortalProjectFiles = {
+  workspace_id: string;
+  files: PortalProjectFile[];
+};
+
+export async function getPortalProjectFiles(
+  projectId: string
+): Promise<PortalProjectFiles | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("get_portal_project_files", {
+    p_project_id: projectId,
+  });
+  if (error || !data) return null;
+  return data as PortalProjectFiles;
+}
+
+export type PortalReview = {
+  id: string;
+  title: string;
+  note: string | null;
+  status: "pending" | "approved" | "changes_requested";
+  client_comment: string | null;
+  task_id: string | null;
+  task_title: string | null;
+  created_at: string;
+  decided_at: string | null;
+};
+
+export async function getPortalProjectReviews(
+  projectId: string
+): Promise<PortalReview[] | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("get_portal_project_reviews", {
+    p_project_id: projectId,
+  });
+  if (error || !data) return null;
+  return data as PortalReview[];
+}
+
+export type PortalProposal = {
+  id: string;
+  number: string;
+  title: string;
+  status: string;
+  issue_date: string;
+  expiry_date: string | null;
+  currency: string;
+  total_cents: number;
+};
+
+export const getPortalProposals = cache(
+  async (): Promise<PortalProposal[] | null> => {
+    const supabase = await createClient();
+    const { data, error } = await supabase.rpc("get_portal_proposals");
+    if (error || !data) return null;
+    return data as PortalProposal[];
+  }
+);
+
 /** Human-friendly client label: contact name, else company, else workspace client. */
 export function portalClientLabel(overview: PortalOverview): string {
   return (

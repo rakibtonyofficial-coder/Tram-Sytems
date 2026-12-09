@@ -2,16 +2,35 @@ import Link from "next/link";
 import {
   formatFileSize,
   formatPortalDate,
+  formatPortalDateTime,
   getPortalOverview,
   getPortalProject,
+  getPortalProjectFiles,
+  getPortalProjectReviews,
   portalProgress,
+  type PortalReview,
 } from "@/lib/portal";
 import PortalShell, {
   humanStatus,
   projectStatusBadge,
   taskStatusBadge,
 } from "../../portal-shell";
+import PortalFileUploadForm from "./file-upload-form";
+import ReviewActions from "./review-actions";
 import styles from "../../portal.module.css";
+
+function reviewStatusBadge(review: PortalReview): string {
+  if (review.status === "approved") return `${styles.badge} ${styles.badgeGreen}`;
+  if (review.status === "changes_requested")
+    return `${styles.badge} ${styles.badgeRed}`;
+  return `${styles.badge} ${styles.badgeAmber}`;
+}
+
+function reviewStatusLabel(review: PortalReview): string {
+  if (review.status === "approved") return "Approved";
+  if (review.status === "changes_requested") return "Changes requested";
+  return "Waiting for you";
+}
 
 export const instant = false;
 
@@ -23,6 +42,15 @@ export default async function PortalProjectDetailPage({
   const { id } = await params;
   const overview = await getPortalOverview();
   const project = overview ? await getPortalProject(id) : null;
+  // Portal-upgrade data (migration 20261210110000). Both are
+  // null until the migration runs — the page then renders the
+  // pre-upgrade files section and no reviews section.
+  const [projectFiles, reviews] = project
+    ? await Promise.all([
+        getPortalProjectFiles(id),
+        getPortalProjectReviews(id),
+      ])
+    : [null, null];
 
   if (!project) {
     // No access at all → the shell renders the sign-in / no-access
@@ -169,9 +197,39 @@ export default async function PortalProjectDetailPage({
       <section className={styles.panel}>
         <h2 className={styles.panelTitle}>Files</h2>
         <p className={styles.panelHint}>
-          Files your team has added to this project.
+          Files shared on this project — from your team and from you.
         </p>
-        {project.files.length === 0 ? (
+        {projectFiles ? (
+          <>
+            {projectFiles.files.length === 0 ? (
+              <p className={styles.muted}>No files on this project yet.</p>
+            ) : (
+              projectFiles.files.map((file) => (
+                <div key={file.id} className={styles.listRow}>
+                  <div className={styles.rowMain}>
+                    <span className={styles.rowTitle} style={{ fontWeight: 500 }}>
+                      {file.name}
+                    </span>
+                    <div className={styles.rowMeta}>
+                      {file.from_client ? "Uploaded by you" : "From your team"}{" "}
+                      · {formatPortalDate(file.created_at.slice(0, 10))}
+                    </div>
+                  </div>
+                  <span className={styles.muted}>
+                    {formatFileSize(file.size_bytes)}
+                  </span>
+                  <a
+                    href={`/portal/files/${file.id}`}
+                    className={styles.btnGhost}
+                  >
+                    Download
+                  </a>
+                </div>
+              ))
+            )}
+            <PortalFileUploadForm projectId={project.id} />
+          </>
+        ) : project.files.length === 0 ? (
           <p className={styles.muted}>No files on this project yet.</p>
         ) : (
           <>
@@ -198,6 +256,49 @@ export default async function PortalProjectDetailPage({
           </>
         )}
       </section>
+
+      {reviews !== null && (
+        <section className={styles.panel}>
+          <h2 className={styles.panelTitle}>For your review</h2>
+          <p className={styles.panelHint}>
+            Work your team has sent you to approve. Approving — or asking for
+            changes — lets them know right away.
+          </p>
+          {reviews.length === 0 ? (
+            <p className={styles.muted}>
+              Nothing is waiting for your review right now.
+            </p>
+          ) : (
+            reviews.map((review) => (
+              <div key={review.id} className={styles.listRow}>
+                <div className={styles.rowMain}>
+                  <span className={styles.rowTitle}>{review.title}</span>
+                  <div className={styles.rowMeta}>
+                    Sent {formatPortalDateTime(review.created_at)}
+                    {review.task_title ? ` · for task “${review.task_title}”` : ""}
+                  </div>
+                  {review.note && (
+                    <p className={styles.description} style={{ marginTop: 8 }}>
+                      {review.note}
+                    </p>
+                  )}
+                  {review.status !== "pending" && review.client_comment && (
+                    <p className={styles.description} style={{ marginTop: 8 }}>
+                      Your comment: {review.client_comment}
+                    </p>
+                  )}
+                  {review.status === "pending" && (
+                    <ReviewActions reviewId={review.id} />
+                  )}
+                </div>
+                <span className={reviewStatusBadge(review)}>
+                  {reviewStatusLabel(review)}
+                </span>
+              </div>
+            ))
+          )}
+        </section>
+      )}
     </PortalShell>
   );
 }

@@ -8,6 +8,7 @@ const ITEMS = [
   { name: "Overview", href: "/portal", exact: true },
   { name: "Projects", href: "/portal/projects", exact: false },
   { name: "Invoices", href: "/portal/invoices", exact: false },
+  { name: "Proposals", href: "/portal/proposals", exact: false },
   { name: "Requests", href: "/portal/requests", exact: false },
 ];
 
