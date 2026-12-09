@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarDays, Inbox, List } from "lucide-react";
+import { CalendarClock, CalendarDays, Inbox, List, Tag } from "lucide-react";
 import styles from "./task-list.module.css";
 
 /**
@@ -15,6 +15,12 @@ const ITEMS = [
   { label: "Calendar", href: "/control/bookings", icon: CalendarDays },
   { label: "All bookings", href: "/control/bookings/list", icon: List },
   { label: "Requests", href: "/control/bookings/requests", icon: Inbox },
+  { label: "Types", href: "/control/bookings/types", icon: Tag },
+  {
+    label: "Availability",
+    href: "/control/bookings/availability",
+    icon: CalendarClock,
+  },
 ];
 
 export default function BookingsViewBar() {

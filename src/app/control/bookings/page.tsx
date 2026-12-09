@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { getWorkspaceContext } from "@/lib/control/workspace";
+import { loadBookingsPro } from "@/lib/control/bookings-pro";
+import { loadWorkspaceMembers } from "@/lib/control/task-data";
 import { createClient } from "@/lib/supabase/server";
 import { contactName } from "@/types/control/crm";
 import type { Booking } from "@/types/control/bookings";
@@ -47,7 +49,7 @@ function formatTime(iso: string): string {
 export default async function BookingsCalendarPage({
   searchParams,
 }: {
-  searchParams: Promise<{ month?: string; error?: string }>;
+  searchParams: Promise<{ month?: string; error?: string; conflict?: string }>;
 }) {
   const context = await getWorkspaceContext();
   const supabase = await createClient();
@@ -93,6 +95,14 @@ export default async function BookingsCalendarPage({
       .order("first_name")
       .limit(500),
   ]);
+
+  // Bookings Pro data for the create form (types + assignees).
+  // Until the Pro migration runs this is the not-available
+  // shape and the form renders exactly as v1.
+  const pro = await loadBookingsPro(supabase, workspaceId);
+  const { members } = pro.available
+    ? await loadWorkspaceMembers(supabase, workspaceId)
+    : { members: [] };
 
   const bookings = (bookingRows ?? []) as Booking[];
   const requests = (requestRows ?? []) as Booking[];
@@ -145,12 +155,17 @@ export default async function BookingsCalendarPage({
       </header>
 
       {error && <BookingsNotReadyNotice />}
-      {params.error && (
+      {params.error === "conflict" && params.conflict ? (
+        <div className={ui.error}>
+          That time clashes with {params.conflict} — nothing was saved. Pick
+          another time, or assign the booking to someone else.
+        </div>
+      ) : params.error ? (
         <div className={ui.error}>
           Something went wrong saving that booking. Please check the fields
           and try again.
         </div>
-      )}
+      ) : null}
 
       {!error && (
         <>
@@ -283,7 +298,12 @@ export default async function BookingsCalendarPage({
             </section>
           )}
 
-          <BookingCreateForm contacts={contacts} next="/control/bookings" />
+          <BookingCreateForm
+            contacts={contacts}
+            next="/control/bookings"
+            types={pro.available ? pro.types : undefined}
+            members={members}
+          />
         </>
       )}
     </main>

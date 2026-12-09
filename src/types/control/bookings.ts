@@ -22,6 +22,48 @@ export type Booking = {
   created_by: string | null;
   created_at: string;
   updated_at: string;
+  // Bookings Pro (migration 20261210100000). Optional because
+  // rows selected before that migration runs simply lack them.
+  booking_type_id?: string | null;
+  assigned_to?: string | null;
+};
+
+/** A named, reusable kind of appointment (Bookings Pro). */
+export type BookingType = {
+  id: string;
+  workspace_id: string;
+  name: string;
+  duration_minutes: number;
+  buffer_minutes: number;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+/**
+ * One weekday of working hours for one member (Bookings Pro).
+ * weekday follows the JS Date.getDay() convention: 0 = Sunday.
+ * Times are local wall-clock "HH:MM" strings.
+ */
+export type BookingAvailability = {
+  id: string;
+  workspace_id: string;
+  user_id: string;
+  weekday: number;
+  start_time: string;
+  end_time: string;
+  created_at: string;
+  updated_at: string;
+};
+
+/** A single date a member does not work (Bookings Pro). */
+export type BookingDayOff = {
+  id: string;
+  workspace_id: string;
+  user_id: string;
+  date: string; // YYYY-MM-DD, local
+  note: string | null;
+  created_at: string;
 };
 
 // Statuses are always shown to the owner in plain words.

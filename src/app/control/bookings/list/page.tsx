@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { getWorkspaceContext } from "@/lib/control/workspace";
+import { loadBookingsPro } from "@/lib/control/bookings-pro";
+import { loadWorkspaceMembers } from "@/lib/control/task-data";
 import { createClient } from "@/lib/supabase/server";
 import { contactName } from "@/types/control/crm";
 import {
@@ -35,7 +37,7 @@ function formatWhen(booking: Booking): string {
 export default async function BookingsListPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string; error?: string }>;
+  searchParams: Promise<{ status?: string; error?: string; conflict?: string }>;
 }) {
   const context = await getWorkspaceContext();
   const supabase = await createClient();
@@ -69,6 +71,11 @@ export default async function BookingsListPage({
         .limit(500),
     ]);
 
+  const pro = await loadBookingsPro(supabase, workspaceId);
+  const { members } = pro.available
+    ? await loadWorkspaceMembers(supabase, workspaceId)
+    : { members: [] };
+
   const bookings = (bookingRows ?? []) as Booking[];
   const contacts = contactRows ?? [];
   const contactById = new Map(
@@ -98,12 +105,17 @@ export default async function BookingsListPage({
       </header>
 
       {error && <BookingsNotReadyNotice />}
-      {params.error && (
+      {params.error === "conflict" && params.conflict ? (
+        <div className={ui.error}>
+          That time clashes with {params.conflict} — nothing was saved. Pick
+          another time, or assign the booking to someone else.
+        </div>
+      ) : params.error ? (
         <div className={ui.error}>
           Something went wrong saving that booking. Please check the fields
           and try again.
         </div>
-      )}
+      ) : null}
 
       {!error && (
         <>
@@ -210,7 +222,12 @@ export default async function BookingsListPage({
             </div>
           )}
 
-          <BookingCreateForm contacts={contacts} next="/control/bookings/list" />
+          <BookingCreateForm
+            contacts={contacts}
+            next="/control/bookings/list"
+            types={pro.available ? pro.types : undefined}
+            members={members}
+          />
         </>
       )}
     </main>

@@ -1,11 +1,16 @@
 import Link from "next/link";
 import { getWorkspaceContext } from "@/lib/control/workspace";
+import {
+  loadBookingsPro,
+  warningsForBooking,
+} from "@/lib/control/bookings-pro";
 import { createClient } from "@/lib/supabase/server";
 import { contactName } from "@/types/control/crm";
 import { bookingSourceLabel, type Booking } from "@/types/control/bookings";
 import { Inbox } from "lucide-react";
 import { setBookingStatus } from "../actions";
 import BookingsNotReadyNotice from "../not-ready";
+import AvailabilityWarningBadges from "../warning-badges";
 import ui from "../../ui/ui.module.css";
 
 // Authenticated route: reads the session and workspace data on every request.
@@ -42,7 +47,7 @@ function formatWhen(booking: Booking): string | null {
 export default async function BookingRequestsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; conflict?: string }>;
 }) {
   const context = await getWorkspaceContext();
   const supabase = await createClient();
@@ -66,6 +71,8 @@ export default async function BookingRequestsPage({
         .limit(500),
     ]);
 
+  const pro = await loadBookingsPro(supabase, workspaceId);
+
   const requests = (requestRows ?? []) as Booking[];
   const contactById = new Map(
     (contactRows ?? []).map((c) => [
@@ -86,11 +93,16 @@ export default async function BookingRequestsPage({
       </header>
 
       {error && <BookingsNotReadyNotice />}
-      {params.error && (
+      {params.error === "conflict" && params.conflict ? (
+        <div className={ui.error}>
+          That request cannot be confirmed — its time clashes with{" "}
+          {params.conflict}. Open it to pick another time first.
+        </div>
+      ) : params.error ? (
         <div className={ui.error}>
           Something went wrong updating that request. Please try again.
         </div>
-      )}
+      ) : null}
 
       {!error && (
         <>
@@ -135,6 +147,9 @@ export default async function BookingRequestsPage({
                         {formatAsked(booking.created_at)}
                         {when ? ` · Wants ${when}` : " · No date set yet"}
                       </p>
+                      <AvailabilityWarningBadges
+                        warnings={warningsForBooking(pro, booking)}
+                      />
                       {booking.notes ? (
                         <p
                           className={ui.cardMeta}

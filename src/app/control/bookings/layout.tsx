@@ -5,8 +5,9 @@ import BookingsViewBar from "../ui/bookings-view-bar";
 export const instant = false;
 
 // The section's single view bar (Calendar / All bookings /
-// Requests) renders once here, Notion-style — the sidebar only
-// carries the one Bookings entry.
+// Requests / Types / Availability) renders once here,
+// Notion-style — the sidebar only carries the one Bookings
+// entry.
 export default function SectionLayout({
   children,
 }: {

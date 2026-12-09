@@ -1,6 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getWorkspaceContext } from "@/lib/control/workspace";
+import {
+  loadBookingsPro,
+  warningsForBooking,
+} from "@/lib/control/bookings-pro";
+import { loadWorkspaceMembers } from "@/lib/control/task-data";
 import { createClient } from "@/lib/supabase/server";
 import { contactName } from "@/types/control/crm";
 import {
@@ -13,11 +18,19 @@ import {
   CircleDot,
   Clock,
   Compass,
+  Tag,
   User,
+  UserCheck,
 } from "lucide-react";
-import { deleteBooking, setBookingStatus, updateBooking } from "../actions";
+import {
+  deleteBooking,
+  rescheduleBooking,
+  setBookingStatus,
+  updateBooking,
+} from "../actions";
 import BookingsNotReadyNotice from "../not-ready";
 import BookingStatusPill from "../status-pill";
+import AvailabilityWarningBadges from "../warning-badges";
 import SoonBadge from "../../ui/soon-badge";
 import ui from "../../ui/ui.module.css";
 
@@ -100,7 +113,7 @@ export default async function BookingDetailPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; conflict?: string }>;
 }) {
   const context = await getWorkspaceContext();
   const supabase = await createClient();
@@ -132,6 +145,21 @@ export default async function BookingDetailPage({
   }
 
   const booking = bookingRow as Booking;
+
+  // Bookings Pro: types, members and this booking's
+  // availability warnings. Pre-migration this is the
+  // not-available shape and the page renders exactly as v1.
+  const pro = await loadBookingsPro(supabase, workspaceId);
+  const { members, nameById } = pro.available
+    ? await loadWorkspaceMembers(supabase, workspaceId)
+    : { members: [], nameById: new Map<string, string>() };
+  const warnings = warningsForBooking(pro, booking);
+  const typeLabel = booking.booking_type_id
+    ? (pro.typesById.get(booking.booking_type_id)?.name ?? null)
+    : null;
+  const assigneeLabel = booking.assigned_to
+    ? (nameById.get(booking.assigned_to) ?? null)
+    : null;
 
   const [{ data: contactRows }, contactResult] = await Promise.all([
     supabase
@@ -174,12 +202,17 @@ export default async function BookingDetailPage({
           {bookingSourceLabel(booking.source)}
         </p>
 
-        {query.error && (
+        {query.error === "conflict" && query.conflict ? (
+          <div className={ui.error}>
+            That time clashes with {query.conflict} — nothing was saved. Pick
+            another time, or assign the booking to someone else.
+          </div>
+        ) : query.error ? (
           <div className={ui.error}>
             Something went wrong saving that change. Please check the fields
             and try again.
           </div>
-        )}
+        ) : null}
 
         <div className={ui.docActions}>
           {booking.status === "requested" && (
@@ -230,9 +263,34 @@ export default async function BookingDetailPage({
               <Clock size={15} aria-hidden /> When
             </span>
             <span className={booking.starts_at ? ui.propValue : ui.propMuted}>
-              {formatWhen(booking)}
+              {formatWhen(booking)}{" "}
+              <AvailabilityWarningBadges warnings={warnings} />
             </span>
           </div>
+          {pro.available && (
+            <div className={ui.propRow}>
+              <span className={ui.propLabel}>
+                <Tag size={15} aria-hidden /> Type
+              </span>
+              {typeLabel ? (
+                <span className={ui.propValue}>{typeLabel}</span>
+              ) : (
+                <span className={ui.propMuted}>Empty</span>
+              )}
+            </div>
+          )}
+          {pro.available && (
+            <div className={ui.propRow}>
+              <span className={ui.propLabel}>
+                <UserCheck size={15} aria-hidden /> Assigned to
+              </span>
+              {assigneeLabel ? (
+                <span className={ui.propValue}>{assigneeLabel}</span>
+              ) : (
+                <span className={ui.propMuted}>Unassigned</span>
+              )}
+            </div>
+          )}
           <div className={ui.propRow}>
             <span className={ui.propLabel}>
               <User size={15} aria-hidden /> Contact
@@ -329,6 +387,47 @@ export default async function BookingDetailPage({
                 ))}
               </select>
             </label>
+            {pro.available && (
+              <div className={ui.formRow}>
+                <label className={ui.field}>
+                  <span className={ui.label}>Booking type</span>
+                  <select
+                    className={ui.select}
+                    name="booking_type_id"
+                    defaultValue={booking.booking_type_id ?? ""}
+                  >
+                    <option value="">No type</option>
+                    {pro.types
+                      .filter(
+                        (type) =>
+                          type.is_active ||
+                          type.id === booking.booking_type_id,
+                      )
+                      .map((type) => (
+                        <option key={type.id} value={type.id}>
+                          {type.name} · {type.duration_minutes} min
+                          {!type.is_active ? " (inactive)" : ""}
+                        </option>
+                      ))}
+                  </select>
+                </label>
+                <label className={ui.field}>
+                  <span className={ui.label}>Assigned to</span>
+                  <select
+                    className={ui.select}
+                    name="assigned_to"
+                    defaultValue={booking.assigned_to ?? ""}
+                  >
+                    <option value="">Unassigned</option>
+                    {members.map((member) => (
+                      <option key={member.id} value={member.id}>
+                        {member.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+            )}
             <div className={ui.formRow}>
               <label className={ui.field}>
                 <span className={ui.label}>Date</span>
@@ -381,6 +480,63 @@ export default async function BookingDetailPage({
             </div>
           </form>
         </section>
+
+        {isOpen && (
+          <section className={ui.docSection}>
+            <h2 className={ui.docSectionTitle}>Reschedule</h2>
+            <p className={ui.docSectionHint}>
+              Move this booking to a new moment. The new time is checked
+              against the assignee&apos;s other bookings first — if it
+              clashes, nothing is saved and the clash is named above.
+            </p>
+            <form action={rescheduleBooking} className={ui.form}>
+              <input type="hidden" name="id" value={booking.id} />
+              <div className={ui.formRow}>
+                <label className={ui.field}>
+                  <span className={ui.label}>Date *</span>
+                  <input
+                    className={ui.input}
+                    type="date"
+                    name="date"
+                    required
+                    defaultValue={
+                      booking.starts_at ? toDateValue(booking.starts_at) : ""
+                    }
+                  />
+                </label>
+                <label className={ui.field}>
+                  <span className={ui.label}>Time *</span>
+                  <input
+                    className={ui.input}
+                    type="time"
+                    name="time"
+                    required
+                    defaultValue={
+                      booking.starts_at ? toTimeValue(booking.starts_at) : ""
+                    }
+                  />
+                </label>
+                <label className={ui.field}>
+                  <span className={ui.label}>Length (minutes)</span>
+                  <input
+                    className={ui.input}
+                    type="number"
+                    name="duration_minutes"
+                    defaultValue={durationMinutes(booking)}
+                    min={5}
+                    max={1440}
+                    step={5}
+                  />
+                </label>
+              </div>
+              <div>
+                <button type="submit" className={ui.btnPrimary}>
+                  Move booking
+                </button>
+              </div>
+            </form>
+          </section>
+        )}
 
         <section className={ui.docSection}>
           <h2 className={ui.docSectionTitle}>
